@@ -119,6 +119,7 @@ body{font-size:19px;line-height:1.4;overflow:hidden}
 #sets .box>div{display:flex;flex-direction:column;gap:12px;padding-bottom:4px}
 #sets .box>div>button{min-height:64px;padding:0 18px;border:2px solid var(--x-111,#111);border-radius:12px;background:transparent;color:var(--x-111,#111);font-weight:700;font-size:21px;text-align:left;touch-action:none}
 #sets .box>div>button.hand{background:var(--x-1c5753,#1c5753);border-color:var(--x-1c5753,#1c5753);color:var(--x-fff,#fff);font-size:24px;min-height:76px}
+@media(max-width:560px){#sets .box>div{gap:8px}}
 .ver{color:var(--x-333,#333);font-size:20px;font-weight:600;margin:0;padding:4px 2px}
 .say .box{max-width:560px}.say p{font-size:clamp(22px,3vw,30px);line-height:1.3;font-weight:600;margin:0 0 6px}.say .who{font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--x-a30016,#a30016);margin:0 0 10px}.say .dots{font-size:15px;color:var(--x-666,#666);font-weight:500;margin-top:10px}
 #ask{place-items:start center}#ask form{padding:22px;display:flex;flex-direction:column;gap:14px}#ask input{font:600 28px/1.2 inherit;font-family:inherit;padding:12px 16px;border:2px solid var(--x-111,#111);border-radius:10px;background:var(--x-fff,#fff);color:var(--x-111,#111);width:100%;-webkit-user-select:text;user-select:text}#ask .row{display:flex;gap:12px}#ask .row button{flex:1;min-height:58px;border-radius:29px;border:2px solid var(--x-111,#111);background:transparent;font-weight:700;font-size:21px}#ask .row button:last-child{background:var(--k-acc);border-color:var(--k-acc)}
@@ -197,7 +198,7 @@ button{touch-action:none}
   </div>
 </section>
 <div class="dlg" id="rules" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="rh"><div id="rt"><h2 id="rh"></h2><p class="goal" id="rg"></p><div id="rd"></div><ol id="rl"></ol></div><div class="two"><button id="ok"></button><button id="okx" class="plain"></button></div></div></div>
-<div class="dlg" id="sets" hidden><div class="box" role="dialog" aria-modal="true"><div><h2 id="sh"></h2><button class="hand" id="hand"></button><button id="skin"></button><button id="easy"></button><button id="who0"></button><button id="lang"></button><button id="tuto"></button><button id="inst" hidden></button><p class="ver" id="ver" data-v="2026-12-27.5032"></p></div><button id="sx"></button></div></div>
+<div class="dlg" id="sets" hidden><div class="box" role="dialog" aria-modal="true"><div><h2 id="sh"></h2><button class="hand" id="hand"></button><button id="colr"></button><button id="skin"></button><button id="easy"></button><button id="who0"></button><button id="lang"></button><button id="tuto"></button><button id="inst" hidden></button><p class="ver" id="ver" data-v="2026-12-27.5033"></p></div><button id="sx"></button></div></div>
 <div class="dlg say" id="say" hidden><div class="box" role="dialog" aria-modal="true"><div><p class="who" id="sayw"></p><p id="sayp"></p><div id="sayx"></div></div><div class="two"><button id="sayb"></button><button id="sayc" class="plain"></button></div></div></div>
 <div id="up" hidden aria-hidden="true"><svg viewBox="0 0 60 90" width="60" height="90"><path d="M30 4 56 34H40V86H20V34H4Z" fill="#ffcc00" stroke="#1a1400" stroke-width="4" stroke-linejoin="round"/></svg></div>
 
@@ -211,7 +212,7 @@ const side = () => fr ? (hand === 'left' ? 'gauche' : 'droite') : hand;
 const W = fr
   ? { out: 'Menu', how: 'Règles', ok: 'Ferme', set: 'Réglages', close: 'Ferme', hand: () => `Main : ${side()}`, look: 'Apparence', skins: { auto: 'auto', day: 'jour', night: 'nuit' }, easy: v => `Toucher facile : ${v ? 'oui' : 'non'}`, other: 'Langue / Language : français', tuto: KIT.who.by === '' ? 'Revois l’accueil' : 'Revois le mot de Pat', name: 'Ton nom', cancel: 'Annule', inst: 'Installe l’arcade' }
   : { out: 'Menu', how: 'Rules', ok: 'Close', set: 'Settings', close: 'Close', hand: () => `Hand: ${side()}`, look: 'Look', skins: { auto: 'auto', day: 'day', night: 'night' }, easy: v => `Easy touch: ${v ? 'on' : 'off'}`, other: 'Language / Langue: English', tuto: KIT.who.by === '' ? 'See the welcome again' : 'See Pat’s note again', name: 'Your name', cancel: 'Cancel', inst: 'Install the arcade' };
-const ED = {"n": 9, "fr": "Nonogrammes : les cases sont groupées par cinq, c’est plus facile à compter.", "en": "Nonograms: the squares are grouped in fives, easier to count."};
+const ED = {"n": 10, "fr": "Y a des nouvelles couleurs. Tu les changes dans Réglages.", "en": "There are new colours. You can change them in Settings."};
 const { RULES, EASY } = ARCADE_RULES(fr), FRR = fr ? null : ARCADE_RULES(true).RULES; if (FRR) for (const id of KIT.who.frGames || []) RULES[id] = FRR[id];
 
 // ---------- the front page ----------
@@ -311,12 +312,13 @@ const SK = ['auto', 'day', 'night']; let skin = KIT.get('freecell-skin', 'auto')
 function words() {
   H.dataset.hand = hand; H.dataset.skin = skin;
   $('set').innerHTML = GEAR + W.set; $('sh').textContent = W.set; $('sx').textContent = W.close; $('okx').textContent = W.close;
-  $('hand').textContent = W.hand(); $('skin').textContent = `${W.look}${fr ? ' ' : ''}: ${W.skins[skin]}`; $('easy').textContent = W.easy(KIT.easy); $('lang').textContent = W.other; if (KIT.who.fr) $('lang').style.display = 'none'; $('tuto').textContent = W.tuto;
+  $('hand').textContent = W.hand(); $('colr').textContent = fr ? `Couleurs : ${KIT.nord ? 'Nord' : 'sarcelle'}` : `Colours: ${KIT.nord ? 'Nord' : 'teal'}`; $('skin').textContent = `${W.look}${fr ? ' ' : ''}: ${W.skins[skin]}`; $('easy').textContent = W.easy(KIT.easy); $('lang').textContent = W.other; if (KIT.who.fr) $('lang').style.display = 'none'; $('tuto').textContent = W.tuto;
   $('who0').textContent = `${W.name}${fr ? ' ' : ''}: ${KIT.name() || '…'}`; $('inst').textContent = $('instf').textContent = W.inst; $('ver').textContent = `${fr ? 'Édition' : 'Edition'} ${ED.n}`; $('news').innerHTML = by + nb((fr ? KIT.who.news[0] : KIT.who.news[1]).replace('{side}', side())); $('fav').innerHTML = (edit ? '' : MOVE) + (edit ? F.on : F.b); $('back').textContent = F.back; $('fav').classList.toggle('on', edit); $('sayw').textContent = BY; $('sign').innerHTML = KIT.who.sign + '<i></i>';
 }
 $('set').onclick = () => { $('sets').hidden = false; }; $('sx').onclick = () => { $('sets').hidden = true; };
 $('hand').onclick = () => { hand = hand === 'left' ? 'right' : 'left'; set('hand', hand); words(); try { frame?.contentWindow.dispatchEvent(new Event('kit-hand')); } catch (e) {} };
 $('skin').onclick = () => { skin = SK[(SK.indexOf(skin) + 1) % 3]; set('freecell-skin', skin); words(); };
+$('colr').onclick = () => { set('colours', KIT.nord ? 'teal' : 'nord'); again(); };
 $('lang').onclick = () => { set('dame-lang', fr ? 'en' : 'fr'); set('lang-chosen', '1'); again(); };
 $('easy').onclick = () => { set('easy-touch', KIT.easy ? '0' : '1'); again(); };
 $('tuto').onclick = () => { $('sets').hidden = true; tutorial(); };

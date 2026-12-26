@@ -1,4 +1,4 @@
-/* Patrick's own colours: Nord, dark and light. The games read these; crapette does not load this file and keeps its lake. */
+/* Nord, dark and light, for every arcade: read after kit.css when Settings says Nord. Crapette does not read it and keeps its lake. */
 html:root[data-skin]{color-scheme:light;--k-page:#e5e9f0;--k-paper:#eceff4;--k-well:#d8dee9;--k-ink:#2e3440;--k-dim:#434c5e;--k-line:rgba(46,52,64,.5);--k-soft:rgba(46,52,64,.1);--k-acc:#5e81ac;--k-onacc:#fff;--k-card:#fff;--k-edge:#a9b3c4;--k-rule:#4c566a;--k-red:#bf404c;--k-tile:#8fb0cf;--k-hi:#b7cee3;--k-lo:#6488ad;--k-shade:rgba(46,52,64,.18);
 --n-p0:#b88a2e;--n-p1:#b0623f;--n-tile:#fff;--n-scr:#4c566a;--n-sign:#3b5576;--n-line:#5e81ac;--n-glow:none;--n-veil:rgba(229,233,240,.9);
 --b1:#3f93ab;--b2:#d9a93f;--b3:#4c566a;--b4:#7fa35f;--b5:#5e81ac;--b6:#c9734f;--b7:#8fa0bd}

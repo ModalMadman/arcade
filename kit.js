@@ -13,12 +13,14 @@ const page = location.pathname.split('/').pop().replace('.html', ''), frOnly = i
 try { localStorage.setItem('dame-lang', own); } catch (e) {}
 document.documentElement.lang = lang;
 document.documentElement.dataset.skin = get('freecell-skin', 'auto');
-// the person's own colours (sheet in who.js), read after kit.css. Crapette keeps its lake.
-if (WHO.sheet && page !== 'crapette') document.write(`<link rel="stylesheet" href="${WHO.sheet}">`);
-// a colour drawn by a game: the person's own one if their sheet has it (--x- and the colour's number), otherwise the usual one
+// the colours: Nord, or the arcade's first teal. The switch is in Réglages; who.js says which one to begin with. Crapette keeps its lake.
+const nord = get('colours', WHO.colours || 'nord') !== 'teal';
+if (nord && page !== 'crapette') document.write('<link rel="stylesheet" href="nord.css">');
+// a colour drawn by a game: the Nord one if nord.css has it (--x- and the colour's number), otherwise the usual one
 const hue = c => getComputedStyle(document.documentElement).getPropertyValue('--x-' + c.slice(1).toLowerCase()).trim() || c;
-// the same for a whole drawing: the colours named in paint (who.js)
-const paint = s => WHO.paint ? s.replace(/#[0-9a-f]{6}\b/gi, c => WHO.paint[c.toLowerCase()] || c) : s;
+// the same for the little pictures of the front page. Hearts and diamonds stay red
+const NORD = {'#ffcc00': '#ebcb8b', '#d0021b': '#bf4d58', '#c4001a': '#bf4d58', '#fffdf6': '#eceff4', '#9c2f2a': '#81a1c1', '#1d5fa8': '#5e81ac', '#6fa8e8': '#81a1c1', '#0f7a45': '#7f9f66', '#2f8478': '#4c566a', '#7dbdb2': '#8fbcbb', '#ff8a7a': '#88c0d0', '#2fa35b': '#8aab70', '#6b7a78': '#6b768a', '#c08a4a': '#b9997a', '#5a3816': '#4c4038', '#2f9185': '#6fa3a2', '#2c5fa3': '#5e81ac', '#c98f12': '#a99a78', '#a3302f': '#8a7a9c', '#2c4f94': '#5a7796', '#8e1530': '#66738c'};
+const paint = s => nord ? s.replace(/#[0-9a-f]{6}\b/gi, c => NORD[c.toLowerCase()] || c) : s;
 // the hand she plays with: her own to begin with (see WHO), then the switch in Réglages. Every game follows it.
 const hand = () => get('hand', WHO.hand) === 'right' ? 'right' : 'left';
 document.documentElement.dataset.hand = hand();
@@ -28,7 +30,7 @@ const monday = () => Math.floor((Math.floor((Date.now() - new Date().getTimezone
 let week = monday(); try { if (parent !== self && parent.KIT) week = parent.KIT.week; } catch (e) {}
 const night = matchMedia('(prefers-color-scheme:dark)');
 function wall() {
-  const D = document.documentElement, W = WHO.walls, s = D.dataset.skin, on = !!W && page !== 'crapette' && !(s === 'night' || (s === 'auto' && night.matches));
+  const D = document.documentElement, W = WHO.walls, s = D.dataset.skin, on = !!W && !nord && page !== 'crapette' && !(s === 'night' || (s === 'auto' && night.matches));
   D.classList.toggle('walled', on); if (on) { const [f, px] = W[week % W.length]; D.style.setProperty('--wall', `url(${f}) 0 0/${px}px ${px}px`); }
 }
 if (WHO.walls) { wall(); night.addEventListener('change', wall); new MutationObserver(wall).observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin'] }); }
@@ -116,5 +118,5 @@ if (railed) { let lastP = 0; const mark = () => { lastP = Date.now(); }; documen
 // Pat says something in his place beside the game. With a key, he says it only once on this device.
 const pat = (text, key) => { try { return !!parent.PAT && parent.PAT.say(f(text), key); } catch (e) { return false; } };
 const name = () => get('player-name', '').replace(/[<>&"]/g, '').trim().slice(0, 14);   // the player's name, chosen in the arcade's bar
-window.KIT = { who: WHO, f, fin, hue, paint, get week() { return week; }, monday, newWeek() { week = monday(); if (WHO.walls) wall(); }, frOnly, lang, get, easy, name, railed, pat, press: go, get hand() { return hand(); } };
+window.KIT = { who: WHO, f, fin, hue, paint, nord, get week() { return week; }, monday, newWeek() { week = monday(); if (WHO.walls) wall(); }, frOnly, lang, get, easy, name, railed, pat, press: go, get hand() { return hand(); } };
 }
