@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-mot-a-mot" data-words="own">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mot à mot</title>
+<link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+</head>
+<body>
+<style>
+body{overflow:hidden;display:flex;flex-direction:column}
+header{width:100%;flex:none}.railed header{display:none}
+#g{flex:1;min-height:0;display:flex;gap:16px;padding:6px 8px;--c:40px}
+html[data-hand=right] #g{flex-direction:row-reverse}
+#play{flex:none;display:flex;flex-direction:column;gap:6px;width:calc(var(--c)*11 + 4px)}
+#b{display:grid;grid-template-columns:repeat(11,var(--c));grid-auto-rows:var(--c);border:2px solid var(--k-card);background:var(--k-well);touch-action:none;flex:none}
+.q{position:relative;box-shadow:inset 0 0 0 1px #0004;background:var(--k-paper);display:grid;place-items:center;text-align:center;color:#fff;font:700 calc(var(--c)*.25)/1 "Barlow Condensed",sans-serif}
+.q b{font-size:1.55em;display:block}
+.l2{background:#3f8fb8}.l3{background:#1f4f9a}.m2{background:#b5533f}.m3{background:#8e1530}.st{background:#b5533f}
+.q.to{box-shadow:inset 0 0 0 4px #ffcc00}
+.t{position:relative;border-radius:12%;background:#fffdf6;color:#111;display:grid;place-items:center;font:700 calc(var(--s)*.72)/1 "Barlow Condensed",sans-serif;width:calc(var(--s) - 3px);height:calc(var(--s) - 3px);box-shadow:0 2px 0 #8b8468}
+.t i{position:absolute;right:7%;bottom:5%;font:600 calc(var(--s)*.24)/1 "Barlow",sans-serif}
+.t.j{color:#a30016}
+.q .t{--s:var(--c)}
+.t.now{background:#ffe680;box-shadow:0 0 0 3px #ffcc00}
+.t.last{background:#d9f2ec;box-shadow:0 0 0 2px #7dbdb2}
+#m{flex:none;margin:0;min-height:1.3em;font-weight:600;font-size:22px;line-height:1.2;text-align:center;display:grid;place-items:center;height:34px;overflow:hidden}
+#r{flex:none;display:flex;justify-content:center;gap:8px;touch-action:none;padding:4px 0}
+#r .t,#r .no{--s:var(--rk);cursor:pointer}#r .no{width:calc(var(--rk) - 3px);height:calc(var(--rk) - 3px);border:2px dashed var(--k-line);border-radius:12%}
+#r .t.sel{background:#ffcc00;transform:translateY(-6px);box-shadow:0 8px 0 #8b8468}
+#rr{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px}html[data-hand=right] #rr{flex-direction:row-reverse}
+#mel{flex:none;width:96px;min-height:64px;padding:0;border:2px solid var(--k-ink);border-radius:14px;background:transparent;color:inherit;font-weight:700;font-size:26px;line-height:1;touch-action:none}#mel:disabled{opacity:.32}
+#ghost{position:fixed;z-index:8;pointer-events:none;transform:translate(-50%,-90%)}
+#side{display:flex;flex-direction:column;gap:12px;min-width:150px;max-width:230px;flex:1}
+.sc{background:var(--k-well);border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline;font-size:22px;font-weight:600;border:3px solid transparent}
+.sc b{font:700 44px/1 "Barlow Condensed",sans-serif}.sc.on{border-color:var(--k-acc)}
+#bag,#log{font-size:19px;margin:0;color:var(--k-dim)}
+.box .lv{display:block;width:100%;min-height:68px;margin-bottom:12px;font-size:23px;touch-action:none}.box .lv small{display:block;font-weight:500;font-size:17px;color:var(--dim)}
+.dlg .box .lv.cur,.dlg .box .lv.cur small{color:#111}.dlg .box .lv.cur{background:#ffcc00;border-color:#ffcc00}
+.box .row button{min-height:64px;touch-action:none}
+.dlg .box:has(#az){max-width:680px!important;width:96%!important}
+#az{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:12px}#az button{min-height:62px;border:0;border-radius:10px;background:#fffdf6;font:700 32px/1 "Barlow Condensed",sans-serif;color:#111;touch-action:none;padding:0}
+@media(max-aspect-ratio:1/1){
+#g,html[data-hand=right] #g{flex-direction:column-reverse;justify-content:flex-end;align-items:center;gap:5px;padding:4px 2px}
+#side{flex:none;flex-direction:row;width:100%;max-width:640px;gap:8px;min-width:0;align-items:center}.sc{flex:1;padding:3px 10px;font-size:17px;border-width:2px;min-width:0}.sc b{font-size:27px}#log{display:none}#bag{font-size:14px;white-space:nowrap;padding-right:6px}
+#mel{display:none}#rr{justify-content:center}
+#m{font-size:17px;height:26px}#r{gap:4px;padding:2px 0}#az{grid-template-columns:repeat(6,1fr);gap:6px}#az button{min-height:50px}
+}
+</style>
+<header><div class="btns"><button id="size" data-rail="rare"></button><button id="newg" data-rail="rare"></button><button id="swap" data-rail="rare"></button><button id="hint" data-rail="often" data-rail-glow></button><button id="undo" data-rail="often"></button><button id="go" class="main" data-rail="often" data-rail-main></button></div></header>
+<main id="g"><div id="play"><div id="b"></div><p id="m" aria-live="polite"></p><div id="rr"><div id="r"></div><button id="mel"></button></div></div><div id="side"><div class="sc" id="s0"><span></span><b></b></div><div class="sc" id="s1"><span>Lise</span><b></b></div><p id="bag"></p><p id="log"></p></div></main>
+<div class="dlg" id="d"><div class="box"><h2 id="dh"></h2><p id="dp"></p><div id="dc"></div><div class="row" id="dr"></div></div></div>
+<script>
+{
+const $ = id => document.getElementById(id), fr = KIT.lang === 'fr', pat = (t, k) => { if (fr) KIT.pat(t, k); };
+const n = (k, a, b) => `${k} ${k > 1 ? b : a}`;
+const T = fr ? { newg: 'Recommence', size: 'Change le niveau', swap: 'Change tes lettres', pass: 'Passe', hint: 'Aide-moi', undo: 'Annule', go: 'Joue', mel: 'Mêle', held: 'Mets-la sur une case, ou à une autre place.', you: 'Toi', bag: k => k ? `Reste ${n(k, 'lettre', 'lettres')}` : 'Pus de lettres', lh: 'Choisis comment Lise joue', lv: [['Facile', 'Des mots de tous les jours, sans se forcer'], ['Moyen', 'Des mots de tous les jours, ses meilleurs'], ['Difficile', 'Tous les mots du dictionnaire']], no: 'Laisse faire',
+    start: 'Commence sur l’étoile du milieu.', turn: 'À toi. Fais un mot.', line: 'Mets tes lettres sur une seule ligne.', gap: 'Y a un trou dans ton mot.', star: 'Ton premier mot passe par l’étoile.', touch: 'Ton mot doit toucher un mot déjà là.', two: 'Ça prend au moins deux lettres.', pts: (w, k) => `${w} : ${n(k, 'point', 'points')}. Pèse sur Joue.`, unk: w => `${w} ? J’connais pas ce mot-là.`, uh: 'C’est-tu un vrai mot ?', up: w => `Le jeu connaît pas « ${w} ».`, uy: 'Oui, accepte-le', un: 'Non, je le reprends',
+    think: 'Lise pense…', lise: (w, k) => `Lise a fait ${w}, ${n(k, 'point', 'points')}. À toi.`, lpass: 'Lise passe. À toi.', lswap: 'Lise change ses lettres. À toi.', idea: w => `Que dis-tu de ${w} ? Pèse sur Joue.`, none: 'J’trouve rien. Change tes lettres.', noneP: 'J’trouve rien. Passe ton tour.', jh: 'Choisis une lettre', sh: 'Tu changes tes 7 lettres ?', sp: 'Ça compte pour ton tour.', sy: 'Oui, change-les', ph: 'Tu passes ton tour ?', py: 'Oui, passe', keep: 'Non, je continue', win: 'Bravo ! T’as gagné.', lose: 'Lise a gagné.', tie: 'Égalité !', end: (a, b) => `Toi ${a}, Lise ${b}.`, again: 'Une autre', close: 'Ferme', my: w => `Ton mot : ${w}` }
+  : { newg: 'New game', size: 'Change level', swap: 'Change letters', pass: 'Pass', hint: 'Help me', undo: 'Undo', go: 'Play', mel: 'Mix', held: 'Put it on a square, or in another place.', you: 'You', bag: k => k ? `${n(k, 'letter', 'letters')} left` : 'No letters left', lh: 'How should Lise play?', lv: [['Easy', 'Everyday words, not trying hard'], ['Medium', 'Everyday words, her best ones'], ['Hard', 'Every word in the dictionary']], no: 'Cancel',
+    start: 'Start on the star in the middle.', turn: 'Your turn. Make a word.', line: 'Put your letters in one line.', gap: 'There is a gap in your word.', star: 'The first word crosses the star.', touch: 'Your word must touch a word already there.', two: 'You need at least two letters.', pts: (w, k) => `${w}: ${n(k, 'point', 'points')}. Press Play.`, unk: w => `${w}? I do not know that word.`, uh: 'Is it a real word?', up: w => `The game does not know “${w}”.`, uy: 'Yes, accept it', un: 'No, take it back',
+    think: 'Lise is thinking…', lise: (w, k) => `Lise played ${w}, ${n(k, 'point', 'points')}. Your turn.`, lpass: 'Lise passes. Your turn.', lswap: 'Lise changes her letters. Your turn.', idea: w => `How about ${w}? Press Play.`, none: 'I find nothing. Change your letters.', noneP: 'I find nothing. Pass.', jh: 'Choose a letter', sh: 'Change your 7 letters?', sp: 'It counts as your turn.', sy: 'Yes, change them', ph: 'Pass your turn?', py: 'Yes, pass', keep: 'No, keep playing', win: 'Well done! You won.', lose: 'Lise won.', tie: 'A draw!', end: (a, b) => `You ${a}, Lise ${b}.`, again: 'Another', close: 'Close', my: w => `Your word: ${w}` };
+$('newg').textContent = T.newg; $('size').textContent = T.size; $('hint').textContent = T.hint; $('undo').textContent = T.undo; $('go').textContent = T.go; $('mel').textContent = T.mel;
+
+// ---------- the board and the letters: our own ----------
+const N = 11, MID = 60, PTS = { A: 1, B: 4, C: 3, D: 2, E: 1, F: 4, G: 3, H: 5, I: 1, J: 8, K: 10, L: 1, M: 2, N: 1, O: 1, P: 3, Q: 8, R: 1, S: 1, T: 1, U: 1, V: 5, W: 10, X: 9, Y: 9, Z: 9, '*': 0 };
+const BAG = 'AAAAABCCDDEEEEEEEEEFGHIIIIIJLLLMMNNNNOOOOPPQRRRRSSSSTTTTUUUUVXYZ**';
+const SPEC = {}; const sym = (k, l) => l.forEach(([r, c]) => [[r, c], [r, 10 - c], [10 - r, c], [10 - r, 10 - c], [c, r], [c, 10 - r], [10 - c, r], [10 - c, 10 - r]].forEach(([a, b]) => { SPEC[a * N + b] = k; }));
+sym('m3', [[0, 0]]); sym('m2', [[1, 4]]); sym('l3', [[0, 5], [3, 3]]); sym('l2', [[2, 2], [2, 5], [0, 2]]); SPEC[MID] = 'st';
+const LAB = { m3: ['mot', '×3'], m2: ['mot', '×2'], l3: ['lettre', '×3'], l2: ['lettre', '×2'] }; if (!fr) { LAB.m3[0] = LAB.m2[0] = 'word'; LAB.l3[0] = LAB.l2[0] = 'letter'; }
+
+// ---------- the words: a graph of 227,000 French words. A mark on each: 1 for the player only, 2 the computer too, 3 everyday ----------
+let W = null, mine = new Set(); try { mine = new Set(JSON.parse(localStorage.getItem('mot-words') || '[]')); } catch (e) {}
+const step = (at, c) => { if (!at) return 0; for (let i = at; ; i++) { const e = W[i]; if ((e & 31) === c) return e; if (e & 128) return 0; } };
+const mark = w => { let at = 1, e = 0; for (const ch of w) { e = step(at, ch.charCodeAt(0) - 65); if (!e) return 0; at = e >>> 8; } return e >>> 5 & 3; };
+const knows = w => !W || mark(w) > 0 || mine.has(w);
+
+let S = null, P = [], sel = -1, aim = -1, busy = false, ask = null;   // P: letters put down this turn {i square, k place in the rack, c letter, j joker}
+const at = i => S.b[i] || P.find(p => p.i === i) || null, chr = i => at(i)?.c, save = () => { try { localStorage.setItem('mot-game', JSON.stringify(S)); } catch (e) {} };
+const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const val = q => q.j ? 0 : PTS[q.c];
+const draw7 = r => { while (r.length < 7 && S.bag.length) r.push(S.bag.pop()); return r; };
+// her first letters always hold at least two vowels and two consonants
+const fair = r => { const v = r.filter(c => 'AEIOUY'.includes(c)).length; return v >= 2 && v <= 5; };
+function start(l) {
+  do { S = { l, b: Array(N * N).fill(null), bag: mix([...BAG]), me: [], li: [], sc: [0, 0], turn: 0, pass: 0, last: [], log: [], done: false }; draw7(S.me); draw7(S.li); } while (!fair(S.me) || !fair(S.li));
+  P = []; sel = aim = -1; busy = false; say(T.start); save(); draw();
+}
+
+// ---------- what a set of letters makes: its words and its points ----------
+function read(put) {   // put: [{i,c,j}]
+  const m = new Map(put.map(p => [p.i, p])), g = i => S.b[i] || m.get(i), first = !S.b.some(Boolean);
+  if (!put.length) return { e: '' };
+  const rs = new Set(put.map(p => p.i / N | 0)), cs = new Set(put.map(p => p.i % N));
+  if (rs.size > 1 && cs.size > 1) return { e: T.line };
+  const run = (i, d) => { const r = i / N | 0, c = i % N; let a = d === 1 ? c : r, z = a; const f = k => d === 1 ? r * N + k : k * N + c; while (a > 0 && g(f(a - 1))) a--; while (z < N - 1 && g(f(z + 1))) z++; return Array.from({ length: z - a + 1 }, (_, k) => f(a + k)); };
+  let d = rs.size === 1 && put.length > 1 ? 1 : cs.size === 1 && put.length > 1 ? N : run(put[0].i, 1).length > 1 ? 1 : N;
+  const main = run(put[0].i, d); if (put.some(p => !main.includes(p.i))) return { e: T.gap };
+  if (first && !put.some(p => p.i === MID)) return { e: T.star };
+  if (first && put.length < 2) return { e: T.two };
+  const lines = [main, ...put.map(p => run(p.i, d === 1 ? N : 1))].filter(l => l.length > 1);
+  if (!first && !lines.some(l => l.some(i => S.b[i]))) return { e: T.touch };
+  let tot = 0; const words = lines.map(l => { let s = 0, k = 1; for (const i of l) { const q = g(i), sp = m.has(i) ? SPEC[i] : ''; s += val(q) * (sp === 'l2' ? 2 : sp === 'l3' ? 3 : 1); if (sp === 'm2' || sp === 'st') k *= 2; if (sp === 'm3') k *= 3; } tot += s * k; return l.map(i => g(i).c).join(''); });
+  if (put.length === 7) tot += 40;
+  return { words, pts: tot };
+}
+
+// ---------- finding every move a rack allows, with words marked at least min ----------
+function moves(rack, min) {
+  const out = [], first = !S.b.some(Boolean), cnt = Array(27).fill(0); rack.forEach(c => cnt[c === '*' ? 26 : c.charCodeAt(0) - 65]++);
+  const till = performance.now() + 2500;
+  for (const d of [1, N]) {
+    const o = d === 1 ? N : 1;   // d along the word, o across it
+    for (let line = 0; line < N; line++) {
+      const base = line * o, ok = [], any = [];
+      for (let k = 0; k < N; k++) {
+        const i = base + k * d; if (S.b[i]) { ok.push(0); any.push(false); continue; }
+        let a = line, z = line; while (a > 0 && S.b[i - (line - a + 1) * o]) a--; while (z < N - 1 && S.b[i + (z - line + 1) * o]) z++;
+        let mk = 0x3ffffff; if (z > a) { const pre = [], suf = []; for (let q = a; q < line; q++) pre.push(S.b[i - (line - q) * o].c); for (let q = line + 1; q <= z; q++) suf.push(S.b[i + (q - line) * o].c); mk = 0; for (let c = 0; c < 26; c++) if (mark(pre.join('') + String.fromCharCode(65 + c) + suf.join('')) >= min) mk |= 1 << c; }
+        ok.push(mk); any.push(first ? i === MID : z > a || (k > 0 && !!S.b[i - d]) || (k < N - 1 && !!S.b[i + d]));
+      }
+      if (!any.some(Boolean)) continue;
+      const put = [];
+      const go = (k, node, hit) => {
+        if (k === N) return; const i = base + k * d, q = S.b[i];
+        const next = (e, h) => { const f = e >>> 5 & 3; if (f >= min && put.length && h && (k === N - 1 || !S.b[i + d])) out.push(put.map(p => ({ ...p }))); if (e >>> 8) go(k + 1, e >>> 8, h); };
+        if (q) { const e = step(node, q.c.charCodeAt(0) - 65); if (e) next(e, true); return; }
+        if (put.length === rack.length) return;
+        for (let x = node; ; x++) { const e = W[x], c = e & 31; if (ok[k] >> c & 1) for (const u of [c, 26]) if (cnt[u]) { cnt[u]--; put.push({ i, c: String.fromCharCode(65 + c), j: u === 26 ? 1 : 0 }); next(e, hit || any[k]); put.pop(); cnt[u]++; } if (e & 128) break; }
+      };
+      for (let s = 0; s < N; s++) { if (s > 0 && S.b[base + (s - 1) * d]) continue; let a = s, gap = 0; while (a < N && !any[a]) { if (!S.b[base + a * d]) gap++; a++; } if (a === N || gap >= rack.length) continue; if (performance.now() > till) break; go(s, 1, false); }
+    }
+  }
+  return out.map(p => { const r = read(p); return { p, pts: r.pts, w: r.words?.[0], ok: !!r.words }; }).filter(m => m.ok);
+}
+const best = l => l.reduce((a, b) => !a || b.pts - 5 * b.p.filter(x => x.j).length > a.pts - 5 * a.p.filter(x => x.j).length ? b : a, null);
+
+// ---------- playing ----------
+function lay(put, who, r) {
+  const rack = who ? S.li : S.me; put.forEach(p => { S.b[p.i] = { c: p.c, j: p.j ? 1 : 0 }; rack.splice(rack.indexOf(p.j ? '*' : p.c), 1); });
+  S.sc[who] += r.pts; S.last = put.map(p => p.i); S.pass = 0; draw7(rack); S.log.unshift([who, r.words[0], r.pts]); S.log.length = Math.min(S.log.length, 6);
+}
+const over = () => { if ((!S.bag.length && (!S.me.length || !S.li.length)) || S.pass >= 4) { [S.me, S.li].forEach((r, k) => { const left = r.reduce((a, c) => a + PTS[c], 0); S.sc[k] = Math.max(0, S.sc[k] - left); }); S.done = true; save(); draw(); end(); return true; } return false; };
+function end() { const [a, b] = S.sc; box(a > b ? T.win : a < b ? T.lose : T.tie, T.end(a, b), [[T.again, () => start(S.l), 1], [T.close, () => {}]]); }
+function play() {
+  if (busy || S.turn || !P.length) return; const r = read(P); if (r.e != null) return say(r.e);
+  const odd = r.words.find(w => !knows(w));
+  if (odd) return box(T.uh, T.up(odd), [[T.un, () => { P = []; tell(); draw(); }, 1], [T.uy, () => { mine.add(odd); try { localStorage.setItem('mot-words', JSON.stringify([...mine])); } catch (e) {} play(); }]]);
+  lay(P, 0, r); P = []; sel = aim = -1; if (over()) return; lise();
+}
+function lise() { S.turn = 1; save(); busy = true; say(T.think); draw(); setTimeout(think, 1100); }
+function think() {
+  if (!S || S.turn !== 1) return; let ms = moves(S.li, S.l === 2 ? 2 : 3), m = null;
+  if (S.l === 0) { const cap = 9 + Math.random() * 7, low = ms.filter(x => x.pts <= cap).sort((a, b) => b.pts - a.pts); m = low[Math.floor(Math.random() * Math.min(4, low.length))] || ms.sort((a, b) => a.pts - b.pts)[0]; } else m = best(ms);
+  let t; if (m) { const r = read(m.p); lay(m.p, 1, r); t = T.lise(r.words[0], r.pts); }
+  else { S.pass++; S.last = []; if (S.bag.length >= 7) { const o = S.li; S.li = []; draw7(S.li); S.bag.push(...o); mix(S.bag); t = T.lswap; } else t = T.lpass; }
+  S.turn = 0; busy = false; if (over()) return; say(t); save(); draw(); if (S.log.length > 1) pat('Si t’es pognée, Aide-moi place un mot pour toi.', 'mot-aide');
+}
+function give() { P = []; sel = aim = -1; S.pass++; S.last = []; if (over()) return; lise(); }
+function swap() {
+  if (busy || S.turn || S.done) return;
+  if (S.bag.length >= 7) box(T.sh, T.sp, [[T.keep, () => {}, 1], [T.sy, () => { const o = S.me; S.me = []; do { S.bag.push(...S.me); mix(S.bag); S.me = []; draw7(S.me); } while (!fair(S.me) && Math.random() > .05); S.bag.push(...o); mix(S.bag); give(); }]]);
+  else box(T.ph, '', [[T.keep, () => {}, 1], [T.py, give]]);
+}
+function hint() {
+  if (busy || S.turn || S.done || !W) return; P = []; sel = aim = -1;
+  let ms = moves(S.me, 3); if (!ms.length) ms = moves(S.me, 2); const m = best(ms); if (!m) { draw(); return say(S.bag.length >= 7 ? T.none : T.noneP); }
+  const used = new Set(); m.p.forEach(p => { const k = S.me.findIndex((c, x) => c === (p.j ? '*' : p.c) && !used.has(x)); used.add(k); P.push({ ...p, k }); });
+  draw(); say(T.idea(m.w));
+}
+function put(k, i) {
+  const c = S.me[k]; if (c == null || at(i)) return; const fin = ch => { P.push({ i, k, c: ch, j: c === '*' ? 1 : 0 }); const typed = aim === i; sel = aim = -1; if (typed) { const d = P.length > 1 && P[0].i % N === i % N ? N : 1; let x = i; do { x = d === 1 ? (x % N === N - 1 ? -1 : x + 1) : (x + N >= N * N ? -1 : x + N); } while (x >= 0 && at(x)); aim = x; } tell(); draw(); };
+  if (c !== '*') return fin(c);
+  box(T.jh, '', [[T.no, () => {}]]); const z = document.createElement('div'); z.id = 'az'; [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].forEach(l => { const b = document.createElement('button'); b.textContent = l; b.onclick = () => { $('d').classList.remove('on'); fin(l); }; z.append(b); }); $('dc').append(z);
+}
+// her letters stay in the order she likes: a letter goes to the place she points at and the others make room
+function order(to) { S.me = to.map(k => S.me[k]); P.forEach(p => { p.k = to.indexOf(p.k); }); sel = -1; tell(); save(); draw(); }
+function move(a, b) { const to = S.me.map((_, k) => k); to.splice(a, 1); to.splice(b, 0, a); order(to); }
+function shuffle() { if (busy || S.turn || S.done) return; const was = S.me.join(''); let to, n = 0; do to = mix(S.me.map((_, k) => k)); while (to.map(k => S.me[k]).join('') === was && ++n < 20); order(to); }
+function tell() { if (!P.length) return say(S.b.some(Boolean) ? T.turn : T.start); const r = read(P); if (r.e != null) return say(r.e); const odd = r.words.find(w => !knows(w)); say(odd ? T.unk(odd) : T.pts(r.words[0], r.pts)); }
+const say = t => { $('m').textContent = t; };
+function box(h, p, bs) { $('dh').textContent = h; $('dp').textContent = p; $('dp').hidden = !p; $('dc').innerHTML = ''; $('dr').innerHTML = ''; bs.forEach(([t, f, g]) => { const b = document.createElement('button'); b.textContent = t; if (g) b.className = 'go'; b.onclick = () => { $('d').classList.remove('on'); f(); }; $('dr').append(b); }); $('d').classList.add('on'); }
+function levels() { box(T.lh, '', S ? [[T.no, () => { if (S.done) draw(); }]] : []); T.lv.forEach(([a, b], l) => { const x = document.createElement('button'); x.className = 'lv'; x.innerHTML = `${a}<small>${b}</small>`; if (S && S.l === l) x.classList.add('cur'); x.onclick = () => { $('d').classList.remove('on'); if (S.done || !S.b.some(Boolean)) return start(l); S.l = l; save(); draw(); }; $('dc').append(x); }); }
+
+// ---------- drawing ----------
+const tile = (c, j, cls) => `<div class="t ${j ? 'j ' : ''}${cls || ''}">${c === '*' ? '★' : c}<i>${c === '*' || j ? '' : PTS[c]}</i></div>`;
+$('b').innerHTML = Array.from({ length: N * N }, (_, i) => `<div class="q ${SPEC[i] || ''}"></div>`).join('');
+function draw() {
+  [...$('b').children].forEach((e, i) => { const q = S.b[i], p = !q && P.find(x => x.i === i), k = q ? q.c + q.j + (S.last.includes(i) ? 'l' : '') : p ? 'p' + p.c + p.j : ''; if (e.dataset.k !== k) { e.dataset.k = k; e.innerHTML = q ? tile(q.c, q.j, S.last.includes(i) ? 'last' : '') : p ? tile(p.c, p.j, 'now') : SPEC[i] === 'st' ? '<b style="font-size:2.6em">★</b>' : SPEC[i] ? `<span>${LAB[SPEC[i]][0]}<b>${LAB[SPEC[i]][1]}</b></span>` : ''; } e.classList.toggle('to', i === aim); });
+  $('r').innerHTML = S.me.map((c, k) => P.some(p => p.k === k) ? `<div class="no" data-k="${k}"></div>` : tile(c, c === '*', k === sel ? 'sel' : '').replace('<div', `<div data-k="${k}"`)).join('');
+  $('s0').firstElementChild.textContent = KIT.name() || T.you; $('s0').lastElementChild.textContent = S.sc[0]; $('s1').lastElementChild.textContent = S.sc[1]; $('s0').classList.toggle('on', !S.turn && !S.done); $('s1').classList.toggle('on', !!S.turn && !S.done);
+  $('bag').textContent = T.bag(S.bag.length); $('log').innerHTML = S.log.slice(0, 6).map(([w, x, p]) => `${w ? 'Lise' : KIT.name() || T.you} : ${x} ${p}`).join('<br>');
+  const me = !busy && !S.turn && !S.done; $('undo').disabled = !me || !P.length; $('go').disabled = !me || !P.length; $('hint').disabled = !me; $('swap').disabled = $('mel').disabled = !me; $('newg').toggleAttribute('data-ask', !S.done && S.b.some(Boolean)); $('swap').textContent = S.bag.length >= 7 ? T.swap : T.pass;
+}
+function fit() {
+  const w = $('g').clientWidth, h = $('g').clientHeight, tall = innerWidth <= innerHeight;
+  let c = tall ? Math.min((w - 8) / N, (h - 44 - 26 - 30) / (N + 1.3)) : Math.min((w - 186) / N, (h - 34 - 40) / (N + 1.35)); c = Math.floor(c);
+  $('g').style.setProperty('--c', c + 'px'); $('g').style.setProperty('--rk', Math.floor(Math.min(tall ? (w - 36) / 7 : (c * N - 156) / 7, c * (tall ? 1.8 : 1.3), 96)) + 'px');
+}
+addEventListener('resize', fit); addEventListener('kit-name', () => draw());
+
+// ---------- the hand: a press counts where it began, even if the stick slides; a long pull carries a letter to a square ----------
+let d = null, lastUp = 0;
+const cell = (x, y) => { const e = document.elementFromPoint(x, y)?.closest('.q'); return e ? [...$('b').children].indexOf(e) : -1; };
+document.addEventListener('pointerdown', e => { if (d || $('d').classList.contains('on')) return; const k = e.target.closest('#r [data-k]'), q = e.target.closest('.q'); if (k || q) d = { id: e.pointerId, x: e.clientX, y: e.clientY, k: k ? +k.dataset.k : -1, i: q ? [...$('b').children].indexOf(q) : -1, far: false }; });
+document.addEventListener('pointermove', e => {
+  if (!d || e.pointerId !== d.id || d.k < 0) return; if (!d.far && Math.hypot(e.clientX - d.x, e.clientY - d.y) > (KIT.easy ? 110 : 24) && S.me[d.k] && !P.some(p => p.k === d.k)) { d.far = true; const g = document.createElement('div'); g.id = 'ghost'; g.style.setProperty('--s', getComputedStyle($('g')).getPropertyValue('--rk')); g.innerHTML = tile(S.me[d.k], S.me[d.k] === '*', 'now'); document.body.append(g); }
+  if (d.far) { const g = $('ghost'); g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; }
+});
+const drop = e => {
+  if (!d || e.pointerId !== d.id) return; const p = d; d = null; $('ghost')?.remove(); if (e.type === 'pointercancel' || busy || S.turn || S.done) return;
+  if (p.far) { const i = cell(e.clientX, e.clientY), o = document.elementFromPoint(e.clientX, e.clientY)?.closest('#r [data-k]'); if (i >= 0) put(p.k, i); else if (o && +o.dataset.k !== p.k) move(p.k, +o.dataset.k); return; }
+  if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 110) return;
+  const t = Date.now(), key = p.k + ',' + p.i; if (KIT.easy && t - lastUp < 350 && key === drop.key) return; lastUp = t; drop.key = key;
+  if (p.k >= 0) {
+    if (sel >= 0 && sel !== p.k) return move(sel, p.k);
+    const back = P.findIndex(x => x.k === p.k); if (back >= 0) { P.splice(back, 1); tell(); return draw(); }
+    if (aim >= 0) return put(p.k, aim);
+    sel = sel === p.k ? -1 : p.k; if (!P.length) say(sel >= 0 ? T.held : S.b.some(Boolean) ? T.turn : T.start); return draw();
+  }
+  if (S.b[p.i]) return; const w = P.findIndex(x => x.i === p.i); if (w >= 0) { P.splice(w, 1); tell(); return draw(); }
+  if (sel >= 0) return put(sel, p.i); aim = aim === p.i ? -1 : p.i; draw();
+};
+document.addEventListener('pointerup', drop); document.addEventListener('pointercancel', drop);
+$('size').onclick = levels; $('mel').onclick = shuffle; $('newg').onclick = () => { if (!busy) start(S.l); }; $('swap').onclick = swap; $('hint').onclick = hint; $('go').onclick = play; $('undo').onclick = () => { P.pop(); aim = -1; tell(); draw(); };
+
+try { S = JSON.parse(localStorage.getItem('mot-game')); } catch (e) {} if (!S || !S.b || S.b.length !== N * N) S = null;
+fit(); const had = !!S; if (had) { draw(); say(S.turn ? T.think : S.b.some(Boolean) ? T.turn : T.start); if (S.turn) busy = true; } else { start(0); levels(); }
+fetch('mots.bin').then(r => r.arrayBuffer()).then(b => { W = new Uint32Array(b); if (S.turn === 1) setTimeout(think, 600); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-crapette" data-words="own">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crapette</title>
+<link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+<script src="cards.js"></script>
+</head>
+<body>
+<style>
+#table{--cw:90px;--gap:10px;padding:8px;display:flex;flex-direction:column;gap:9px;max-width:none;border-radius:0!important;border-inline:0!important}
+.row{display:flex;justify-content:center;gap:var(--gap);align-items:flex-start;padding:7px;border:3px solid transparent;border-radius:14px}
+.row.on{border-color:var(--acc)}.sp{width:calc(var(--gap)*1.5);flex:none}
+.pile{text-align:center;font:600 17px/1.3 var(--ui);flex:none;width:var(--cw)}.pile .slot{margin:0 auto 3px}.pile em{font-style:normal;display:block;white-space:nowrap;margin:0 -30px}
+@media(max-width:560px){.pile{font-size:14px}#her .pile{font-size:12px!important}.who{font-size:18px!important;min-width:44px!important}.row{padding:4px!important}}
+.pile .nx{font:700 var(--nx,23px)/1.15 var(--num);color:var(--acc)}
+#her{--cw:var(--small)}#her,#mid{--ch:calc(var(--cw)*1.4);--r:calc(var(--cw)*.075)}#mid .pile{font-size:min(17px,var(--nx,17px))}#her .pile{font-size:15px}.who{font:700 23px/1.1 var(--num);align-self:center;min-width:52px;text-align:center}
+#hand{min-height:calc(var(--big)*1.4 + 30px);align-items:flex-end}#hand .slot{border-color:transparent}
+.card.pick{transform:translateY(-16px);box-shadow:0 0 0 6px var(--sel),0 8px 18px var(--shade)}
+.ok{cursor:pointer}.ok>.slot{border-color:var(--acc);box-shadow:0 0 0 5px var(--acc);border-radius:var(--r)}
+.slot[data-t=dis] .i{font-size:calc(var(--cw)*var(--f0))}.slot[data-t=odis] .i{font-size:calc(var(--cw)*var(--f1))}.slot[data-t=dis] .i,.slot[data-t=odis] .i{top:2.500%}
+.card.jk{color:#5a2a94}.card.jk .c{font-size:calc(var(--cw)*.66);color:var(--cred)}.card.jk .i{font-size:calc(var(--cw)*.25)}
+.half{display:contents}
+/* on its side: Paddy across the table at the top, the middle piles between you, your crapette and hand at the bottom, everyone's discard piles on the right */
+#table.two{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto 1fr auto;column-gap:14px;row-gap:6px;height:var(--th)}
+.two .half,.two #her,.two #mine{display:contents}
+.two .zone{--ch:calc(var(--cw)*1.4);--r:calc(var(--cw)*.075);display:flex;gap:var(--gap);align-items:flex-start}
+.two .ol{--cw:var(--small);grid-area:1/1/2/3;justify-content:center;border:3px solid transparent;border-radius:14px;padding:5px 12px}.two .on>.ol{border-color:var(--acc)}
+.two .od{--cw:var(--small);grid-area:1/3/4/4;align-self:start;justify-content:space-around;padding-top:8px}
+.two .cr{--cw:var(--big);grid-area:3/1/4/2;padding-top:10px}.two .jk0{--cw:var(--big);grid-area:2/1/3/2;align-self:end}
+.two .md{--cw:var(--pw);grid-area:1/3/4/4;align-self:end;padding-bottom:10px}
+.two #mid{grid-area:2/2/3/3;flex-wrap:wrap;align-content:center;align-items:flex-start;row-gap:8px;padding:0}.two #mid .sp{display:none}
+.two #hand{grid-area:3/2/4/3;min-height:0;align-items:flex-start}.two .who{font-size:26px;margin-right:12px}.two .bk{cursor:default}
+.two.low em:not(.nx){display:none}.two.low .row,.two.low .zone{padding-block:2px}
+#say{text-align:center;font-weight:700;font-size:21px;min-height:58px;display:flex;align-items:center;justify-content:center;gap:16px;padding:4px 10px}
+#go{min-height:58px;padding:0 26px;border:0;border-radius:30px;background:var(--acc);color:var(--onacc);font-weight:700;font-size:22px}#go[hidden]{display:none}#go.soft{background:transparent;color:var(--ink);border:2px solid var(--ink);border-radius:8px;font-weight:600;font-size:19px;min-height:54px}
+
+/* ---------- Paddy's table: a small lake on the plateau at dusk. Dark, calm, smooth. The cards are the brightest thing on it. ---------- */
+html.g-crapette:root{color-scheme:dark;--k-page:#151915!important;--k-paper:#1f2620!important;--k-well:#101410!important;--k-ink:#ecebe0!important;--k-dim:#b9bcab!important;--k-line:rgba(236,235,224,.42)!important;--k-soft:rgba(236,235,224,.1)!important;--k-acc:#d8b45a!important;--k-onacc:#1a1400!important;--k-card:#f6f2e4!important;--k-red:#b3261e!important;--k-shade:rgba(0,0,0,.5)!important;--back:#3a4a34;--sel:#e3c063;--cedge:#6f6c5e}
+.g-crapette .card.bk.two{--back:#57524a}
+.g-crapette header{background:#262c29;margin:0;max-width:none}
+.g-crapette #table{background:transparent;border:0!important;margin:0;isolation:isolate}
+#lac{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}#lac svg{display:block}
+/* the lake is alive: evening comes on as the game goes, a fish rises, a loon crosses, and Paddy's rod answers when he plays */
+#soir,#vie{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+#soir{background:linear-gradient(#070a0d,#04060899 45%,#040608);opacity:var(--soir,0);transition:opacity 12s}
+.rond{position:absolute;width:var(--d);height:calc(var(--d)*.28);margin:calc(var(--d)*-.14) 0 0 calc(var(--d)*-.5);border:1.5px solid var(--c,#c9cbb8);border-radius:50%;opacity:0;animation:rond var(--t,2.8s) ease-out forwards}
+@keyframes rond{0%{transform:scale(.08);opacity:.75}100%{transform:scale(1);opacity:0}}
+.huard{position:absolute;left:0;opacity:0;transition:transform var(--t) linear,opacity 3s}.huard.va{opacity:.92}
+#lac .canne{transform-box:fill-box;transform-origin:100% 63%;transition:transform .7s}
+#lac.tire .canne{animation:tire .9s ease-out}#lac.pris .canne{transform:rotate(15deg)}
+@keyframes tire{0%{transform:none}22%{transform:rotate(7deg)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.rond,.huard{display:none}#lac.tire .canne{animation:none}}
+#es{font-weight:700;opacity:.85;margin-top:-4px}#es:empty{display:none}
+#pluie,#houle{position:absolute;left:0;right:0;bottom:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity 5s}
+#pluie{top:0;background-image:linear-gradient(#0c0f0d8c,#0c0f0d4a 30%,#0c0f0d26),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160'%3E%3Cg stroke='%23dfe3d6' stroke-width='1.2' stroke-linecap='round' opacity='.42'%3E%3Cpath d='M22 8l-9 24M61 2l-8 21M98 14l-10 26M40 52l-9 24M84 60l-8 21M112 86l-9 24M16 96l-8 22M58 104l-10 26M94 122l-8 21M34 134l-7 18M72 40l-6 16'/%3E%3C/g%3E%3C/svg%3E");animation:pluie .55s linear infinite paused}
+#houle{background-image:linear-gradient(#20261fa8,#20261f70 70px,#20261f26 160px,#20261f00 260px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='54'%3E%3Cg stroke='%23b9bcab' stroke-width='1.3' stroke-linecap='round' opacity='.34' fill='none'%3E%3Cpath d='M8 9q7 -4 14 0M70 5q6 -4 12 0M128 12q8 -5 16 0M34 27q7 -4 14 0M98 30q6 -4 12 0M150 34q7 -4 14 0M12 44q8 -5 16 0M64 47q6 -4 12 0M118 46q7 -4 14 0'/%3E%3C/g%3E%3C/svg%3E");animation:houle 7s linear infinite paused}
+#table.pleut #pluie,#table.pleut #houle{opacity:1}#table.mouille #pluie,#table.mouille #houle{animation-play-state:running}
+@keyframes pluie{from{background-position:0 0,0 0}to{background-position:0 0,-120px 320px}}
+@keyframes houle{from{background-position:0 0,0 0}to{background-position:0 0,-180px 0}}
+@media(prefers-reduced-motion:reduce){#pluie,#houle{animation:none!important}}
+/* how thick a crapette is: you cannot count it, but you can see it */
+.pile.crp .slot{margin-bottom:calc(var(--cw)*.16 + 3px)}
+.tr{position:absolute;left:-2px;right:-2px;top:-2px;height:calc(100% + 4px + var(--cw)*.006*var(--n));border-radius:var(--r);background:repeating-linear-gradient(#e9e3cf 0 1.5px,#a39d88 1.5px 2.5px);box-shadow:0 2px 6px #0008;pointer-events:none}
+/* what Paddy says, down where the eyes are */
+#mot{position:absolute;z-index:41;left:0;right:0;display:flex;justify-content:center;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s}
+#mot.on{opacity:1;transform:none}
+#mot span{background:#efe9d6;color:#20261f;font:700 20px/1.2 var(--ui);padding:8px 18px;border-radius:20px;box-shadow:0 3px 12px #0009;max-width:92%;text-align:center}
+#mot small{font:600 14px/1 var(--ui);opacity:.65;margin-right:8px;letter-spacing:.04em}
+@media(max-width:560px){#mot span{font-size:17px;padding:7px 14px}}
+#tri{min-height:44px;padding:0 14px;border-radius:24px;background:transparent;color:var(--ink);border:2px solid var(--line);font-weight:700;font-size:16px;white-space:nowrap;flex:none}
+@media(max-width:560px){#say{gap:8px;padding:4px 8px}#msg{font-size:16px;line-height:1.12;flex:1;min-width:0;max-height:54px;overflow:hidden}#tri{padding:0 10px;font-size:14px}#go{padding:0 16px;font-size:19px;min-height:50px;flex:none}#go.soft{font-size:17px;min-height:48px}}
+#bub{position:absolute;z-index:40;top:6px;background:#efe9d6;color:#20261f;font:700 14px/1.2 var(--ui);padding:6px 12px;border-radius:15px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .25s,transform .25s;text-align:center;box-shadow:0 3px 10px #0006}
+#bub.on{opacity:1;transform:none}
+#bub::after{content:"";position:absolute;right:16px;bottom:-9px;border:10px solid transparent;border-top-color:#efe9d6;border-bottom:0;border-right:0}
+#bub.flat::after{display:none}
+@media(max-width:560px){#bub{font-size:13px;padding:5px 10px}}
+</style>
+<header><div class="btns"><button id="hint" class="main" data-rail="often" data-rail-glow></button><button id="undo" data-rail="often"></button><button id="newg" data-rail="rare"></button><button id="jase" data-rail="rare"></button></div></header>
+<main id="table"><div id="lac"></div><div id="soir"></div><div id="vie"></div><div id="houle"></div><div id="pluie"></div><div id="bub"></div><div id="mot"><span></span></div><div class="half" id="far"><div class="row" id="her"></div><div class="row" id="mid"></div></div><div class="half" id="near"><div class="row" id="mine"></div><div class="row" id="hand"></div></div></main>
+<div id="say"><button id="tri"></button><span id="msg"></span><button id="go" data-rail="often" data-rail-main hidden></button></div>
+<div class="dlg" id="end"><div class="box"><h2 id="eh"></h2><p id="ep"></p><p id="es"></p><div class="row"><button class="go" id="e1"></button><button id="e2"></button></div></div></div>
+<style>
+/* inside the arcade: only the table and its line of words, filling the frame */
+html.railed header{display:none}
+html.railed body{display:flex;flex-direction:column;overflow:hidden;height:100%}
+html.railed #table{flex:1 1 0;min-height:0;width:100%;margin:0;padding:4px;overflow:hidden}
+html.railed #table:not(.two){justify-content:space-evenly;gap:2px}
+html.railed #table.two{column-gap:8px;height:auto}
+html.railed #table .who{margin-right:10px}
+/* the middle piles come down close to her hand, leaving room underneath for what Paddy says */
+html.railed #table.two:not(.low) #mid{align-content:flex-end;padding-bottom:50px}
+html.railed #table.two .ol{gap:22px}
+html.railed #table .pile{font-size:19px}
+html.railed #table .pile em.nx{white-space:normal;margin:0 -3px;line-height:1.1;font-size:var(--nx)}
+/* her line of words and the order button, on the side of her hand */
+html.railed #say{flex:none;height:66px;min-height:0;padding:3px 10px;line-height:1.2;font-size:22px;justify-content:flex-start;text-align:left;gap:18px}
+html[data-hand=right].railed #say{flex-direction:row-reverse;text-align:right}
+html.railed #tri{min-height:58px;min-width:104px;padding:0 18px;border-radius:30px;font-size:21px;touch-action:none}
+html.railed #msg{min-width:0;flex:0 1 auto}
+html.railed .dlg .box button{min-height:66px;min-width:160px;font-size:22px;border-radius:33px;touch-action:none}
+html.railed .dlg .box .row{gap:20px;padding:0;border:0}
+html.railed .dlg .box p{font-size:21px}
+/* right hand: her crapette by the rail on the right, the discard piles on the far side */
+html[data-hand=right].railed .two .ol{grid-area:1/2/2/4}
+html[data-hand=right].railed .two .od,html[data-hand=right].railed .two .md{grid-area:1/1/4/2}
+html[data-hand=right].railed .two .cr,html[data-hand=right].railed .two .jk0{grid-area:3/3/4/4}
+html[data-hand=right].railed .two .jk0{grid-area:2/3/3/4}
+html[data-hand=right].railed .two .jk0 .pile{translate:calc(var(--cw)*-.16) 0}
+html[data-hand=right].railed #table:not(.two) #mine{flex-direction:row-reverse}
+@media(max-width:699px){
+html.railed #say{height:56px;font-size:17px;padding:4px 8px;gap:10px}
+html.railed #tri{min-height:46px;min-width:74px;padding:0 10px;font-size:16px}
+html.railed #msg{font-size:17px;line-height:1.15;max-height:none}
+html.railed #table .pile,html.railed #table #her .pile{font-size:16px!important}
+html.railed #table .row{padding:2px!important;border-width:2px}
+html.railed #table #mid{gap:4px}html.railed #table #mid .sp{display:none}
+html.railed #table .who{font-size:18px!important;margin-right:6px}
+html.railed #table #her .pile:has(em){margin-inline:11px}
+html.railed #table #hand{min-height:calc(var(--cw)*1.4 + 20px)}
+html.railed #table .pile.crp .slot{margin-bottom:calc(var(--cw)*.14 + 2px)}
+}
+@media(max-height:499px){html.railed #say{height:52px;font-size:17px}html.railed #tri{min-height:44px}}
+@media(max-height:399px){html.railed #table.two .pile{font-size:14px}}
+</style>
+<script>
+{
+const { shuffle, glide, nope, hint, clear, touch, GLIDE, $ } = CARDS, fr = KIT.lang === 'fr', RK = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+// ---------- the tables ----------
+// One entry for each boss: Paddy first, then his brothers and sisters. To add one, add an entry: a name, a place, what they say, their house rules.
+// Only lines the family remembers go here. He says each one now and then, never every time, and stays quiet in between.
+const TABLES = [
+  { id: 'paddy', nom: 'Paddy', lieu: 'lac',
+    regles: { jonquiereDeCote: true, passer: 'toujours' },   // Patrick's rules; the game below still plays these, whatever is written here
+    lignes: {
+      cochon: ['Maudit cochon!'],                       // you make a good move
+      roi: ['Maudit gros beu!'],                        // a king turns up on a crapette
+      jonq: ['Ah ben, un jonquière!'],                  // you play a joker
+      autre: ['Pis un autre!'],                         // and another joker right after
+      marde: ['Ça sent \u2019a marde!'],                // someone keeps playing
+      chieux: ['Yé chieux!'], chieuse: ['È chieuse!'],
+      gagne: ['I drink to that.'],                      // Paddy wins
+      perd: ['Maudit cochon!'],                         // you win
+      nulle: ['Ben, c\u2019est comme ça.']               // nobody can play any more: a draw
+    } }
+];
+const BOSS = TABLES[0];
+const T = fr ? { inhand: n => n + (n > 1 ? ' cartes' : ' carte'), undo: 'Annule', hint: 'Aide-moi', newg: 'Recommence', her: BOSS.nom, cr: 'Crapette', pige: 'Pige', jok: 'Jokers', dis: 'Discarte', next: n => `il faut ${n}`, fresh: 'as', basV: 'Plus basse crapette : à toi.', basP: 'Plus basse crapette : ' + BOSS.nom + '.', egalV: 'Même carte. Le sort : à toi.', egalP: 'Même carte. Le sort : ' + BOSS.nom + '.', yours: 'À toi de jouer', put: 'Pèse sur une de tes quatre piles pour finir ton tour', two: 'Pèse encore dessus pour le milieu, ou sur une de tes piles', jput: 'Joker : pèse sur une pile du milieu, ou une des tiennes', stuck: 'Discarte une carte, ou passe', none: 'Aucune carte peut aller', pass: 'Passe', sure2: 'Oui, passe mon tour', adv: 'Passe ton tour', stop: 'Tu peux pas jouer. Paddy continue.', herstop: 'Paddy peut pas jouer. Encore à toi !', hers: 'Paddy joue…', again: 'Main vide : tu rejoues !', win: 'Tu gagnes !', winP: 'Ta crapette pis ta main sont vides.', lose: 'Paddy gagne', loseP: 'Sa crapette pis sa main sont vides.', block: 'Plus personne peut jouer', blockT: 'Partie nulle', blockP: 'Plus personne peut jouer ni discarter.', sure: 'Tu recommences ?', sureP: 'Ta partie va être effacée.', no: 'Non, je continue', yes: 'Oui, efface', close: 'Ferme' }
+  : { inhand: n => n + (n === 1 ? ' card' : ' cards'), undo: 'Undo', hint: 'Hint', newg: 'New game', her: BOSS.nom, cr: 'Crapette', pige: 'Draw pile', jok: 'Jokers', dis: 'Discard', next: n => `needs ${n}`, fresh: 'ace', basV: 'Lowest crapette: you start.', basP: 'Lowest crapette: ' + BOSS.nom + '.', egalV: 'Same card. Chance: you start.', egalP: 'Same card. Chance: ' + BOSS.nom + '.', yours: 'Your turn', put: 'Tap one of your four piles to end your turn', two: 'Tap it again for the middle, or tap one of your piles', jput: 'Joker: tap a middle pile, or one of yours', stuck: 'Discard a card, or pass', none: 'No card to play', pass: 'Pass', sure2: 'Yes, pass my turn', adv: 'Pass your turn', stop: 'You cannot play. Paddy carries on.', herstop: 'Paddy cannot play. Your turn again!', hers: 'Paddy is playing…', again: 'Empty hand: you play again!', win: 'You win!', winP: 'Your crapette and your hand are empty.', lose: 'Paddy wins', loseP: 'His crapette and his hand are empty.', block: 'Nobody can play any more', blockT: 'A draw', blockP: 'Nobody can play or discard any more.', sure: 'New game?', sureP: 'The game in progress will be lost.', no: 'No, keep playing', yes: 'Yes, start over', close: 'Close' };
+ $('undo').textContent = T.undo; $('hint').textContent = T.hint; $('newg').textContent = T.newg;
+
+// ---------- the rules ----------
+// Two packs with their jokers. Pack 1 (0..51, jokers 104, 105): 5 cards each, the rest is the pige. Pack 2 (52..103, jokers 106, 107): half each, the crapettes.
+const HAND = 5, joker = c => c >= 104, rank = c => (c % 52) >> 2, top = a => a[a.length - 1], clone = s => JSON.parse(JSON.stringify(s));
+function deal() {
+  const a = shuffle([...Array(52).keys(), 104, 105]), b = shuffle([...Array(52).keys()].map(c => c + 52).concat(106, 107));
+  const s = { p: [0, 1].map(k => ({ cr: b.slice(k * 27, k * 27 + 27), hand: [], jok: [], dis: [[], [], [], []] })), pige: a, done: [], mid: [], turn: 0, dry: 0, n: 0, over: false };
+  s.p.forEach(p => { fill(s, p); flipJokers(p); });
+  // the one whose crapette shows the lowest card starts; on the same card, chance decides
+  const r = s.p.map(p => rank(top(p.cr))); s.egal = r[0] === r[1]; s.turn = s.egal ? (Math.random() < .5 ? 0 : 1) : r[1] < r[0] ? 1 : 0; return s;
+}
+function fill(s, p) { const got = []; while (p.hand.length < HAND) { if (!s.pige.length) { if (!s.done.length) break; s.pige = shuffle(s.done); s.done = []; } const c = s.pige.pop(); p.hand.push(c); got.push(c); } return got; }
+const flipJokers = p => { while (p.cr.length && joker(top(p.cr))) p.jok.push(p.cr.pop()); };   // a joker turned up in the crapette is set aside
+const cardOf = (s, a) => { const p = s.p[s.turn]; return a.t === 'cr' ? top(p.cr) : a.t === 'dis' ? top(p.dis[a.i]) : a.c; };
+// b: {t:'mid', i} (i === mid.length starts a pile) or {t:'dis', i}
+const val = x => { for (let i = x.length - 1; i >= 0; i--) if (!joker(x[i])) return rank(x[i]); return null; };   // what a discard pile counts as: its top card, looking under any joker
+function can(s, a, b) {
+  const c = cardOf(s, a); if (c == null) return false;
+  if (b.t === 'mid') { const m = s.mid[b.i]; if (b.i > s.mid.length) return false; return joker(c) || rank(c) === (m ? m.length : 0); }
+  if (b.t !== 'dis' || a.t !== 'hand') return false;
+  // A joker may be discarded on any of your piles. There it takes the value of the card it covers; on an empty pile it has none, and anything may follow it.
+  const v = val(s.p[s.turn].dis[b.i]); return joker(c) || v == null || v === rank(c) || v === rank(c) + 1;
+}
+// plays a card; returns 'again' (empty hand, new cards, same player), 'turn' (discarded), 'win' or ''
+function play(s, a, b) {
+  const p = s.p[s.turn], c = cardOf(s, a); s.dry = 0; s.re = 0; s.n++;
+  if (a.t === 'cr') { p.cr.pop(); flipJokers(p); } else if (a.t === 'dis') p.dis[a.i].pop(); else { const q = a.t === 'jok' ? p.jok : p.hand; q.splice(q.indexOf(c), 1); }
+  if (b.t === 'dis') p.dis[b.i].push(c); else { (s.mid[b.i] || (s.mid[b.i] = [])).push(c); if (s.mid[b.i].length === 13) s.done.push(...s.mid.splice(b.i, 1)[0]); }
+  if (!p.cr.length && !p.hand.length) return 'win';
+  if (!p.hand.length) return 'again';
+  return b.t === 'dis' ? 'turn' : '';
+}
+const mids = s => [...s.mid.keys(), s.mid.length].map(i => ({ t: 'mid', i })), piles = [0, 1, 2, 3].map(i => ({ t: 'dis', i }));
+const hands = s => s.p[s.turn].hand.map(c => ({ t: 'hand', c }));
+const plays = s => { const o = []; for (const a of [{ t: 'cr' }, ...piles, ...hands(s), ...s.p[s.turn].jok.map(c => ({ t: 'jok', c }))]) for (const b of mids(s)) if (can(s, a, b)) { o.push([a, b]); } return o; };
+const throws = s => { const o = []; for (const a of hands(s)) if (!joker(a.c)) for (const b of piles) if (can(s, a, b)) o.push([a, b]); return o; };   // a joker can be discarded, but neither Paddy nor the hint ever thinks of it
+const locked = (s, k) => { const t = s.turn; s.turn = k; const r = !plays(s).length && !throws(s).length; s.turn = t; return r; };
+// when neither player can place a single card, both hands go back into the pige and five new cards are drawn
+function redeal(s) { s.pige = shuffle([...s.pige, ...s.done, ...s.p[0].hand, ...s.p[1].hand]); s.done = []; s.p.forEach(p => { p.hand = []; }); s.p.forEach(p => fill(s, p)); s.re = (s.re || 0) + 1; }
+// ---------- thinking, for Paddy and for the hint ----------
+// It uses only what a person at the table could see: its own hand, the piles, both crapette tops. Never the other hand, the pige or the next crapette card.
+// How many cards player k still lacks to bring a middle pile up to their crapette card (99: no way)
+function lacks(s, k, withHand) {
+  const p = s.p[k], t = top(p.cr); if (t == null) return 99; const r = rank(t); let bestN = 99;
+  for (let i = 0; i <= s.mid.length; i++) {
+    let n = i < s.mid.length ? s.mid[i].length : 0, miss = 0; if (n > r) continue;
+    const h = withHand ? p.hand.filter(c => !joker(c)).map(rank) : [], at = p.dis.map(x => x.length); let j = p.jok.length + (withHand ? p.hand.filter(joker).length : 0);
+    for (; n < r; n++) { const q = at.findIndex((l, d) => l && rank(p.dis[d][l - 1]) === n), g = h.indexOf(n); if (q >= 0) at[q]--; else if (g >= 0) h.splice(g, 1); else if (j) j--; else miss++; }
+    bestN = Math.min(bestN, miss);
+  }
+  return bestN;
+}
+const DANGER = [95, 30, 11, 4, 1], HOPE = [0, 14, 7, 3, 1];
+function worth(s, me) { const p = s.p[me], d = lacks(s, 1 - me, false), o = lacks(s, me, true); return -(DANGER[d] || 0) + (HOPE[o] || 0) + 5 * (HAND - p.hand.length) + 11 * (p.jok.length + p.hand.filter(joker).length) + 4 * p.dis.filter(x => !x.length).length; }
+// The crapette always comes first: the shortest way to play its top card this turn, using as few jokers as possible. Gives the first move, or null when there is no way.
+// He is no longer careless on the way: among the shortest ways, and those one or two cards longer, he takes the one that leaves the other crapette least open, and the shortest of those.
+function toCrapette(s0) {
+  if (!s0.p[s0.turn].cr.length) return null;
+  const me = s0.turn, seen = new Set(), rows = [[{ s: s0, f: null }]]; let nodes = 0, pick = null, least = 1e9, stop = 1e9;   // rows[cost]: a card costs 1, a joker 40
+  for (let cost = 0; cost < rows.length && cost <= stop; cost++) for (const { s, f } of rows[cost] || []) {
+    const key = JSON.stringify([s.mid.map(x => x.length).sort(), s.p[me].hand.slice().sort(), s.p[me].dis.map(x => x.length), s.p[me].jok.length]);
+    if (seen.has(key)) continue; seen.add(key); if (++nodes > 2500) return pick;
+    let win = null, low = 1e9;
+    for (const b of mids(s)) if (can(s, { t: 'cr' }, b)) { const n = clone(s); play(n, { t: 'cr' }, b); const d = DANGER[lacks(n, 1 - me, false)] || 0; if (d < low) { low = d; win = f || [{ t: 'cr' }, b]; } }
+    if (win) { if (stop === 1e9) stop = cost + 2; if (low < least) { least = low; pick = win; } if (!least) return pick; }
+    if (cost < stop) for (const m of plays(s)) { const c = cost + (joker(cardOf(s, m[0])) ? 40 : 1), n = clone(s); play(n, ...m); (rows[c] = rows[c] || []).push({ s: n, f: f || m }); }
+  }
+  return pick;
+}
+// ---------- looking ahead ----------
+// Plays an imagined game a few turns further, quickly: crapette first, then safe cards to the middle, then a tidy discard. It changes the state it is given.
+function ahead(s, k, turns, again) {
+  const cnt = [s.p[0].cr.length, s.p[1].cr.length]; let idle = 0;
+  const draw5 = p => { while (p.hand.length < HAND) { if (!s.pige.length) { if (!s.done.length) return; s.pige = shuffle(s.done); s.done = []; } p.hand.push(s.pige.pop()); } };
+  const put = (i, c) => { const m = s.mid[i] || (s.mid[i] = []); m.push(c); if (m.length === 13) { s.done.push(...m); s.mid.splice(i, 1); } };
+  for (let t = 0; t < turns; t++, k = 1 - k) {
+    const p = s.p[k], o = s.p[1 - k]; let moved = false, thrown = false; if (!(again && !t && p.hand.length)) draw5(p);
+    for (let guard = 0; guard < 60; guard++) {
+      if (!p.hand.length) { if (!p.cr.length) return { win: k, cnt }; draw5(p); if (!p.hand.length) break; }
+      // the cheapest run up to the crapette card
+      let plan = null, cost = 99;
+      if (p.cr.length) { const need = rank(top(p.cr));
+        for (let i = 0; i <= s.mid.length; i++) { let n = i < s.mid.length ? s.mid[i].length : 0; if (n > need) continue;
+          const at = p.dis.map(x => x.length), h = p.hand.slice(); let j = p.jok.length, c = 0, steps = [];
+          for (; n < need; n++) { const q = at.findIndex((l, d) => l && rank(p.dis[d][l - 1]) === n); if (q >= 0) { at[q]--; steps.push(-1 - q); c++; continue; }
+            let g = h.findIndex(x => !joker(x) && rank(x) === n); if (g < 0) { if (j) { j--; steps.push(-9); c += 40; continue; } g = h.findIndex(joker); if (g < 0) break; c += 40; } steps.push(h.splice(g, 1)[0]); c++; }
+          if (n === need && c < cost) { cost = c; plan = [i, steps]; } } }
+      if (plan) { moved = true; const i = plan[0]; for (const x of plan[1]) { let c = x; if (x === -9) c = p.jok.pop(); else if (x < 0) c = p.dis[-1 - x].pop(); else p.hand.splice(p.hand.indexOf(x), 1); put(i, c); }
+        put(i, p.cr.pop()); flipJokers(p); if (!p.cr.length && !p.hand.length) return { win: k, cnt }; continue; }
+      // a card to the middle, unless it brings the other crapette closer
+      const goal = o.cr.length ? rank(top(o.cr)) : -9; let done = false;
+      for (let i = 0; i <= s.mid.length && !done; i++) { const n = i < s.mid.length ? s.mid[i].length : 0; if (p.cr.length && n < goal && goal - n < 4 && i < s.mid.length) continue; if (n === 0 && i === s.mid.length && goal === 1) continue;
+        const g = p.hand.findIndex(x => !joker(x) && rank(x) === n), q = p.dis.findIndex(x => x.length === 1 && rank(x[0]) === n);
+        if (g >= 0) { put(i, p.hand.splice(g, 1)[0]); done = true; } else if (q >= 0) { put(i, p.dis[q].pop()); done = true; } }
+      if (done) { moved = true; if (!p.cr.length && !p.hand.length) return { win: k, cnt }; continue; }
+      let bv = -1, bc = 0, bd = 0;
+      for (const c of p.hand) if (!joker(c)) for (let d = 0; d < 4; d++) { const e = top(p.dis[d]), v = e == null ? 20 + rank(c) : rank(e) === rank(c) ? 60 : rank(e) === rank(c) + 1 ? 50 + rank(c) * .1 : -1; if (v > bv) { bv = v; bc = c; bd = d; } }
+      if (bv < 0) break;
+      p.hand.splice(p.hand.indexOf(bc), 1); p.dis[bd].push(bc); moved = true; if (p.hand.length) { thrown = true; break; } if (!p.cr.length) return { win: k, cnt };
+    }
+    idle = moved ? 0 : idle + 1; if (idle > 1) break;
+  }
+  return { win: -1, cnt };
+}
+const TURNS = 3, PRIOR = 15;
+// Compares whole turns by playing each one on with many imagined deals. The hidden cards are mixed again every time: Paddy never uses where they really are.
+function foresee(s0, plans, most, ms) {
+  const me = s0.turn, you = 1 - me, A = [...s0.p[you].hand, ...s0.pige], B = [...s0.p[0].cr.slice(0, -1), ...s0.p[1].cr.slice(0, -1)], hid = s0.p.map(p => Math.max(0, p.cr.length - 1)), sum = plans.map(() => 0), t0 = Date.now();
+  let n = 0;
+  while (n < most && (n < 8 || Date.now() - t0 < ms)) {
+    const a = shuffle(A.slice()), b = shuffle(B.slice()), h = s0.p[you].hand.length;
+    plans.forEach((q, i) => {
+      const e = q.end, s = { mid: e.mid.map(x => x.slice()), done: [...s0.done, ...e.done], pige: a.slice(h), p: e.p.map((p, k) => ({ hand: k === you ? a.slice(0, h) : p.hand.slice(), jok: p.jok.slice(), dis: p.dis.map(x => x.slice()), cr: p.cr.length ? [...(k ? b.slice(hid[0]) : b.slice(0, hid[0])), top(p.cr)] : [] })) };
+      const c0 = s.p.map(p => p.cr.length), o = ahead(s, q.again ? me : you, TURNS + (q.again ? 1 : 0), q.again);
+      sum[i] += o.win === me ? 14 : o.win === you ? -14 : (c0[me] - s.p[me].cr.length) - (c0[you] - s.p[you].cr.length) + .8 * (s.p[me].jok.length - s.p[you].jok.length);
+    });
+    n++;
+  }
+  return sum.map(x => x / n);
+}
+function best(s0, must, most = 160, ms = 550) {
+  const me = s0.turn, slim = clone({ turn: me, mid: s0.mid, done: [], pige: [], p: s0.p.map(p => ({ cr: p.cr.length > 1 ? [-1, top(p.cr)] : p.cr, hand: p.hand, jok: p.jok, dis: p.dis })) });
+  const first1 = toCrapette(slim); if (first1) return first1;
+  let top1 = null, topV = -1e9, seen = new Set(), nodes = 0;
+  const plans = [], offer = (v, first, end, again) => { if (first && v > topV) { topV = v; top1 = first; } if (end) plans.push({ v, first, end, again }); };
+  if (!must) { topV = worth(slim, me); plans.push({ v: topV, first: null, end: slim }); }   // playing nothing
+  (function look(s, first, depth) {
+    if (++nodes > 1500) return;
+    // stop here with a discard: same card first, then one below, an empty pile last
+    for (const m of throws(s)) { const c = m[0].c, e = top(s.p[me].dis[m[1].i]), n = clone(s), r = play(n, ...m); offer((r === 'win' ? 1000 : r === 'again' ? 22 - (DANGER[lacks(n, 1 - me, false)] || 0) * .6 : worth(n, me)) + (e == null ? rank(c) * .25 : rank(e) === rank(c) ? 3 : 2) + rank(c) * .05, first || m, n, r === 'again'); }
+    if (first) offer(worth(s, me), first, s);   // or stop without discarding
+    if (depth > 12) return;
+    for (const m of plays(s)) {
+      const n = clone(s), jk = joker(cardOf(s, m[0])), r = play(n, ...m), f = first || m, risk = DANGER[lacks(n, 1 - me, false)] || 0;
+      if (r === 'win') { offer(1000, f); continue; }
+      // a crapette card gone or a hand of new cards: what comes next is unknown, so judge it here
+      if (m[0].t === 'cr') { offer(100 - risk * .55 + 11 * (n.p[me].jok.length + n.p[me].hand.filter(joker).length) + 3 * (HAND - n.p[me].hand.length) - depth * .1, f); continue; }
+      if (r === 'again') { offer(26 - risk * .6 + 11 * n.p[me].jok.length, f, n, true); continue; }
+      const key = JSON.stringify([n.mid.map(x => x.length).sort(), n.p[me].hand.slice().sort(), n.p[me].dis.map(x => x.length), n.p[me].jok.length]);
+      if (seen.has(key)) continue; seen.add(key); look(n, f, depth + 1);
+    }
+  })(slim, null, 0);
+  if (topV > 900 || !most) return top1;
+  // the most promising turns, one for each different table they leave behind
+  const kept = [], known = new Set();
+  for (const q of plans.sort((a, b) => b.v - a.v)) { const key = JSON.stringify([q.end.mid.map(x => x.length).sort(), q.end.p[me].hand.map(c => joker(c) ? 99 : rank(c)).sort(), q.end.p[me].dis.map(x => x.map(rank).join()).sort(), q.end.p[me].jok.length]); if (known.has(key)) continue; known.add(key); kept.push(q); if (kept.length === 9) break; }
+  if (kept.length < 2) return kept.length ? kept[0].first : top1;
+  const val = foresee(s0, kept, most, ms).map((x, i) => x + kept[i].v / PRIOR); return kept[val.indexOf(Math.max(...val))].first;
+}
+
+// ---------- Paddy talks ----------
+const mem = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+let muet = mem('crapette-muet', '') === '1', dernier = '', bubT = null, suiteT = null, run = { who: -1, cr: 0, again: 0 };
+// He does not answer every event: each kind of line has its own chance, and after speaking he keeps quiet for a good while.
+const CHANCE = { cochon: .45, roi: .5, marde: .55 }, SILENCE = 50000, STREAK = 7; let apres = 0, jonqT = 0;
+function dit(k, sur) {
+  const L = BOSS.lignes[k]; if (!L || !L.length || muet) return false;
+  if (!sur && (Date.now() < apres || Math.random() > (CHANCE[k] || 0))) return false; apres = Date.now() + SILENCE; let s;
+  do s = L[Math.floor(Math.random() * L.length)]; while (L.length > 1 && s === dernier); dernier = s;
+  const b = $('bub'), m = $('mot'); b.textContent = s; m.firstChild.innerHTML = '<small>' + BOSS.nom.toUpperCase() + '</small>'; m.firstChild.appendChild(document.createTextNode(s)); ouMot();
+  b.classList.add('on'); m.classList.add('on'); clearTimeout(bubT); bubT = setTimeout(() => { b.classList.remove('on'); m.classList.remove('on'); }, 3600 + s.length * 70); return true;
+}
+const ouMot = () => { const h = $('hand'), m = $('mot'); m.style.top = Math.max(0, h.offsetTop - m.offsetHeight - 6) + 'px'; };   // just above your hand
+const chieux = sur => { clearTimeout(suiteT); if (!dit('marde', sur)) return; const x = mem('player-sex', KIT.who.m ? 'm' : 'f'); suiteT = setTimeout(() => dit(x === 'f' ? 'chieuse' : 'chieux', true), 3000); };
+const jaseBtn = () => { $('jase').textContent = fr ? (muet ? 'Fais-le jaser' : 'Fais-le taire') : (muet ? 'Let Paddy talk' : 'Hush Paddy'); };
+$('jase').onclick = () => { muet = !muet; try { localStorage.setItem('crapette-muet', muet ? '1' : '0'); } catch (e) {} if (muet) { $('bub').classList.remove('on'); $('mot').classList.remove('on'); } jaseBtn(); }; jaseBtn();
+
+// ---------- the lake ----------
+// Drawn to the size of the table. sc is the height of the strip of sky and far shore above Paddy's cards; the horizon sits inside it.
+let lacKey = '', pad = { x: 0, s: 0 }, orignal = Math.random() < .3, pleut = false, pluieT = null;
+function lac(W, H, sc) {
+  const key = [W, H, sc, orignal].join(); if (key === lacKey) return; lacKey = key;
+  if (!sc) { $('lac').innerHTML = ''; pad = { x: 0, s: 0 }; return; }
+  const hz = Math.round(sc * .66), land = W > H * 1.1, cx = W * (land ? .6 : .52), mh = hz * .5, mw = Math.min(W * .9, mh * 6.2), f = n => n.toFixed(1), k = sc / 120;
+  $('houle').style.top = hz + 'px';
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // one old mountain: a long hollow slope on the left, the top, a dip, a small hump
+  const SEG = [[[-.62, 0], [-.2, .06], [0, .84]], [[0, .84], [.05, 1.02], [.14, .92]], [[.14, .92], [.2, .8], [.27, .85]], [[.27, .85], [.34, .92], [.4, .72]], [[.4, .72], [.5, .28], [.68, 0]]];
+  const mount = (cx, mh, mw, fill, rag) => { let d = '', tips = '';
+    SEG.forEach(([a, b, c], n) => { for (let i = n ? 1 : 0; i <= 10; i++) { const t = i / 10, u = 1 - t, x = cx + mw * (u * u * a[0] + 2 * t * u * b[0] + t * t * c[0]), y = hz - mh * (u * u * a[1] + 2 * t * u * b[1] + t * t * c[1]);
+      d += (d ? ' L' : 'M') + f(x) + ' ' + f(y); if (rag && rnd() < .8) { const h = (1.5 + rnd() * 3.5) * k, w = (1.6 + rnd() * 1.6) * k, l = (rnd() - .5) * w; tips += `M${f(x - w)} ${f(y + 1.5)} L${f(x + l)} ${f(y - h)} L${f(x + w)} ${f(y + 1.5)}Z`; } } });
+    return `<path d="${d}Z${tips}" fill="${fill}"/>`; };
+  // a forest the winters have been through: thin spires of every height, tops snapped off, some leaning, dead ones still standing
+  const bois = (x0, x1, base, lo, hi, fill, snags) => { let d = '', mort = '';
+    for (let x = x0; x < x1;) { const w = (4 + rnd() * 5) * k, r = rnd(), h = (lo + (hi - lo) * Math.pow(rnd(), 2.2)) * k, l = rnd() < .22 ? (rnd() - .5) * w * 1.6 : 0, m = x + w / 2;
+      if (r < .14) d += `M${f(x)} ${f(base)} L${f(m + l * .5 - w * .2)} ${f(base - h * .55)} L${f(m + l * .5 + w * .25)} ${f(base - h * .62)} L${f(x + w)} ${f(base)}Z`;
+      else if (r < .22) d += `M${f(x)} ${f(base)} L${f(m)} ${f(base - h * .25)} L${f(x + w)} ${f(base)}Z`;
+      else d += `M${f(x)} ${f(base)} L${f(m - w * .18)} ${f(base - h * .5)} L${f(m + l)} ${f(base - h)} L${f(m + w * .18)} ${f(base - h * .5)} L${f(x + w)} ${f(base)}Z`;
+      if (snags && rnd() < .07) { const sh = (hi * (.75 + rnd() * .45)) * k, sl = (rnd() - .5) * 5 * k; mort += `M${f(m)} ${f(base)} L${f(m + sl)} ${f(base - sh)}M${f(m + sl * .5)} ${f(base - sh * .5)} l${f(3 * k)} ${f(-2.5 * k)}M${f(m + sl * .7)} ${f(base - sh * .7)} l${f(-2.6 * k)} ${f(-2 * k)}`; }
+      x += w * (.55 + rnd() * .6); }
+    return `<path d="${d}" fill="${fill}"/>` + (mort ? `<path d="${mort}" fill="none" stroke="#6d6e62" stroke-width="${f(Math.max(1, 1.2 * k))}" stroke-linecap="round"/>` : ''); };
+  // a point of rock on the side away from Paddy, with a few big trees, a dead one, and a trunk fallen into the lake
+  const side = land ? 1 : -1, ex = land ? W : 0, pw = W * (land ? .2 : .3), X = t => ex - side * pw * t;
+  const roc = `<path d="M${f(X(-.05))} ${hz + 3} L${f(X(-.05))} ${f(hz - 9 * k)} L${f(X(.2))} ${f(hz - 11 * k)} L${f(X(.42))} ${f(hz - 6 * k)} L${f(X(.6))} ${f(hz - 7 * k)} L${f(X(.8))} ${f(hz - 2.5 * k)} L${f(X(1))} ${hz + 1} L${f(X(1.02))} ${hz + 3}Z" fill="#3b3d36"/><path d="M${f(X(.2))} ${f(hz - 11 * k)} L${f(X(.42))} ${f(hz - 6 * k)} L${f(X(.36))} ${f(hz - 2 * k)} L${f(X(.16))} ${f(hz - 4 * k)}Z M${f(X(.6))} ${f(hz - 7 * k)} L${f(X(.8))} ${f(hz - 2.500 * k)} L${f(X(.7))} ${f(hz - .5 * k)}Z" fill="#5d5f54"/>`;
+  const a0 = Math.min(X(-.05), X(.62)), a1 = Math.max(X(-.05), X(.62));
+  const chicot = (x, h, l) => `<path d="M${f(x)} ${f(hz - 6 * k)} L${f(x + l)} ${f(hz - h)}M${f(x + l * .45)} ${f(hz - h * .5)} l${f(6 * k)} ${f(-4 * k)}M${f(x + l * .7)} ${f(hz - h * .72)} l${f(-5 * k)} ${f(-3.5 * k)}M${f(x + l * .3)} ${f(hz - h * .34)} l${f(-4 * k)} ${f(-2 * k)}" fill="none" stroke="#77786b" stroke-width="${f(1.6 * k)}" stroke-linecap="round"/>`;
+  const tombe = `<path d="M${f(X(.74))} ${f(hz - 3 * k)} L${f(X(1.42))} ${f(hz + 2.5 * k)}M${f(X(1.05))} ${f(hz - .4 * k)} l${f(-side * 4 * k)} ${f(-6 * k)}M${f(X(1.22))} ${f(hz + 1 * k)} l${f(-side * 3 * k)} ${f(-4.5 * k)}" fill="none" stroke="#85867a" stroke-width="${f(1.8 * k)}" stroke-linecap="round"/>`;
+  const pointe = bois(a0, a1, hz - 6 * k, 20, hz * .92 / k, '#141a14', false) + roc + chicot(X(.5), hz * .8, side * 5 * k) + chicot(X(.08), hz * .62, -side * 3 * k) + tombe;
+  // sometimes a moose stands in the shallows of the far shore
+  const ms = hz * .0042, mx = W * (land ? .46 : .5), my = hz + 1.5;
+  const elan = orignal ? `<g transform="translate(${f(mx)} ${f(my)}) scale(${(side * -ms).toFixed(4)} ${ms.toFixed(4)})" fill="#10140f"><path d="M-30 -38 Q-22 -50 -8 -46 Q10 -45 22 -42 Q35 -40 36 -30 L36 -22 Q20 -16 0 -18 Q-20 -16 -32 -24Z"/><path d="M-28 -42 L-44 -47 L-62 -41 Q-71 -37 -69 -30 L-58 -29 L-50 -34 L-40 -29 L-30 -24Z"/><path d="M-47 -46 q-5 -15 -18 -14 q7 4 7 13Z M-43 -47 q4 -15 17 -16 q-6 5 -6 14Z M-50 -32 l-2 9 l5 -7Z"/><path d="M-24 -20 L-26 0 M-14 -19 L-13 0 M22 -20 L20 0 M31 -22 L33 0" stroke="#10140f" stroke-width="5" fill="none"/></g>` : '';
+  const loin = mount(cx - W * .7, mh * .36, mw * 1.5, '#6a7063') + mount(cx + W * .62, mh * .4, mw * 1.3, '#62685c') + mount(cx - W * .42, mh * .5, mw * 1.15, '#555c50') + mount(cx + W * .3, mh * .66, mw * 1.05, '#3e463c');
+  const shore = loin + mount(cx, mh, mw, 'url(#lm)', true) + bois(-10, W + 12, hz + 1, 5, 19, '#161c16', true) + `<rect x="0" y="${hz - 1}" width="${W}" height="3" fill="#161c16"/>` + elan + pointe, rh = mh * 1.9;
+  let rip = ''; for (let i = 0; i < W / 110 + 3; i++) { const x = rnd() * W, y = hz + rh * .6 + rnd() * (H - hz - rh * .6), l = 40 + rnd() * 80; rip += `<path d="M${f(x)} ${f(y)}h${f(l)}"/>`; }
+  // Paddy in his chaloupe, seen from behind, the bow toward the top left. The chaloupe has seen a few seasons.
+  const s = sc / 250, px = W * (land ? .2 : .74), py = hz + 36 * s + 10; pad = { x: px, y: py, s, hz, W, H, rh: mh * 1.9, k };
+  const an = '#2c3a29', an2 = '#212c1f', an3 = '#364532';
+  const man = `<g transform="translate(${f(px)} ${f(py)}) scale(${s.toFixed(3)})"><path d="M-104 -30 Q-40 22 40 34 L92 -6 Q60 30 -20 26 Q-80 10 -104 -30Z" fill="#0b0e0b" opacity=".6"/><path d="M-100 -52 Q-40 -8 40 2 L84 -34 Q10 -70 -100 -52Z" fill="#2b2a24"/><path d="M-62 -40 L-34 -58" stroke="#59544a" stroke-width="7"/><path d="M14 -6 L58 -42" stroke="#59544a" stroke-width="8"/><path d="M84 -34 Q10 -70 -100 -52" fill="none" stroke="#8f8976" stroke-width="4"/>
+<g fill="none" stroke="#c9cbb8"><ellipse cx="-186" cy="-12" rx="12" ry="3" stroke-width="1.8" opacity=".6"/><ellipse cx="-186" cy="-12" rx="26" ry="6.500" stroke-width="1.5" opacity=".38"/><ellipse cx="-186" cy="-12" rx="44" ry="11" stroke-width="1.2" opacity=".22"/><ellipse cx="-186" cy="-12" rx="66" ry="16" opacity=".12"/></g>
+<g class="canne"><path d="M-176 -150 Q-196 -70 -186 -14" fill="none" stroke="#c9cbb8" stroke-width="1.5" opacity=".7"/><path d="M-56 -64 L-176 -150" stroke="#3a2a1c" stroke-width="4" stroke-linecap="round"/></g><path d="M-40 -10 Q-50 -80 -30 -96 Q-8 -108 16 -98 Q38 -84 32 -10Z" fill="${an}"/><path d="M6 -100 Q12 -60 8 -10" fill="none" stroke="${an2}" stroke-width="2.5"/><path d="M16 -98 Q38 -84 32 -10 L20 -10 Q26 -70 16 -98Z" fill="${an2}"/><path d="M-34 -94 Q-8 -80 20 -94 Q12 -110 -8 -110 Q-28 -110 -34 -94Z" fill="${an3}"/><path d="M-34 -86 Q-52 -82 -56 -64" fill="none" stroke="${an2}" stroke-width="15" stroke-linecap="round"/><circle cx="-57" cy="-63" r="6.500" fill="#d3a888"/>
+<rect x="-16" y="-108" width="16" height="10" fill="#c99c7c"/><circle cx="-10" cy="-120" r="17" fill="#d3a888"/><ellipse cx="-3" cy="-117" rx="12" ry="14" fill="#e6e5dc"/><path d="M-27 -122 q-6 4 -3 10 q5 2 7 -3Z" fill="#d3a888"/><circle cx="-22" cy="-116" r="4.200" fill="#c99c7c"/><path d="M-29 -117 Q-30 -140 -10 -140 Q10 -140 9 -115 Q-8 -112 -29 -117Z" fill="#4a463a"/><path d="M-28 -124 Q-40 -126 -44 -120 Q-36 -117 -27 -118Z" fill="#39362c"/>
+<path d="M-100 -52 Q-40 -8 40 2 L36 30 Q-40 22 -92 -32Z" fill="#59544a"/><path d="M-58 -16 L-30 -4 L-32 12 L-56 0Z" fill="#6b6557"/><path d="M-10 4 L14 8 L13 20 L-10 16Z" fill="#474339"/><path d="M40 2 L84 -34 L78 -6 L36 30Z" fill="#48443b"/><path d="M-100 -52 Q-40 -8 40 2 L84 -34" fill="none" stroke="#8c8672" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><path d="M-70 -34 l10 8 M-6 -4 l12 2 M52 -8 l9 -8" stroke="#5f5a4d" stroke-width="5" stroke-linecap="round"/><path d="M-94 -40 Q-40 6 38 16" fill="none" stroke="#4c483d" stroke-width="2.2"/><path d="M-80 -18 Q-36 14 30 24" fill="none" stroke="#403c33" stroke-width="1.6"/></g>`;
+  $('lac').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs>
+<linearGradient id="ls" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262c29"/><stop offset=".6" stop-color="#474e46"/><stop offset="1" stop-color="#84866f"/></linearGradient>
+<linearGradient id="ll" gradientUnits="userSpaceOnUse" x1="0" y1="${hz}" x2="0" y2="${hz + 520}"><stop offset="0" stop-color="#77795f"/><stop offset=".1" stop-color="#474d42"/><stop offset=".3" stop-color="#262c26"/><stop offset="1" stop-color="#151915"/></linearGradient>
+<linearGradient id="lm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b342a"/><stop offset="1" stop-color="#1b221b"/></linearGradient>
+<linearGradient id="lf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+<filter id="lb" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation=".6 1.6"/></filter><mask id="lk"><rect x="0" y="${hz}" width="${W}" height="${f(Math.max(rh, hz))}" fill="url(#lf)"/></mask></defs>
+<rect width="${W}" height="${hz + 4}" fill="url(#ls)"/>${shore}<rect y="${hz}" width="${W}" height="${H - hz}" fill="url(#ll)"/>
+<g mask="url(#lk)"><g transform="translate(0 ${2 * hz}) scale(1 -1)" opacity=".8" filter="url(#lb)">${shore}</g></g><path d="M0 ${hz + .5}h${W}" stroke="#8d907c" opacity=".5"/>
+<g stroke="#9a9d8a" stroke-width="1.2" stroke-linecap="round" opacity=".16">${rip}</g>${man}</svg>`;
+}
+// Small things happen on the water, far apart: the bobber stirs, a fish rises, a loon crosses along the far shore.
+const non = k => mem(k, '') === '0', calme = matchMedia('(prefers-reduced-motion:reduce)').matches || non('crapette-vie'); let vieT = null;   // the life of the lake, the evening and the rain are on unless a key says otherwise
+function rond(x, y, d, c, t) { for (const w of [0, 550]) setTimeout(() => { const e = document.createElement('div'); e.className = 'rond'; e.style.cssText = `left:${x}px;top:${y}px;--d:${d * (w ? 1.5 : 1)}px` + (c ? `;--c:${c}` : '') + (t ? `;--t:${t}s` : ''); $('vie').appendChild(e); e.onanimationend = () => e.remove(); }, w); }
+const ploc = () => { if (pad.s) rond(pad.x - 186 * pad.s, pad.y - 12 * pad.s, 150 * pad.s); };
+function tire(fort) { const l = $('lac'); l.classList.remove('tire'); void l.offsetWidth; l.classList.add('tire'); if (fort) ploc(); }
+function huard() {
+  if (!pad.s || $('vie').querySelector('.huard')) return; const k = pad.k, w = 26 * k, dir = Math.random() < .5 ? 1 : -1, e = document.createElement('div'), t = 50 + Math.random() * 25;
+  e.className = 'huard'; e.style.cssText = `top:${pad.hz + 3 * k}px;--t:${t}s;transform:translateX(${dir > 0 ? -w : pad.W}px)`;
+  e.innerHTML = `<svg width="${w.toFixed(1)}" height="${(w * .5).toFixed(1)}" viewBox="0 0 52 26" style="display:block;transform:scaleX(${dir})"><path d="M3 19 Q6 12 20 12 Q30 12 33 8 Q34 3 39 3 Q44 3 44 7 L51 8 L44 10 Q43 13 41 15 Q40 20 30 21 Q14 23 3 19Z" fill="#0e120e"/><path d="M36 13 q3 1 5 -1" stroke="#d9dccd" stroke-width="1.4" fill="none"/><path d="M0 22 h46" stroke="#a9ac9a" stroke-width="1" opacity=".5"/></svg>`;
+  $('vie').appendChild(e); void e.offsetWidth; e.classList.add('va'); e.style.transform = `translateX(${dir > 0 ? pad.W : -w}px)`;
+  setTimeout(() => e.remove(), t * 1000 + 500);
+}
+function vie() { clearTimeout(vieT); if (calme) return; vieT = setTimeout(() => { if (!document.hidden && pad.s && S && !S.over) { const r = Math.random(); if (r < .42) ploc(); else if (r < .86) rond(pad.W * (.08 + Math.random() * .84), pad.hz + pad.rh * (.12 + Math.random() * .8), (26 + Math.random() * 30) * pad.k); else huard(); } vie(); }, 14000 + Math.random() * 22000); }
+vie();
+// When it pours it is rough. It comes without warning, lasts a while, and goes. Paddy keeps fishing.
+let secheT = null;
+function pluie(on) { pleut = !!on; const c = $('table').classList; c.toggle('pleut', pleut); clearTimeout(pluieT); clearTimeout(secheT); if (pleut) { c.add('mouille'); pluieT = setTimeout(() => pluie(false), 55000 + Math.random() * 60000); } else secheT = setTimeout(() => c.remove('mouille'), 6000); }
+const meteo = () => { if (!pleut && !non('crapette-pluie') && Math.random() < .035) pluie(true); };
+
+// ---------- drawing ----------
+const ORDRES = fr ? ['Trie \u21C5', 'A \u2192 K', 'K \u2192 A'] : ['Sort \u21C5', 'A \u2192 K', 'K \u2192 A']; let ordre = +mem('crapette-ordre', '0') % 3 || 0;   // as drawn, lowest first, highest first
+let S, hist = [], busy = false, tick = null, pick = null, note = '', sure = false;
+const html = (c, at, cls) => joker(c) ? `<div class="card jk ${cls || ''}" data-c="${c}" ${at}><span class="i">JOKER</span><span class="c">\u2605\uFE0E</span></div>` : CARDS.html(c, at, cls);
+const save = () => { try { localStorage.setItem('crapette-pige', JSON.stringify(S)); } catch (e) {} };
+function draw(serre = 1) {
+  // the frame holds only the table and its line of words. The cards take all they can; the strip of lake gets what is left.
+  const tel = innerWidth < 700, bas = innerHeight < 500, two = innerWidth >= innerHeight * .98 && (!tel || bas), low = two && bas,
+    sayH = $('say').offsetHeight || 66, haut = Math.max(bas && !two ? 420 : 0, innerHeight - (KIT.railed ? 0 : $('table').getBoundingClientRect().top)) - sayH,
+    SC0 = bas ? 0 : tel ? 34 : 70, SC1 = bas ? 0 : tel ? 90 : 160;
+  const W = innerWidth - (tel ? 12 : 16), g = Math.max(5, Math.min(11, innerWidth * .011)),
+    // every card in the discard piles shows its rank, so a run can be planned; long piles close up a little, then the cards shrink
+    len = k => Math.max(3, ...S.p[k].dis.map(x => x.length)), step = n => n < 7 ? .44 : Math.max(.34, .44 - (n - 6) * .025), L0 = len(0), L1 = len(1), s0 = step(L0), s1 = step(L1),
+    mine = 1.4 + s0 * (L0 - 1), hers = 1.4 + s1 * (L1 - 1), KP = .86, KS = .64,   // on its side: how large the discard piles and Paddy's cards are next to your hand
+    // upright: the height that is not cards (names, margins, the edges of the two rows)
+    fixe = tel ? 90 : 150, rangs = .62 * hers + 1.4 + mine + 1.4 + .32,
+    cw = serre * Math.max(34, two ? Math.min(150, (W - (low ? 52 : 46) - 7 * g) / (6 + 4 * KP), (haut - SC0 - (low ? 48 : 80)) / (KS * hers + KP * mine), (haut - SC0 - (low ? 60 : 160)) / 3.5) : Math.min(128, (W - 7 * g - 4) / 6.2, (haut - SC0 - fixe) / rangs)),
+    SC = bas ? 0 : Math.round(Math.max(SC0, Math.min(SC1, haut - (two ? 3.6 * cw + 190 : rangs * cw + fixe)))), small = cw * (two ? KS : .62), pw = cw * KP, t = $('table').style;
+  t.setProperty('--soir', S.over || non('crapette-soir') ? 0 : Math.min(.4, (S.n || 0) / 300 * .4).toFixed(3));   // evening comes on as the game goes
+  $('table').classList.toggle('two', two); $('table').classList.toggle('low', two && low); t.setProperty('--small', small + 'px'); t.setProperty('--pw', pw + 'px');
+  t.setProperty('--cw', cw + 'px'); t.setProperty('--big', cw + 'px'); t.setProperty('--gap', g + 'px'); t.setProperty('--f0', Math.min(.38, s0 - .06)); t.setProperty('--f1', Math.min(.38, s1 - .06));
+  const me = S.turn === 0 && !S.over, sel = me && pick, okTo = b => sel && can(S, sel, b);
+  const slot = (ty, i, inner, name, ok, style = '') => `<div class="pile${ok ? ' ok' : ''}" ${style}><div class="slot" data-t="${ty}" data-i="${i}">${inner}</div>${name}</div>`;
+  const fan = (x, at, w, step) => { return x.map((c, k) => html(c, `${at} style="top:${k * w * step}px"`)).join(''); };
+  const side = (p, k, w) => { const n = k ? 'o' : '', at = (ty, i) => `data-t="${n + ty}" data-i="${i}"`,
+    jok = p.jok.length ? slot(n + 'jok', 0, p.jok.map((c, i) => html(c, `${at('jok', 0)} style="left:${i * (k ? w : cw) * .16}px"`, sel && sel.c === c ? 'pick' : '')).join(''), `<em>${T.jok}</em>`) : '';
+    const crap = slot(n + 'cr', 0, (p.cr.length > 1 ? `<div class="tr" style="--n:${Math.min(26, p.cr.length - 1)}"></div>` + CARDS.back(at('cr', 0), k ? 'two' : '') : '') + (p.cr.length ? html(top(p.cr), at('cr', 0)) : ''), `<em>${T.cr}</em>`).replace('class="pile', 'class="pile crp'),
+      who = k ? `<div class="who">${T.her}<br><small>${T.inhand(p.hand.length)}</small></div>` : '',
+      dis = p.dis.map((x, i) => slot(n + 'dis', i, fan(x, at('dis', i), w, k ? s1 : s0), '', !k && okTo({ t: 'dis', i }), `style="padding-bottom:${w * (k ? s1 : s0) * ((k ? L1 : L0) - 1)}px"`)).join('');
+    if (!two) return who + crap + '<div class="sp"></div>' + dis + (jok ? '<div class="sp"></div>' + jok : '');
+    if (!k) return `<div class="zone cr">${crap}</div>` + (jok ? `<div class="zone jk0">${jok}</div>` : '') + `<div class="zone md">${dis}</div>`;
+    const held = p.hand.map((c, i) => CARDS.back(`data-t="ohand" style="left:${i * w * .5}px"`)).join('');   // the backs of his cards, as you would see them across the table
+    return `<div class="zone ol">${who}${crap}${jok}<div class="sp"></div><div class="pile" style="width:${w * 3}px"><div class="slot" style="border-color:transparent;margin-left:0">${held}</div></div></div><div class="zone od">${dis}</div>`; };
+  $('her').innerHTML = side(S.p[1], 1, small); $('mine').innerHTML = side(S.p[0], 0, two ? pw : cw);
+  const n = S.mid.length + 2; let mw = Math.min(cw, two || !tel ? (W - 20 - (n + 2) * g) / (n + .1) : (innerWidth - 14 - (n - 1) * 4) / n);
+  if (two) {   // the middle piles fill the space between the two players, in as many rows as keeps them largest
+    const th = haut - SC - 6, fw = W - 30 - cw - 4 * pw - 3 * g, left = th - 30 - small * 1.4 - cw * 1.56 - (low ? 34 : KIT.railed ? 98 : 52); mw = 0;
+    for (let c = 1; c <= n; c++) mw = Math.max(mw, Math.min(cw, (fw - 8 - (c - 1) * g) / c, (left / Math.ceil(n / c) - (low ? 22 : 40)) / 1.4)); mw = Math.max(mw, 30);
+  }
+  $('mid').style.setProperty('--cw', mw + 'px'); $('mid').style.setProperty('--nx', Math.max(low ? 11 : tel ? 16 : 19, Math.min(23, mw * .27)) + 'px');
+  $('mid').innerHTML = slot('pige', 0, S.pige.length ? CARDS.back('data-t="pige" data-i="0"') : '', `<em>${T.pige} ${S.pige.length}</em>`) + '<div class="sp"></div>'
+    + S.mid.map((x, i) => slot('mid', i, x.slice(-2).map(c => html(c, `data-t="mid" data-i="${i}"`)).join(''), `<em class="nx">${mw < 56 ? T.next(RK[x.length]).replace(/ (\S+)$/, '<br>$1') : T.next(RK[x.length])}</em>`, okTo({ t: 'mid', i }))).join('') + slot('mid', S.mid.length, 'A', `<em class="nx">${T.fresh}</em>`, okTo({ t: 'mid', i: S.mid.length }));
+  // the order you see your hand in is yours to choose; the hand itself is not changed
+  const cle = c => joker(c) ? 99 : ordre === 2 ? 12 - rank(c) : rank(c), main = ordre ? [...S.p[0].hand].sort((x, y) => cle(x) - cle(y) || x - y) : S.p[0].hand; $('tri').textContent = ORDRES[ordre];
+  $('hand').innerHTML = main.map(c => slot('hand', 0, html(c, 'data-t="hand" data-i="0"', sel && sel.c === c ? 'pick' : ''), '')).join('');
+  $('her').classList.toggle('on', S.turn === 1 && !S.over); $('hand').classList.toggle('on', me);
+  const free = me && !busy, stuck = free && !plays(S).length, dead = stuck && !throws(S).length;
+  $('msg').textContent = S.over ? '' : !me ? note || T.hers : busy && note ? note : sel ? (joker(cardOf(S, sel)) ? T.jput : mids(S).some(b => can(S, sel, b)) ? T.two : T.put) : dead ? T.none : note || (stuck ? T.stuck : T.yours + (KIT.name() ? ', ' + KIT.name() : '')); $('go').hidden = S.over; $('go').disabled = !free; $('go').classList.toggle('soft', !dead && !sure); $('go').textContent = sure ? T.sure2 : T.pass;
+  $('undo').disabled = !free || !hist.length;
+  $('newg').toggleAttribute('data-ask', !S.over && S.n > 0);
+  t.paddingTop = 4 + SC + 'px'; const tb = $('table'), bub = $('bub');
+  if (serre > .7 && !(bas && !two) && tb.scrollHeight > tb.clientHeight + 2) return draw(serre - .04);   // never anything hidden below the edge
+  lac(tb.clientWidth, tb.clientHeight, SC);
+  if (SC) { bub.classList.remove('flat'); bub.style.right = Math.max(8, tb.clientWidth - pad.x + 34 * pad.s) + 'px'; bub.style.left = ''; bub.style.maxWidth = Math.max(150, pad.x - 44 * pad.s - 8) + 'px'; }
+  else { bub.classList.add('flat'); bub.style.right = '12px'; bub.style.maxWidth = '70%'; }
+  ouMot();
+  if (leconM) { if (leconM.s !== S || leconM.n !== S.n || S.turn || S.over) leconM = null; else { allume(leconM.m); if (pick) $('msg').textContent = leconM.txt; } }   // the lesson's card stays lit, whatever redraws
+}
+// new cards come from the pige
+function deck(cards) { const r = document.querySelector('[data-t="pige"]')?.getBoundingClientRect(), o = {}; if (r) cards.forEach(c => { o[c] = r; }); return o; }
+
+// ---------- playing ----------
+function begin(say = '') { if (run.who !== S.turn) run = { who: S.turn, cr: 0, again: 0 }; if (say && say === T.herstop) chieux(); note = say; sure = false; const got = fill(S, S.p[S.turn]), from = deck(got); hist = []; pick = null; busy = S.turn === 1; glide(draw, S.turn === 0 ? from : null); save(); const now = S;
+  if (locked(S, S.turn)) {   // stuck from the start: the other player goes on until this one can play
+    // A deadlock is a draw. It is one only when the other player, once they have drawn their cards, is stuck as well with nothing played in between.
+    S.re = (S.re || 0) + 1; const dead = S.re >= 2; busy = true;
+    if (S.turn === 0 || dead) note = dead ? T.block : T.stop; draw();
+    tick = setTimeout(() => { if (S !== now) return; if (dead) return finish(-1); const k = S.turn; S.turn = 1 - k; begin(k ? T.herstop : T.stop); }, dead ? 1600 : S.turn === 0 ? 2000 : 900); return;
+  }
+  S.re = 0;
+  if (S.turn === 1) paddy(); else { meteo(); lecon(); }
+}
+function act(a, b, from) {
+  const who = S.turn, c0 = cardOf(S, a), t0 = S.p.map(p => top(p.cr)), j0 = S.p.map(p => p.jok.length);
+  let full = null; if (b.t === 'mid' && S.mid[b.i] && S.mid[b.i].length === 12) { const r = document.querySelector(`[data-t="mid"][data-i="${b.i}"]`)?.getBoundingClientRect(), o = $('table').getBoundingClientRect(); if (r) full = { x: r.left + r.width / 2 - o.left, y: r.top + r.height / 2 - o.top, d: r.width * 2.6 }; }
+  leconM = null; clear();
+  if (S.turn === 0) hist.push(clone(S)); pick = null; note = ''; sure = false; const r = play(S, a, b); busy = true; glide(draw, from); save(); const now = S;
+  if (who === 1 && !calme) tire(a.t === 'cr');   // his rod answers when he plays, and the bobber stirs for a crapette card
+  if (full && !calme) rond(full.x, full.y, full.d, '#d9b45a', 1.6);   // a pile reaches its king and goes: the water remembers it for a moment
+  // what Paddy has to say about it
+  const roi = S.p.some((p, k) => { const t = top(p.cr); return t != null && t !== t0[k] && !joker(t) && rank(t) === 12; }), jq = who === 0 && joker(c0);   // you play a joker: he always has something to say
+  if (a.t === 'cr') run.cr++; if (r === 'again') run.again++; if (who === 0 && b.t === 'mid') run.n = (run.n || 0) + 1; const long = who === 0 && b.t === 'mid' && run.n % STREAK === 0;   // a long streak: he always says so
+  if (r !== 'win') { if (jq) { dit(run.jq || Date.now() - jonqT < 25000 ? 'autre' : 'jonq', true); run.jq = 1; jonqT = Date.now(); } else if (long) chieux(true); else if (roi) dit('roi', true); else if (who === 0 && r === 'again' && run.again > 1) chieux(); else if (who === 0 && (r === 'again' || (a.t === 'cr' && run.cr > 1))) dit('cochon'); }
+  
+  tick = setTimeout(() => { if (S !== now) return;
+    if (r === 'win') return finish(S.turn);
+    if (r === 'again') { begin(); if (S.turn === 0) { note = T.again; draw(); } return; }
+    if (r === 'turn') { S.turn = 1 - S.turn; return begin(); }
+    busy = S.turn === 1; draw(); if (S.turn === 1) paddy(); else lecon();
+  }, GLIDE + 60);
+}
+function pass() { leconM = null; clear(); S.turn = 1 - S.turn; begin(); }
+function paddy() { const now = S; tick = setTimeout(() => { if (S !== now || S.over) return; const m = best(S, S.sat || locked(S, 0)); if (m) { S.sat = 0; act(...m); } else { S.sat = 1; pass(); } }, S.n ? 700 : 2600); }   // when he starts the game, leave time to read why
+const score = () => { try { return Object.assign({ t: 0, p: 0, n: 0 }, JSON.parse(localStorage.getItem('crapette-score') || '{}')); } catch (e) { return { t: 0, p: 0, n: 0 }; } };
+const scoreTxt = () => { const c = score(); return c.t + c.p + c.n ? `${KIT.name() || (fr ? 'Toi' : 'You')} ${c.t} \u00B7 ${BOSS.nom} ${c.p}` + (c.n ? ` \u00B7 ${fr ? 'nulles' : 'draws'} ${c.n}` : '') : ''; };
+function finish(p) { if (!S.compte) { S.compte = 1; const c = score(); c[p === 0 ? 't' : p === 1 ? 'p' : 'n']++; try { localStorage.setItem('crapette-score', JSON.stringify(c)); } catch (e) {} } $('es').textContent = scoreTxt(); $('lac').classList.toggle('pris', p === 1);
+  S.over = true; busy = false; clearTimeout(suiteT); draw(); save(); dit(p === 1 ? 'gagne' : p === 0 ? 'perd' : 'nulle', true); p < 0 ? show(T.blockT, T.blockP, T.newg, T.close, start) : show(p ? T.lose : KIT.name() ? KIT.name() + (fr ? ' gagne !' : ' wins!') : T.win, p ? T.loseP : T.winP, T.newg, T.close, start); }
+function show(h, t, a, b, fa) { $('eh').textContent = h; $('ep').textContent = t; $('e1').textContent = a; $('e2').textContent = b; $('e1').onclick = () => { $('end').classList.remove('on'); fa && fa(); }; $('e2').onclick = () => $('end').classList.remove('on'); $('end').classList.add('on'); }
+function start() { clearTimeout(tick); clearTimeout(leconT); leconM = null; clear(); $('end').classList.remove('on'); $('lac').classList.remove('pris'); run = { who: -1, cr: 0, again: 0 }; orignal = Math.random() < .3; S = deal(); begin(S.egal ? (S.turn ? T.egalP : T.egalV) : S.turn ? T.basP : T.basV); if (S.p.some(p => { const t = top(p.cr); return t != null && rank(t) === 12; })) dit('roi', true); }
+// one tap plays a card in the middle when that is the only place for it. A hand card that could also be discarded is lifted: tapped again it goes to the middle, or a tap on a lit pile chooses.
+// A card that only fits the four piles is lifted too, and a second tap on a pile discards it, so a slip never ends the turn.
+function tap(a, e) {
+  sure = false;
+  if (pick && a.t === 'dis' && can(S, pick, { t: 'dis', i: a.i })) return act(pick, { t: 'dis', i: a.i });
+  const c = cardOf(S, a), el = () => document.querySelector(`#table .card[data-c="${e.dataset.c}"]`);
+  const b = joker(c) ? null : mids(S).find(b => can(S, a, b)), dis = a.t === 'hand' && piles.some(b => can(S, a, b));
+  if (pick && pick.c === c) { if (b) return act(a, b); pick = null; return draw(); }
+  if (!joker(c)) { if (b && !dis) return act(a, b); if (!dis) { pick = null; draw(); return nope(el()); } }
+  pick = a; draw();
+}
+touch({
+  ready: () => S && !busy && !S.over && S.turn === 0,
+  can: (a, b) => can(S, a, b),
+  src: e => { const t = e.dataset.t; return t === 'cr' ? { t } : t === 'dis' ? { t, i: +e.dataset.i } : t === 'hand' || t === 'jok' ? { t, c: +e.dataset.c } : null; },
+  grab: e => e.dataset.t === 'dis' ? e.parentElement.lastElementChild : e,   // touching anywhere on a pile takes its top card
+  tap, drop: (a, b, from) => b ? act(a, b, from) : glide(draw, from),
+  other: (z, c) => { const b = { t: z.dataset.t, i: +z.dataset.i }; if (pick && can(S, pick, b)) act(pick, b); else if (pick) { pick = null; draw(); } else nope(c); }
+});
+// passing is always allowed; it asks once more, so a stray tap never gives the turn away
+$('go').onclick = () => { if (busy || S.turn || S.over) return; clear(); if (sure || (!plays(S).length && !throws(S).length)) return pass(); sure = true; pick = null; draw(); };
+$('tri').onclick = () => { ordre = (ordre + 1) % 3; try { localStorage.setItem('crapette-ordre', ordre); } catch (e) {} clear(); glide(draw); };
+$('undo').onclick = () => { if (busy || !hist.length || S.turn) return; const h = hist.pop(); clear(); leconM = null; pick = null; note = ''; sure = false; glide(() => { S = h; draw(); }); save(); };
+// in the arcade (and with easy touch) kit.js has already asked before the click arrives
+$('newg').onclick = () => { if (S.over || KIT.railed || KIT.easy) return start(); show(T.sure, T.sureP, T.no, T.yes, null); $('e2').onclick = () => { $('end').classList.remove('on'); start(); }; };
+const passeLa = () => { if (!KIT.railed) return hint($('go')); clear(); };
+const allume = m => { if (!m) return passeLa(); const z = document.querySelector(`[data-t="${m[1].t}"][data-i="${m[1].i}"]:not(.card)`), c = document.querySelector(`#table .card[data-c="${cardOf(S, m[0])}"]`); if (z && c) hint(c, z.querySelector('.card:last-child') || z); };   // lights a card and where it goes
+function montre(m) { if (!m) { passeLa(); if (KIT.railed) $('msg').textContent = T.adv; return; } if (m[1].t === 'dis' || joker(cardOf(S, m[0]))) { pick = m[0]; draw(); } const z = document.querySelector(`[data-t="${m[1].t}"][data-i="${m[1].i}"]:not(.card)`); hint(document.querySelector(`#table .card[data-c="${cardOf(S, m[0])}"]`), z.querySelector('.card:last-child') || z); }
+$('hint').onclick = () => { if (busy || S.turn || S.over) return; montre(best(S, true)); };   // a card whenever one can be played or discarded, as Paddy does: advising a pass each time could go on forever
+// The first game on a device is a lesson: the game lights a good card and says why, a few times for each kind of move, then leaves you to it.
+const LECON = fr ? { cr: 'Ta crapette d\u2019abord.', mid: 'Cette carte va au milieu.', jok: 'Le joker remplace une carte : pèse sur la pile allumée.', dis: 'Plus rien va : pèse sur une pile allumée.', rien: 'Rien à jouer : pèse sur « Passe ».' }
+  : { cr: 'Your crapette first.', mid: 'This card goes to the middle.', jok: 'The joker stands for a card: tap the lit pile.', dis: 'Nothing else fits: tap a lit pile.', rien: 'Nothing to play: tap Pass.' };
+const FOIS = { cr: 3, mid: 4, jok: 2, dis: 2, rien: 1 }, ASSEZ = 50;   // how many times each kind is shown; and after this many looks the lesson is over whatever was seen
+let leconM = null, leconT = null, vu = (() => { try { const v = JSON.parse(localStorage.getItem('crapette-lecon') || 'null'); if (v && typeof v === 'object') return v; return localStorage.getItem('crapette-pige') || localStorage.getItem('crapette-score') ? { n: ASSEZ } : { n: 0 }; } catch (e) { return { n: ASSEZ }; } })();
+const leconFinie = () => KIT.who.pro || vu.n >= ASSEZ || Object.keys(FOIS).every(k => (vu[k] || 0) >= FOIS[k]);
+function lecon() { clearTimeout(leconT); if (leconFinie()) return; leconT = setTimeout(() => { if (busy || S.turn || S.over || leconFinie()) return;
+  const m = best(S, true, 60, 220), k = !m ? 'rien' : m[1].t === 'dis' ? 'dis' : joker(cardOf(S, m[0])) ? 'jok' : m[0].t === 'cr' ? 'cr' : 'mid'; vu.n++; const show = (vu[k] || 0) < FOIS[k]; if (show) vu[k] = (vu[k] || 0) + 1; try { localStorage.setItem('crapette-lecon', JSON.stringify(vu)); } catch (e) {} if (!show) return;
+  note = LECON[k]; leconM = { m, s: S, n: S.n, txt: note }; pick = m && (k === 'dis' || k === 'jok') ? m[0] : null; draw(); }, 500); }   // a discard or a joker needs two taps: the card is lifted already, the pile is lit
+addEventListener('kit-name', () => S && draw());
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => S && draw(), 80); }); document.fonts?.ready.then(() => S && draw());
+// A game saved by the earlier crapette of the arcade has the same shape: fill in anything missing. Anything unreadable starts a new one.
+function ancienne(s) {
+  const l = Array.isArray, cartes = a => l(a) && a.every(c => Number.isInteger(c) && c >= 0 && c < 108);
+  if (!s || !l(s.p) || s.p.length !== 2 || !s.p.every(p => p && cartes(p.cr) && cartes(p.hand))) return null;
+  s.p.forEach(p => { p.jok = cartes(p.jok) ? p.jok : []; p.dis = [0, 1, 2, 3].map(i => p.dis && cartes(p.dis[i]) ? p.dis[i] : []); });
+  s.pige = cartes(s.pige) ? s.pige : []; s.done = cartes(s.done) ? s.done : []; s.mid = l(s.mid) && s.mid.every(cartes) ? s.mid : [];
+  s.turn = s.turn === 1 ? 1 : 0; s.n = s.n | 0;
+  if (!('egal' in s)) { s.egal = false; s.re = 0; }   // the old game counted new hands in there; this one counts a deadlock
+  return s;
+}
+try { S = ancienne(JSON.parse(localStorage.getItem('crapette-pige'))); } catch (e) { S = null; }
+if (S && !S.over) {
+  const fini = S.p.findIndex(p => !p.cr.length && !p.hand.length); run.who = S.turn; busy = S.turn === 1;
+  if (fini >= 0) finish(fini); else { draw(); if (S.turn === 1) paddy(); else if (!S.p[0].hand.length) begin(); }
+} else start();
+}
+</script>
+</body>
+</html>

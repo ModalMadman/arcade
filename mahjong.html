@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-mahjong" data-words="own">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mahjong</title>
+<link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+</head>
+<body>
+<style>
+body{overflow:hidden;display:flex;flex-direction:column}
+header{width:100%;flex:none}
+#felt{flex:1;min-height:0;position:relative;overflow:hidden;background:var(--paper);border-top:1px solid var(--line);touch-action:none}
+.t{position:absolute;border-radius:9%/7%;background:#fffdf6;pointer-events:none;box-shadow:0 0 0 1px #8b8468,calc(var(--d)*.5) calc(var(--d)*.5) 0 0 #e3d9bb,calc(var(--d)*.5) calc(var(--d)*.5) 0 1px #8b8468,var(--d) var(--d) 0 0 #2f8478,var(--d) var(--d) 0 1px #123f3c}
+.t svg{display:block;width:100%;height:100%}
+:root[data-skin=night] .t{background:#ebe6d8}
+.t.shut{background:#cfcab9}.t.shut svg{opacity:.6}
+.t.sel{background:#fff3b8;outline:5px solid #ffcc00;outline-offset:-1px}
+.t.hint{animation:th .8s ease-in-out infinite;outline:6px solid #ffcc00}
+@keyframes th{50%{background:#ffe680;outline-width:10px}}
+.box .lv{display:block;width:100%;min-height:68px;margin-bottom:12px;font-size:23px}.box .lv small{display:block;font-weight:500;font-size:17px;color:var(--dim)}
+</style>
+<header><span class="stat" id="stats" data-rail="info"></span><div class="btns"><button id="size" data-rail="rare"></button><button id="newg" data-rail="rare"></button><button id="undo" data-rail="often"></button><button id="hint" class="main" data-rail="often" data-rail-main data-rail-glow></button></div></header>
+<main id="felt"></main>
+<div class="dlg" id="lev"><div class="box"><h2 id="lh"></h2><button class="lv" data-l="0"></button><button class="lv" data-l="1"></button><button class="lv" data-l="2"></button><div class="row"><button id="lx"></button></div></div></div>
+<div class="dlg" id="end"><div class="box"><h2 id="eh"></h2><p id="ep"></p><div class="row"><button class="go" id="e1"></button><button id="e2"></button></div></div></div>
+<script>
+{
+const $ = id => document.getElementById(id), fr = KIT.lang === 'fr', EASY = KIT.easy;
+const T = fr ? { undo: 'Annule', hint: 'Aide-moi', newg: 'Recommence', size: 'Change la grandeur', again: 'Une autre', go: k => `Partie commencée, reste ${k} tuiles`, left: n => `${n} tuiles`, pick: 'Choisis la grandeur', lv: [['Facile', KIT.f('Grosses tuiles, tu restes jamais pognée')], ['Moyen', 'Environ 80 tuiles'], ['Classique', 'La tortue, 144 petites tuiles']], close: 'Ferme', cancel: 'Laisse faire', won: 'Bravo !', wonP: 'Toutes les tuiles sont parties.', stuck: KIT.f('T’es pognée'), stuckP: 'Brasse les tuiles qui restent, ou annule quelques coups.', mix: 'Brasse les tuiles', onlyP: 'Annule quelques coups pis essaye autrement.', winds: 'ESON' }
+  : { undo: '\u21B6 Undo', hint: 'Hint', newg: 'New game', size: 'Change size', again: 'Another', go: k => `Game under way, ${k} tiles left`, left: n => `${n} tiles`, pick: 'Which size?', lv: [['Easy', 'Big tiles, you never get stuck'], ['Medium', 'About 80 tiles'], ['Classic', 'The turtle, 144 small tiles']], close: 'Close', cancel: 'Cancel', won: 'Well done!', wonP: 'Every tile is gone.', stuck: 'No pairs left', stuckP: 'You can shuffle the tiles that are left, or undo a few moves.', mix: 'Shuffle', onlyP: 'Undo a few moves and try another way.', winds: 'ESWN' };
+$('undo').textContent = T.undo; $('hint').textContent = T.hint; $('newg').textContent = T.newg; $('size').textContent = T.size; $('lh').textContent = T.pick; $('lx').textContent = T.cancel;
+document.querySelectorAll('.lv').forEach((b, i) => { b.onclick = () => { $('lev').classList.remove('on'); resize(i); }; });
+
+// ---------- the drawings on the tiles ----------
+const R = '#c4001a', G = '#0f7a45', B = '#1450b0', K = '#111';
+const num = (n, c) => `<text x="5" y="19" font-family="Barlow Condensed,Arial" font-weight="700" font-size="20" fill="${c}">${n}</text>`;
+const dot = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r * .6}" fill="none" stroke="#fffdf6" stroke-width="${r * .18}"/><circle cx="${x}" cy="${y}" r="${r * .22}" fill="#fffdf6"/>`;
+const DOTS = [[[30, 42, 21, R]], [[30, 27, 11.5, G], [30, 59, 11.5, B]], [[16, 32, 9, B], [30, 46, 9, R], [44, 60, 9, G]], [[19, 32, 9.5, B], [42, 32, 9.5, G], [19, 60, 9.5, G], [42, 60, 9.5, B]], [[17, 32, 8, B], [43, 32, 8, G], [30, 46, 8, R], [17, 60, 8, G], [43, 60, 8, B]], [[20, 29, 7.500, G], [41, 29, 7.500, G], [20, 47, 7.500, R], [41, 47, 7.500, R], [20, 65, 7.500, R], [41, 65, 7.500, R]], [[24, 18, 6, G], [35, 25, 6, G], [46, 32, 6, G], [20, 48, 7, R], [41, 48, 7, R], [20, 66, 7, R], [41, 66, 7, R]], [[24, 16, 6.500, B], [43, 16, 6.500, B], [24, 33, 6.500, B], [43, 33, 6.500, B], [24, 50, 6.500, B], [43, 50, 6.500, B], [24, 67, 6.500, B], [43, 67, 6.500, B]], [[14, 32, 6.500, G], [31, 32, 6.500, G], [48, 32, 6.500, G], [14, 49, 6.500, R], [31, 49, 6.500, R], [48, 49, 6.500, R], [14, 66, 6.500, B], [31, 66, 6.500, B], [48, 66, 6.500, B]]];
+const stick = (x, y, h, c) => `<rect x="${x - 3.500}" y="${y - h / 2}" width="7" height="${h}" rx="3" fill="${c}"/><path d="M${x - 5} ${y}h10" stroke="${c}" stroke-width="3.500" stroke-linecap="round"/><path d="M${x} ${y - h / 2 + 3}v${h - 6}" stroke="#fffdf6" stroke-width="1.200"/>`;
+const ST = [null, [[30, 27, G], [30, 60, B]], [[30, 27, R], [19, 60, G], [41, 60, G]], [[21, 29, B], [42, 29, G], [21, 61, G], [42, 61, B]], [[17, 30, G], [43, 30, B], [30, 45, R], [17, 61, B], [43, 61, G]], [[17, 32, G], [31, 32, G], [45, 32, G], [17, 62, B], [31, 62, B], [45, 62, B]], [[31, 17, R], [17, 42, G], [31, 42, B], [45, 42, G], [17, 66, G], [31, 66, B], [45, 66, G]], [[24, 19, G], [44, 19, G], [12, 44, B], [24, 44, G], [37, 44, G], [49, 44, B], [20, 67, G], [41, 67, G]], [[17, 32, R], [31, 20, B], [45, 20, G], [17, 45, R], [31, 44, B], [45, 44, G], [17, 67, R], [31, 67, B], [45, 67, G]]];
+const bird = `<path d="M31 70c-5-8-7-12-6-20l-13 4c4-14 13-22 26-22 2-9 14-9 15 0l6 3-7 3c1 12-5 20-14 22l-2 10z" fill="${G}"/><path d="M14 54c6-9 14-13 24-12-4 9-12 14-24 12z" fill="${R}"/><circle cx="46" cy="32" r="2" fill="#fff"/><path d="M27 72h12" stroke="${R}" stroke-width="3" stroke-linecap="round"/>`;
+const big = (c, col, sub) => `<text x="30" y="${sub ? 47 : 58}" text-anchor="middle" font-family="Hiragino Mincho ProN,Songti SC,Noto Serif CJK SC,serif" font-weight="700" font-size="${sub ? 40 : 46}" fill="${col}">${c}</text>${sub ? `<text x="30" y="72" text-anchor="middle" font-family="Barlow Condensed,Arial" font-weight="700" font-size="23" fill="${col}">${sub}</text>` : ''}`;
+const petals = (n, r, l, w, c, m) => [...Array(n).keys()].map(i => `<ellipse cx="30" cy="${40 - r}" rx="${w}" ry="${l}" fill="${c}" transform="rotate(${i * 360 / n} 30 40)"/>`).join('') + `<circle cx="30" cy="40" r="6" fill="${m}"/>`;
+const FACE = [
+  ...DOTS.map((d, i) => (i ? num(i + 1, K) : '') + d.map(q => dot(...q)).join('')),
+  ...ST.map((s, i) => s ? num(i + 1, G) + s.map(([x, y, c]) => stick(x, y, i < 6 ? 25 : 20, c)).join('') : bird),
+  big('東', B, T.winds[0]), big('南', B, T.winds[1]), big('西', B, T.winds[2]), big('北', B, T.winds[3]),
+  big('中', R), big('發', G), `<rect x="11" y="13" width="38" height="54" rx="4" fill="none" stroke="${B}" stroke-width="5"/><rect x="19" y="21" width="22" height="38" rx="2" fill="none" stroke="${B}" stroke-width="2"/>`,
+  petals(5, 13, 12, 9, '#e0528a', '#ffcc00'),
+  `<circle cx="30" cy="40" r="13" fill="#f0a000"/>` + [...Array(8).keys()].map(i => `<path d="M30 21V12" stroke="#f0a000" stroke-width="5" stroke-linecap="round" transform="rotate(${i * 45} 30 40)"/>`).join(''),
+  `<path d="M30 12c4 7 6 9 11 7-2 8 0 10 9 11-6 5-7 8-4 13-7-1-11 1-13 7h-6c-2-6-6-8-13-7 3-5 2-8-4-13 9-1 11-3 9-11 5 2 7 0 11-7z" fill="#c8451b"/><path d="M30 26v42" stroke="#7a2a10" stroke-width="3" stroke-linecap="round"/>`,
+  [0, 60, 120].map(a => `<g transform="rotate(${a} 30 40)" stroke="#2f7fd0" stroke-width="4" stroke-linecap="round" fill="none"><path d="M30 14v52M23 20l7 7 7-7M23 60l7-7 7 7"/></g>`).join(''),
+  ...['一', '二', '三', '四', '五', '六', '七', '八', '九'].map((c, i) => num(i + 1, K) + `<text x="33" y="38" text-anchor="middle" font-family="Hiragino Mincho ProN,Songti SC,Noto Serif CJK SC,serif" font-weight="700" font-size="27" fill="${K}">${c}</text><text x="32" y="70" text-anchor="middle" font-family="Hiragino Mincho ProN,Songti SC,Noto Serif CJK SC,serif" font-weight="700" font-size="31" fill="${R}">萬</text>`)
+];   // 0-8 circles, 9-17 bamboo, 18-24 winds and dragons, 25-28 seasons, 29-37 characters
+
+// ---------- shapes: rows of tiles, centred; a tile covers 2 by 2 half steps ----------
+const rows = (z, w) => w.flatMap((n, r) => [...Array(n).keys()].map(i => [2 * i - n, 2 * r - w.length, z]));
+const SHAPES = [
+  [[...rows(0, [6, 6, 6, 6, 6]), ...rows(1, [4, 4, 4]), ...rows(2, [2])], [...rows(0, [2, 4, 6, 6, 4, 2]), ...rows(1, [2, 4, 4, 2]), ...rows(2, [2, 2])],
+    [...rows(0, [6, 6, 6, 6, 6]).filter(([x, y]) => !(y === -1 && (x === -2 || x === 0))), ...rows(1, [6, 6, 6]).filter(([x]) => x < -2 || x > 0), ...[-5, 3].flatMap(x => [[x, -2, 2], [x, 0, 2]])]],
+  [[...rows(0, [8, 8, 8, 8, 8, 8]), ...rows(1, [6, 6, 6, 6]), ...rows(2, [4, 4]), ...rows(3, [2])], [...rows(0, [2, 4, 6, 8, 8, 6, 4, 2]), ...rows(1, [2, 4, 6, 6, 4, 2]), ...rows(2, [2, 4, 4, 2]), ...rows(3, [2, 2])]],
+  [[...rows(0, [12, 8, 10, 12, 12, 10, 8, 12]), [-14, -1, 0], [12, -1, 0], [14, -1, 0], ...rows(1, [6, 6, 6, 6, 6, 6]), ...rows(2, [4, 4, 4, 4]), ...rows(3, [2, 2]), [-1, -1, 4]]]
+];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// free: nothing on top, and the left or the right side open
+function free(ts, i, on) {
+  const [x, y, z] = ts[i]; let L = false, Q = false;
+  for (let j = 0; j < ts.length; j++) { if (j === i || !on(j)) continue; const [a, b, c] = ts[j]; if (Math.abs(b - y) >= 2) continue; if (c > z && c === z + 1 && Math.abs(a - x) < 2) return false; if (c === z) { if (a === x - 2) L = true; else if (a === x + 2) Q = true; } }
+  return !(L && Q);
+}
+// lays faces in pairs by taking the pile apart, so there is always a way to clear it
+function lay(ts, ids, faces) {
+  for (let k = 0; k < 300; k++) {
+    const on = new Set(ids), out = {}, f = shuffle(faces.slice()); let ok = true;
+    while (on.size) { const fr = shuffle([...on].filter(i => free(ts, i, j => on.has(j)))); if (fr.length < 2) { ok = false; break; } const c = f.pop(); out[fr[0]] = out[fr[1]] = c; on.delete(fr[0]); on.delete(fr[1]); }
+    if (ok) return out;
+  }
+  return null;
+}
+
+let S = null, sel = -1, els = [], tapped = 0, busy = false;   // S: {l level, t [[x,y,z]], f faces, on [0/1], h moves}
+// each size keeps its own game, so changing size never loses anything
+const kept = l => { try { const g = JSON.parse(localStorage.getItem('mahjong-size-' + l)); return g && g.t && g.l === l && g.h.length && g.on.some(Boolean) ? g : null; } catch (e) { return null; } };
+function resize(l) { if (S && S.l === l && S.on.some(Boolean)) return; try { if (S) localStorage.setItem('mahjong-size-' + S.l, JSON.stringify(S)); } catch (e) {} const g = kept(l); if (!g) return start(l); S = g; sel = -1; build(); save(); check(); }
+function sizes() { $('end').classList.remove('on'); document.querySelectorAll('.lv').forEach((b, i) => { const g = S && S.l === i ? (S.h.length && S.on.some(Boolean) ? S : null) : kept(i); b.innerHTML = `${T.lv[i][0]}<small>${g ? T.go(g.on.filter(Boolean).length) : T.lv[i][1]}</small>`; b.classList.toggle('cur', !!S && S.l === i); }); $('lev').classList.add('on'); }
+const isOn = i => !!S.on[i], open = i => isOn(i) && free(S.t, i, isOn), save = () => { try { localStorage.setItem('mahjong-game', JSON.stringify(S)); } catch (e) {} };
+function start(l) {
+  const t = SHAPES[l][Math.floor(Math.random() * SHAPES[l].length)], n = t.length / 2;
+  // the easy size uses each drawing for one pair only: then no choice can ever block the game. It leaves out the characters, which look alike.
+  const pool = shuffle([...Array(l ? 38 : 29).keys()]); let f = [];
+  if (l < 2) for (let i = 0; i < n; i++) f.push(pool[i % pool.length]); else f = [...Array(38).keys()].flatMap(i => i >= 25 && i < 29 ? [i] : [i, i]);
+  const o = lay(t, t.map((_, i) => i), f); S = { l, t, f: t.map((_, i) => o[i]), on: t.map(() => 1), h: [] }; sel = -1; build(); save();
+}
+function build() { $('felt').innerHTML = ''; els = S.t.map((p, i) => { const e = document.createElement('div'); e.className = 't'; e.innerHTML = `<svg viewBox="0 0 60 80">${FACE[S.f[i]]}</svg>`; $('felt').append(e); return e; }); place(); draw(); }
+let bw = 0, bh = 0, bd = 0;
+function place() {
+  const W = $('felt').clientWidth, H = $('felt').clientHeight, xs = S.t.map(p => p[0]), ys = S.t.map(p => p[1]), zs = Math.max(...S.t.map(p => p[2])), x0 = Math.min(...xs), y0 = Math.min(...ys), nx = (Math.max(...xs) - x0) / 2 + 1, ny = (Math.max(...ys) - y0) / 2 + 1;
+  // in the arcade: thinner margins and tile sides, so the tiles get all the room
+  const m = KIT.railed ? 6 : 16, k = KIT.railed ? .08 : .1; bw = Math.min(170, (W - m) / (nx + k * (zs + 1)), (H - m - 2) / (ny * 1.32 + k * (zs + 1))); bh = bw * 1.32; bd = bw * k;
+  const ox = (W - nx * bw - bd) / 2 + zs * bd / 2, oy = (H - ny * bh - bd) / 2 + zs * bd / 2; $('felt').style.setProperty('--d', bd + 'px');
+  S.t.forEach(([x, y, z], i) => { const l = ox + (x - x0) / 2 * bw - z * bd, t = oy + (y - y0) / 2 * bh - z * bd; Object.assign(els[i].style, { left: l + 'px', top: t + 'px', width: bw - 1.5 + 'px', height: bh - 1.5 + 'px', zIndex: z * 1000 + (y - y0) * 20 + (x - x0) }); els[i].c = [l + bw / 2, t + bh / 2]; });
+}
+function draw() {
+  els.forEach((e, i) => { e.style.display = isOn(i) ? '' : 'none'; e.classList.toggle('shut', EASY && isOn(i) && !open(i)); e.classList.toggle('sel', i === sel); });
+  $('stats').textContent = T.left(S.on.filter(Boolean).length); $('undo').disabled = !S.h.length; $('newg').toggleAttribute('data-ask', !!S.h.length && S.on.some(Boolean));
+}
+const pairs = () => { const o = S.t.map((_, i) => i).filter(open), r = []; o.forEach((a, k) => o.slice(k + 1).forEach(b => { if (S.f[a] === S.f[b]) r.push([a, b]); })); return r; };
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches, unhint = () => els.forEach(e => e.classList.remove('hint'));
+$('felt').addEventListener('pointerdown', e => {
+  if (!S || busy) return; e.preventDefault(); if (Date.now() - tapped < 220) return; tapped = Date.now(); unhint();
+  const r = $('felt').getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, at = S.t.map((_, i) => i).filter(isOn);
+  const under = at.filter(i => Math.abs(els[i].c[0] - x) < bw / 2 + 1 && Math.abs(els[i].c[1] - y) < bh / 2 + 1).sort((a, b) => S.t[b][2] - S.t[a][2])[0];
+  let i = under != null && open(under) ? under : -1;
+  if (i < 0) {   // a near miss takes the closest tile that can be played
+    const d = j => Math.hypot(Math.max(0, Math.abs(els[j].c[0] - x) - bw / 2), Math.max(0, Math.abs(els[j].c[1] - y) - bh / 2)), n = at.filter(open).sort((a, b) => d(a) - d(b))[0];
+    if (n != null && d(n) < Math.min(18, bw * .28)) i = n;
+  }
+  if (i < 0) { if (under != null && !CALM) els[under].animate([{ translate: 0 }, { translate: '-6px' }, { translate: '6px' }, { translate: '-4px' }, { translate: 0 }], 360); return; }
+  if (sel < 0 || sel === i || S.f[sel] !== S.f[i]) { sel = sel === i ? -1 : i; return draw(); }
+  const a = sel; sel = -1; S.on[a] = S.on[i] = 0; S.h.push([a, i]); save(); const go = [a, i]; draw();
+  if (!CALM) go.forEach(k => { const t = els[k]; t.style.display = ''; t.classList.add('sel'); const z = t.style.zIndex; t.style.zIndex = 9000; t.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.18)', opacity: 1, offset: .4 }, { transform: 'scale(.7) translateY(-30px)', opacity: 0 }], { duration: 480, easing: 'ease-out' }).onfinish = () => { t.style.zIndex = z; if (els[k] === t && !isOn(k)) { t.style.display = 'none'; t.classList.remove('sel'); } }; });
+  const now = S; setTimeout(() => S === now && check(), 520);
+});
+function check() {
+  if (!S.on.some(Boolean)) return show(T.won, T.wonP, T.again, T.size, () => start(S.l), sizes);
+  if (pairs().length || $('end').classList.contains('on')) return;
+  const ids = S.t.map((_, i) => i).filter(isOn), left = {}; ids.forEach(i => { left[S.f[i]] = (left[S.f[i]] || 0) + 1; });
+  const o = lay(S.t, ids, Object.entries(left).flatMap(([f, n]) => Array(n / 2).fill(+f)));
+  if (o && fr) KIT.pat('T’es pognée. Pèse sur Annule pour revenir en arrière, ou brasse les tuiles.', 'mj-stuck');
+  if (o) show(T.stuck, T.stuckP, T.mix, T.undo, () => { ids.forEach(i => { S.f[i] = o[i]; }); S.h = []; sel = -1; build(); save(); }, undo); else show(T.stuck, T.onlyP, T.undo, T.newg, undo, () => start(S.l));
+}
+function show(h, p, a, b, fa, fb) { $('eh').textContent = h; $('ep').textContent = p; $('e1').textContent = a; $('e2').textContent = b; $('e1').onclick = () => { $('end').classList.remove('on'); fa(); }; $('e2').onclick = () => { $('end').classList.remove('on'); fb && fb(); }; $('end').classList.add('on'); }
+function undo() { const m = S.h.pop(); if (!m) return; $('end').classList.remove('on'); unhint(); m.forEach(i => { S.on[i] = 1; els[i].getAnimations().forEach(a => a.finish()); els[i].classList.remove('sel'); }); sel = -1; draw(); save(); }
+$('undo').onclick = undo;
+$('hint').onclick = () => { unhint(); const p = pairs(); if (!p.length) return check(); sel = -1; draw(); p[Math.floor(Math.random() * p.length)].forEach(i => els[i].classList.add('hint')); };
+$('newg').onclick = () => { $('end').classList.remove('on'); start(S.l); }; $('size').onclick = sizes; $('lx').onclick = () => $('lev').classList.remove('on');
+let rt; const re = () => { clearTimeout(rt); rt = setTimeout(() => S && place(), 80); }; addEventListener('resize', re); new ResizeObserver(re).observe($('felt'));
+if (location.hash === '#test') window.X = { get S() { return S; }, pairs, open, start, els: () => els.map(e => e.c), lay, free, SHAPES, size: () => [bw, bh], get sel() { return sel; } };
+try { S = JSON.parse(localStorage.getItem('mahjong-game')); } catch (e) {}
+if (S && S.t && S.on.some(Boolean)) { build(); check(); } else start(S && SHAPES[S.l] ? S.l : 0);
+}
+</script>
+<style>
+html.railed header{display:none}
+/* the tiles keep their stacking to themselves, so they never draw over a dialog */
+html.railed #felt{border-top:0;isolation:isolate}
+html.railed .box{max-width:440px;max-height:100%;overflow:auto}
+html.railed .box .row{gap:16px;flex-direction:column}
+html.railed .box button{min-height:68px;font-size:22px;touch-action:none}
+html.railed .box .lv.cur,html.railed .box .lv.cur small{color:#111}html.railed .box .lv.cur{background:#ffcc00;border-color:#ffcc00}
+html.railed .box .lv{margin-bottom:14px;font-size:24px}
+html.railed .box .row button{border-radius:34px}
+/* phone on its side: very little height, so the dialogs lie flat */
+@media(max-height:300px){html.railed .box{max-width:100%;padding:8px}html.railed .box h2{font-size:24px;margin:0 0 4px}html.railed .box p{margin:0 0 6px;font-size:16px;line-height:1.2}html.railed .box .row{flex-direction:row;gap:12px}html.railed .box button{min-height:56px}html.railed #lev h2,html.railed .box .lv small{display:none}html.railed #lev .box{display:flex;gap:12px}html.railed .box .lv{margin:0;flex:1;min-height:64px}html.railed #lev .row{flex:1}html.railed #lx{width:100%;height:100%}}
+</style>
+</body>
+</html>

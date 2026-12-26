@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-solitaire" data-words="own">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solitaire</title>
+<link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+<script src="cards.js"></script>
+</head>
+<body>
+<style>
+#table{--cw:100px;padding-bottom:22px}
+.top,.cols{grid-template-columns:repeat(7,var(--cw))}
+#more{display:grid;place-items:center;font-size:calc(var(--cw)*.6)}
+.slot.st{cursor:pointer}.num{position:absolute;bottom:4px;right:6px;z-index:3;background:var(--card);color:#111;border-radius:12px;padding:0 9px;font:700 20px/1.35 var(--num);pointer-events:none}
+</style>
+<header>
+  <span class="stat" id="stats" data-rail="info"></span>
+  <div class="btns"><button id="newg" data-rail="rare"></button><button id="hint" data-rail="often" data-rail-glow></button><button id="undo" class="main" data-rail="often" data-rail-main></button></div>
+</header>
+<main id="table"><div class="top" id="top"></div><div class="cols" id="cols"></div></main>
+<div class="dlg" id="end"><div class="box"><h2 id="eh"></h2><p id="ep"></p><div class="row"><button class="go" id="e1"></button><button id="e2"></button></div></div></div>
+<script>
+{
+const { suit, rank, red, html, back, shuffle, glide, nope, hint, clear, touch, GLIDE, SU, $ } = CARDS, fr = KIT.lang === 'fr';
+const T = fr ? { undo: 'Annule', hint: 'Aide-moi', newg: 'Brasse les cartes', won: 'Réussi !', wonP: (m, t) => `Toutes les cartes sont rangées, en ${m} coups pis ${t}.`, close: 'Ferme', stuck: KIT.f('T’es pognée'), stuckP: 'Annule quelques coups pis essaye autrement, ou brasse les cartes.', st: (m, t) => `${m} coup${m > 1 ? 's' : ''} · ${t}` }
+  : { undo: '\u21B6 Undo', hint: 'Hint', newg: 'New game', won: 'Solved', wonP: (m, t) => `Every card is home, in ${m} moves and ${t}.`, close: 'Close', stuck: 'No moves left', stuckP: 'Undo a few moves and try another way, or start a new game.', st: (m, t) => `${m} move${m === 1 ? '' : 's'} · ${t}` };
+$('undo').textContent = T.undo; $('hint').textContent = T.hint; $('newg').textContent = T.newg;
+let S, hist = [], busy = false;
+const top = a => a[a.length - 1], clone = s => JSON.parse(JSON.stringify(s));
+
+// S.cols[i] = {d: face down, u: face up}; one card is turned at a time and the pile can be turned over again as often as needed
+function deal() { const k = shuffle([...Array(52).keys()]), cols = []; for (let i = 0; i < 7; i++) { const u = k.splice(0, i + 1); cols.push({ d: u.slice(0, -1), u: u.slice(-1) }); } return { cols, stock: k, waste: [], found: [0, 0, 0, 0], moves: 0, secs: 0, won: false }; }
+const cardsOf = (s, a) => a.t === 'waste' ? s.waste.slice(-1) : a.t === 'found' ? [suitCard(s, a.i)] : s.cols[a.i].u.slice(a.k), suitCard = (s, i) => i + 4 * (s.found[i] - 1);
+function can(a, b, s = S) {
+  const cs = cardsOf(s, a), c = cs[0]; if (c == null || (a.t === b.t && a.i === b.i)) return false;
+  if (b.t === 'found') return cs.length === 1 && a.t !== 'found' && suit(c) === b.i && s.found[b.i] === rank(c);
+  if (b.t !== 'col') return false; const q = s.cols[b.i], t = top(q.u);
+  return t == null ? !q.d.length && rank(c) === 12 : red(t) !== red(c) && rank(t) === rank(c) + 1;
+}
+function move(s, a, b) {
+  const cs = cardsOf(s, a); if (a.t === 'waste') s.waste.pop(); else if (a.t === 'found') s.found[a.i]--; else { const q = s.cols[a.i]; q.u.splice(a.k); if (!q.u.length && q.d.length) q.u.push(q.d.pop()); }
+  if (b.t === 'found') s.found[b.i]++; else s.cols[b.i].u.push(...cs);
+}
+const turn = s => { if (s.stock.length) s.waste.push(s.stock.pop()); else { s.stock = s.waste.reverse(); s.waste = []; } };
+// useful moves, best first
+function moves(s) {
+  const o = [], F = c => ({ t: 'found', i: suit(c) });
+  s.cols.forEach((q, i) => { const c = top(q.u); if (c != null && can({ t: 'col', i, k: q.u.length - 1 }, F(c), s)) o.push([{ t: 'col', i, k: q.u.length - 1 }, F(c), 5]); });
+  if (s.waste.length && can({ t: 'waste', i: 0 }, F(top(s.waste)), s)) o.push([{ t: 'waste', i: 0 }, F(top(s.waste)), 5]);
+  s.cols.forEach((q, i) => { if (q.u.length && (q.d.length || rank(q.u[0]) !== 12)) s.cols.forEach((_, j) => { if (can({ t: 'col', i, k: 0 }, { t: 'col', i: j }, s)) o.push([{ t: 'col', i, k: 0 }, { t: 'col', i: j }, q.d.length ? 4 + q.d.length / 10 : 2]); }); });
+  if (s.waste.length) s.cols.forEach((_, j) => { if (can({ t: 'waste', i: 0 }, { t: 'col', i: j }, s)) o.push([{ t: 'waste', i: 0 }, { t: 'col', i: j }, 3]); });
+  return o.sort((a, b) => b[2] - a[2]);
+}
+// plays a deal quickly out of sight; only deals that it can finish are given to the player
+function winnable(d) {
+  const s = clone(d); let idle = 0;
+  for (let n = 0; n < 700; n++) { if (s.found.every(f => f === 13)) return true; const m = moves(s)[0]; if (m) { move(s, m[0], m[1]); idle = 0; } else { if (++idle > s.stock.length + s.waste.length + 2) return false; if (!s.stock.length && !s.waste.length) return false; turn(s); } }
+  return false;
+}
+function start() { let d; for (let i = 0; i < 400; i++) { d = deal(); if (winnable(d)) break; } S = d; hist = []; busy = false; draw(); save(); }
+const save = () => { try { localStorage.setItem('solitaire-game', JSON.stringify(S)); } catch (e) {} };
+const time = () => Math.floor(S.secs / 60) + ':' + String(S.secs % 60).padStart(2, '0');
+// a new deal asks first only while there is a game to lose (kit.js also reads a leading digit in the stats as a game in progress)
+const stats = () => { $('stats').textContent = (S.won ? T.won.replace(' !', '') + ' · ' : '') + T.st(S.moves, time()); $('newg').toggleAttribute('data-ask', S.moves > 0 && !S.won); };
+
+function draw() {
+  const gap = Math.min(16, Math.max(KIT.railed && innerWidth > 700 ? 12 : 5, innerWidth * .014)), base = Math.min(172, (innerWidth - (KIT.railed ? Math.min(20, innerWidth * .025) : 26) - 6 * gap) / 7), H = innerHeight - $('table').getBoundingClientRect().top - (KIT.railed ? 24 : 46) - gap * 1.8;
+  const need = Math.max(...S.cols.map(q => q.d.length * .2 + Math.max(0, q.u.length - 1) * .47)), cw = Math.max(KIT.railed ? 24 : 40, Math.min(base, H / (2.8 + Math.max(need, 1.9)))),
+    fan = Math.max(.47, Math.min(KIT.railed ? .74 : .62, ...S.cols.filter(q => q.u.length > 1).map(q => (H / cw - 2.8 - q.d.length * .2) / (q.u.length - 1))));   // tall screens spread the cards out more
+  $('table').style.setProperty('--cw', cw + 'px');
+  $('top').innerHTML = `<div class="slot st" data-t="stock" data-i="0">${S.stock.length ? back('data-t="stock" data-i="0"') + `<span class="num">${S.stock.length}</span>` : S.waste.length ? '\u21BB' : ''}</div><div class="slot" data-t="waste" data-i="0">${S.waste.slice(-2).map(c => html(c, 'data-t="waste" data-i="0"')).join('')}</div><span></span>`
+    + S.found.map((n, i) => `<div class="slot" data-t="found" data-i="${i}">${n > 1 ? html(i + 4 * (n - 2), `data-t="found" data-i="${i}"`) : ''}${n ? html(i + 4 * (n - 1), `data-t="found" data-i="${i}"`) : SU[i]}</div>`).join('');
+  $('cols').innerHTML = S.cols.map((q, i) => { let y = 0; const h = q.d.map(() => { const e = back(`data-t="col" data-i="${i}" style="top:${y}px"`); y += cw * .2; return e; }).join('') + q.u.map((c, k) => { const e = html(c, `data-t="col" data-i="${i}" data-k="${k}" style="top:${y}px"`); y += cw * fan; return e; }).join(''); return `<div class="col" data-t="col" data-i="${i}" style="height:${y + cw}px">${h}</div>`; }).join('');
+  $('undo').disabled = !hist.length || busy; stats();
+}
+const safe = c => { const r = rank(c); if (S.found[suit(c)] !== r) return false; return r <= 1 || (red(c) ? [0, 3] : [1, 2]).every(s => S.found[s] >= r); };
+function home() {   // cards nothing can still need go home by themselves, one at a time
+  let a = null; S.cols.forEach((q, i) => { if (!a && q.u.length && safe(top(q.u))) a = { t: 'col', i, k: q.u.length - 1 }; }); if (!a && S.waste.length && safe(top(S.waste))) a = { t: 'waste', i: 0 };
+  if (!a) { busy = false; $('undo').disabled = !hist.length; return check(); }
+  busy = true; const now = S; setTimeout(() => { if (S !== now) return; move(S, a, { t: 'found', i: suit(cardsOf(S, a)[0]) }); glide(draw); save(); setTimeout(() => S === now && home(), GLIDE + 60); }, 80);
+}
+function act(a, b, from) { hist.push(clone(S)); if (hist.length > 500) hist.shift(); move(S, a, b); S.moves++; glide(draw, from); save(); setTimeout(home, GLIDE); busy = true; }
+function send(a) { const cs = cardsOf(S, a), c = cs[0], list = [{ t: 'found', i: suit(c) }, ...S.cols.map((q, i) => ({ t: 'col', i })).sort((x, y) => !S.cols[x.i].u.length - !S.cols[y.i].u.length)]; const b = list.find(b => can(a, b) && !(b.t === 'col' && !S.cols[b.i].u.length && a.t === 'col' && a.k === 0 && !S.cols[a.i].d.length)); if (b) act(a, b); return !!b; }
+function check() {
+  if (S.found.every(n => n === 13)) { if (S.won) return; S.won = true; save(); stats(); return show(T.won, T.wonP(S.moves, time()), T.newg, T.close, start); }
+  // stuck: nothing on the table moves and no card of the pile can be placed
+  if (moves(S).length) return; const all = [...S.stock, ...S.waste], s = clone(S); if (all.some(c => { s.waste = [c]; return moves(s).some(m => m[0].t === 'waste'); })) return;
+  if (S.cols.some((q, i) => q.u.some((c, k) => S.cols.some((_, j) => can({ t: 'col', i, k }, { t: 'col', i: j }) && !(k === 0 && !q.d.length))))) return;
+  show(T.stuck, T.stuckP, T.undo, T.newg, undo, start);
+}
+function show(h, p, a, b, fa, fb) { $('eh').textContent = h; $('ep').textContent = p; $('e1').textContent = a; $('e2').textContent = b; $('e1').onclick = () => { $('end').classList.remove('on'); fa(); }; $('e2').onclick = () => { $('end').classList.remove('on'); fb && fb(); }; $('end').classList.add('on'); }
+function undo() { if (!hist.length || busy) return; $('end').classList.remove('on'); const t = S.secs, h = hist.pop(); glide(() => { S = h; S.secs = t; S.won = false; draw(); }); save(); }
+touch({
+  ready: () => S && !busy && !S.won, can,
+  src: e => e.dataset.t === 'col' ? { t: 'col', i: +e.dataset.i, k: +e.dataset.k } : e.dataset.t === 'waste' || e.dataset.t === 'found' ? { t: e.dataset.t, i: +e.dataset.i } : null,
+  tap: (a, e) => { if (a.t === 'found' || !send(a)) nope(document.querySelector(`#table .card[data-c="${e.dataset.c}"]`)); },
+  drop: (a, b, from) => b ? act(a, b, from) : glide(draw, from),
+  other: z => { if (z.dataset.t !== 'stock' || (!S.stock.length && !S.waste.length)) return; hist.push(clone(S)); turn(S); S.moves++; glide(draw); save(); check(); }
+});
+$('undo').onclick = undo; $('newg').onclick = () => { $('end').classList.remove('on'); start(); };
+$('hint').onclick = () => { if (busy || S.won) return; const m = moves(S)[0], q = (t, i) => document.querySelector(`[data-t="${t}"][data-i="${i}"]:not(.card)`); if (!m) return hint(q('stock', 0)); const c = cardsOf(S, m[0])[0], b = m[1], tc = b.t === 'col' && top(S.cols[b.i].u); hint(document.querySelector(`#table .card[data-c="${c}"]`), tc != null && tc !== false ? document.querySelector(`#table .card[data-c="${tc}"]`) : q(b.t, b.i)); };
+setInterval(() => { if (S && !S.won && S.moves && !document.hidden) { S.secs++; stats(); } }, 1000);
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 80); }); document.fonts?.ready.then(() => S && draw());
+if (location.hash === '#test') window.X = { get S() { return S; }, get busy() { return busy; }, moves, cardsOf, can };
+try { S = JSON.parse(localStorage.getItem('solitaire-game')); } catch (e) {} if (S && S.cols && !S.won) { draw(); home(); } else start();
+}
+</script>
+<style>
+html.railed header{display:none}
+html.railed #table{margin:0;border-top:0;padding:8px min(10px,1.25vw)}
+html.railed .box{max-width:440px;max-height:100%;overflow:auto}
+html.railed .box .row{gap:16px;flex-direction:column}
+html.railed .box button{min-height:68px;font-size:22px;border-radius:34px;touch-action:none}
+html.railed .num{font-size:min(20px,calc(var(--cw) * .42));padding:0 min(9px,calc(var(--cw) * .14))}
+/* right hand: the pile moves to her side */
+html.railed[data-hand=right] .top{direction:rtl}html.railed[data-hand=right] .top .slot{direction:ltr}
+/* phone on its side: very little height, so the dialogs lie flat */
+@media(max-height:300px){html.railed .box{max-width:100%;padding:8px}html.railed .box h2{font-size:24px;margin:0 0 4px}html.railed .box p{margin:0 0 6px;font-size:16px;line-height:1.2}html.railed .box .row{flex-direction:row;gap:12px}html.railed .box button{min-height:56px}}
+</style>
+</body>
+</html>

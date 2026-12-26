@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-sudoku" data-words="own">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sudoku</title>
+<link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+</head>
+<body>
+<style>
+body{overflow:hidden;display:flex;flex-direction:column}
+header{width:100%;flex:none}
+#felt{flex:1;min-height:0;position:relative;overflow:hidden;background:var(--paper);touch-action:none}
+#grid{position:absolute;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));border:4px solid #1d1b16;background:var(--card);touch-action:none;border-radius:6px;overflow:hidden}
+.k{display:flex;align-items:center;justify-content:center;background:var(--card);color:#1450b0;font-weight:600;line-height:1;border-right:1px solid #8b8468;border-bottom:1px solid #8b8468;min-width:0;min-height:0}
+.k:nth-child(3n){border-right:3px solid #1d1b16}.k:nth-child(9n){border-right:0}
+.k:nth-child(n+19):nth-child(-n+27),.k:nth-child(n+46):nth-child(-n+54){border-bottom:3px solid #1d1b16}.k:nth-child(n+73){border-bottom:0}
+.k.giv{color:#111;font-weight:800}
+.k.near{background:#d3e7e1}
+.k.same{background:#ffe58a}
+.k.sel{background:#ffcc00;box-shadow:inset 0 0 0 3px #6b5200}
+.k.bad{background:#ffc4c4;color:#b00014;box-shadow:inset 0 0 0 3px #d0021b}
+.k.bad.sel{background:#ffcc00}
+.k.flash{animation:fl .7s ease-in-out 4}
+@keyframes fl{50%{background:#ff8a00}}
+#pad{position:absolute;display:grid;gap:12px}
+#pad button{min-width:0;min-height:0;padding:0;border:0;border-radius:12px;background:var(--card);color:#111;font-weight:800;line-height:1;touch-action:none;box-shadow:0 3px 0 #8b8468}
+#pad button:active{transform:translateY(2px)}
+#pad button.full{opacity:.25}
+#pad #era{background:transparent;border:2px solid var(--ink);color:var(--ink);box-shadow:none;font-weight:700}
+.box .lv{display:block;width:100%;min-height:68px;margin-bottom:12px;font-size:23px}.box .lv small{display:block;font-weight:500;font-size:17px;color:var(--dim)}
+</style>
+<header><span class="stat" id="stats" data-rail="info"></span><div class="btns"><button id="size" data-rail="rare"></button><button id="newg" data-rail="rare"></button><button id="undo" data-rail="often"></button><button id="hint" class="main" data-rail="often" data-rail-main data-rail-glow></button></div></header>
+<main id="felt"><div id="grid"></div><div id="pad"></div></main>
+<div class="dlg" id="lev"><div class="box"><h2 id="lh"></h2><button class="lv" data-l="0"></button><button class="lv" data-l="1"></button><button class="lv" data-l="2"></button><div class="row"><button id="lx"></button></div></div></div>
+<div class="dlg" id="end"><div class="box"><h2 id="eh"></h2><p id="ep"></p><div class="row"><button class="go" id="e1"></button><button id="e2"></button></div></div></div>
+<script>
+// ---------- making puzzles (no page code here) ----------
+const SUD = (() => {
+  const ROW = i => i / 9 | 0, COL = i => i % 9, BOX = i => 3 * (i / 27 | 0) + (i % 9 / 3 | 0);
+  const UNITS = []; for (let u = 0; u < 9; u++) { const r = [], c = [], b = []; for (let i = 0; i < 81; i++) { if (ROW(i) === u) r.push(i); if (COL(i) === u) c.push(i); if (BOX(i) === u) b.push(i); } UNITS.push(r, c, b); }
+  const PEERS = [...Array(81).keys()].map(i => [...Array(81).keys()].filter(j => j !== i && (ROW(i) === ROW(j) || COL(i) === COL(j) || BOX(i) === BOX(j))));
+  const bits = m => { let n = 0; for (; m; m &= m - 1) n++; return n; };
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const cand = (g, i) => { let m = 511; for (const j of PEERS[i]) if (g[j]) m &= ~(1 << (g[j] - 1)); return m; };
+  // counts the solutions of g, up to max; with rand it fills the grid in a random order and leaves the first answer in g
+  function count(g, max, rand) {
+    let best = -1, bm = 0, bn = 10;
+    for (let i = 0; i < 81; i++) if (!g[i]) { const m = cand(g, i), n = bits(m); if (n < bn) { best = i; bm = m; bn = n; if (n < 2) break; } }
+    if (best < 0) return 1;
+    const ds = []; for (let d = 1; d <= 9; d++) if (bm & (1 << (d - 1))) ds.push(d);
+    if (rand) shuffle(ds);
+    let n = 0;
+    for (const d of ds) { g[best] = d; n += count(g, max - n, rand); if (n >= max) { if (!rand) g[best] = 0; return n; } }
+    g[best] = 0; return n;
+  }
+  // one square that follows from what is there: only one digit fits it, or it is the only place for a digit
+  function singles(g) {
+    const out = [], c = g.map((v, i) => v ? 0 : cand(g, i));
+    for (let i = 0; i < 81; i++) if (c[i] && !(c[i] & (c[i] - 1))) out.push([i, 32 - Math.clz32(c[i])]);
+    for (const u of UNITS) for (let d = 1; d <= 9; d++) { let at = -1, n = 0; for (const i of u) if (c[i] & (1 << (d - 1))) { at = i; n++; } if (n === 1) out.push([at, d]); }
+    return out;
+  }
+  function easySolve(p) { const g = p.slice(); for (;;) { const s = singles(g); if (!s.length) return g.every(Boolean); for (const [i, d] of s) if (!g[i] && (cand(g, i) & (1 << (d - 1)))) g[i] = d; } }
+  const RANGE = [[42, 46], [34, 36], [28, 30]];
+  function make(level) {
+    const [lo, hi] = RANGE[level], t0 = Date.now(); let best = null;
+    for (;;) {
+      const sol = Array(81).fill(0); count(sol, 1, true);
+      const p = sol.slice(), goal = lo + (Math.random() * (hi - lo + 1) | 0); let n = 81;
+      // squares come off in facing pairs first, then one by one if more must go
+      for (const pair of [true, false]) for (const i of shuffle([...Array(81).keys()])) {
+        const ids = pair && i !== 40 ? [i, 80 - i] : [i];
+        if (n <= goal) break; if (ids.some(j => !p[j]) || n - ids.length < lo) continue;
+        ids.forEach(j => { p[j] = 0; });
+        // the two easier levels stay solvable one obvious square at a time, which also means one answer only
+        if (level < 2 ? easySolve(p) : count(p.slice(), 2) === 1) n -= ids.length; else ids.forEach(j => { p[j] = sol[j]; });
+      }
+      if (!best || n < best.n) best = { p, sol, n };
+      if (best.n <= hi || Date.now() - t0 > 900) return best;
+    }
+  }
+  return { make, count, singles, easySolve, cand, PEERS, ROW, COL, BOX };
+})();
+// ---------- the game ----------
+{
+const $ = id => document.getElementById(id), fr = KIT.lang === 'fr', EASY = KIT.easy, KEY = 'sudoku-game';
+const T = fr ? { undo: 'Annule', hint: 'Aide-moi', newg: 'Recommence', size: 'Change le niveau', go: 'Grille commencée', erase: 'Efface', pick: 'Choisis ta grille', lv: ['Facile', 'Moyen', 'Difficile'], cancel: 'Laisse faire', close: 'Ferme', again: 'Une autre', won: 'Bravo !', wonP: 'La grille est finie.', look: 'Regarde celui-là.', left: n => `${n} case${n > 1 ? 's' : ''}` }
+  : { undo: 'Undo', hint: 'Help me', newg: 'New game', size: 'Change level', go: 'Grid under way', erase: 'Erase', pick: 'Which grid?', lv: ['Easy', 'Medium', 'Hard'], cancel: 'Cancel', close: 'Close', again: 'Another one', won: 'Well done!', wonP: 'The grid is finished.', look: 'Look at this one.', left: n => `${n} left` };
+$('undo').textContent = T.undo; $('hint').textContent = T.hint; $('newg').textContent = T.newg; $('size').textContent = T.size; $('lh').textContent = T.pick; $('lx').textContent = T.cancel; $('eh').textContent = T.won; $('ep').textContent = T.wonP; $('e1').textContent = T.again; $('e2').textContent = T.close;
+const cells = [...Array(81)].map(() => { const d = document.createElement('div'); d.className = 'k'; $('grid').append(d); return d; });
+const keys = [...Array(9)].map((_, i) => { const b = document.createElement('button'); b.textContent = i + 1; b.onclick = () => put(i + 1); $('pad').append(b); return b; });
+const era = document.createElement('button'); era.id = 'era'; era.textContent = T.erase; era.onclick = () => put(0); $('pad').append(era);
+// S: {l level, p givens, s answer, v what is on the board, h [[square, what was there]], sel}
+let S = null, making = false;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const solved = () => S.v.every((v, i) => v === S.s[i]);
+function draw() {
+  const sel = S.sel, d = sel >= 0 ? S.v[sel] : 0, near = new Set(sel >= 0 ? SUD.PEERS[sel] : []), used = Array(10).fill(0);
+  S.v.forEach((v, i) => {
+    const e = cells[i], bad = v && SUD.PEERS[i].some(j => S.v[j] === v); used[v]++;
+    e.textContent = v || ''; e.classList.toggle('giv', !!S.p[i]); e.classList.toggle('sel', i === sel); e.classList.toggle('bad', !!bad);
+    e.classList.toggle('near', i !== sel && near.has(i)); e.classList.toggle('same', i !== sel && !!d && v === d);
+  });
+  keys.forEach((b, i) => b.classList.toggle('full', used[i + 1] >= 9));
+  const n = used[0]; $('stats').textContent = `${T.lv[S.l]} · ${T.left(n)}`; $('undo').disabled = !S.h.length; $('newg').toggleAttribute('data-ask', under(S)); $('hint').disabled = !n && solved();
+}
+const unflash = () => cells.forEach(e => e.classList.remove('flash'));
+const flash = i => { unflash(); void cells[i].offsetWidth; cells[i].classList.add('flash'); };
+const nudge = () => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('grid').animate([{ translate: 0 }, { translate: '-6px' }, { translate: '6px' }, { translate: 0 }], 300); };
+function set(i, d) { S.h.push([i, S.v[i]]); S.v[i] = d; S.sel = i; unflash(); draw(); save(); if (solved()) $('end').classList.add('on'); }
+function put(d) {
+  if (!S || making) return; const i = S.sel;
+  if (i < 0 || S.p[i] || solved()) return nudge();
+  if (d && S.v[i] === d) d = 0;
+  if (S.v[i] !== d) set(i, d);
+}
+function start(l) {
+  if (making) return; making = true; $('felt').style.cursor = 'wait';
+  setTimeout(() => {   // lets the box close on screen before the puzzle is worked out
+    const m = SUD.make(l); S = { l, p: m.p, s: m.sol, v: m.p.slice(), h: [], sel: -1 }; making = false; $('felt').style.cursor = ''; unflash(); draw(); save();
+  }, 30);
+}
+$('undo').onclick = () => { if (!S || making || !S.h.length) return; const [i, was] = S.h.pop(); S.v[i] = was; S.sel = i; $('end').classList.remove('on'); unflash(); draw(); save(); };
+$('hint').onclick = () => {
+  if (!S || making || solved()) return;
+  const wrong = S.v.map((v, i) => v && v !== S.s[i] ? i : -1).filter(i => i >= 0);
+  if (wrong.length) { const i = wrong.includes(S.sel) ? S.sel : wrong[0]; S.sel = i; draw(); flash(i); save(); KIT.pat(T.look); return; }
+  let i = S.sel;
+  if (i < 0 || S.v[i]) {   // the obvious square nearest to where she was looking
+    const from = i < 0 ? 40 : i, far = j => Math.hypot(SUD.ROW(j) - SUD.ROW(from), SUD.COL(j) - SUD.COL(from));
+    let c = SUD.singles(S.v).map(x => x[0]); if (!c.length) c = S.v.map((v, j) => v ? -1 : j).filter(j => j >= 0);
+    i = c.sort((a, b) => far(a) - far(b))[0];
+  }
+  set(i, S.s[i]); flash(i);
+};
+// each level keeps its own game, so changing level never loses anything
+const under = g => !!g && g.h.length > 0 && g.v.some((v, i) => v !== g.s[i]), kept = l => { try { const g = JSON.parse(localStorage.getItem(KEY + '-' + l)); return under(g) && g.l === l ? g : null; } catch (e) { return null; } };
+function resize(l) { if (making || (S && S.l === l && !solved())) return; try { if (S) localStorage.setItem(KEY + '-' + S.l, JSON.stringify(S)); } catch (e) {} const g = kept(l); if (!g) return start(l); S = g; unflash(); draw(); save(); }
+$('size').onclick = () => { $('end').classList.remove('on'); document.querySelectorAll('.lv').forEach((b, i) => { const g = S && S.l === i ? S : kept(i); b.innerHTML = `${T.lv[i]}${under(g) ? `<small>${T.go}, ${T.left(g.v.filter(v => !v).length)}</small>` : ''}`; b.classList.toggle('cur', !!S && S.l === i); }); $('lev').classList.add('on'); };
+$('newg').onclick = () => { if (!S || making) return; $('end').classList.remove('on'); start(S.l); };
+$('lx').onclick = () => $('lev').classList.remove('on');
+document.querySelectorAll('.lv').forEach((b, i) => { b.onclick = () => { $('lev').classList.remove('on'); resize(i); }; });
+$('e1').onclick = () => { $('end').classList.remove('on'); start(S.l); };
+$('e2').onclick = () => $('end').classList.remove('on');
+
+// a press on a square counts for the square it began on, even when the stick slides
+let down = null, last = 0;
+const at = e => cells.indexOf(document.elementFromPoint(e.clientX, e.clientY)?.closest('.k'));
+$('grid').addEventListener('pointerdown', e => { e.preventDefault(); const k = e.target.closest('.k'); if (k && !down) down = { i: cells.indexOf(k), x: e.clientX, y: e.clientY, id: e.pointerId }; });
+addEventListener('pointerup', e => {
+  if (!down || e.pointerId !== down.id) return; const p = down; down = null;
+  if (!S || making || (EASY ? Math.hypot(e.clientX - p.x, e.clientY - p.y) > 60 && at(e) !== p.i : at(e) !== p.i)) return;
+  const now = Date.now(); if (now - last < 120) return; last = now;
+  unflash(); S.sel = p.i; draw(); save();
+});
+addEventListener('pointercancel', e => { if (down && e.pointerId === down.id) down = null; });
+
+// ---------- where things go: the pad touches the grid, on the hand's side; spare room goes to the far side ----------
+function place() {
+  const W = $('felt').clientWidth, H = $('felt').clientHeight; if (!W || !H) return;
+  const m = 6, g = 12, pad = $('pad'), side = W >= H * .98, right = KIT.hand === 'right'; let G, gx, gy, px, py, pw, ph, kw, kh, cols;
+  if (side) {
+    const k = H < 500 ? 52 : Math.round(Math.max(72, Math.min(96, W * .075)));
+    cols = 3; kw = kh = k; pw = 3 * k + 2 * g; ph = 4 * k + 3 * g; G = Math.floor(Math.min(H - 2 * m, W - pw - g - 2 * m));
+    gx = right ? W - m - pw - g - G : m + pw + g; px = right ? W - m - pw : m; gy = H - m - G; py = H - m - ph;
+  } else {
+    cols = 5; kh = W < 600 ? 52 : 84; ph = 2 * kh + g; G = Math.floor(Math.min(W - 2 * m, H - ph - g - 2 * m));
+    pw = Math.max(G, Math.min(W - 2 * m, 5 * 56 + 4 * g)); kw = (pw - 4 * g) / 5; gx = (W - G) / 2; px = (W - pw) / 2; py = H - m - ph; gy = py - g - G;
+  }
+  Object.assign($('grid').style, { left: gx + 'px', top: gy + 'px', width: G + 'px', height: G + 'px', fontSize: Math.round(G / 9 * .7) + 'px' });
+  Object.assign(pad.style, { left: px + 'px', top: py + 'px', width: pw + 'px', height: ph + 'px', gridTemplateColumns: `repeat(${cols},minmax(0,1fr))`, gridAutoRows: kh + 'px' });
+  keys.forEach(b => { b.style.fontSize = Math.round(Math.min(kw, kh) * .62) + 'px'; });
+  era.style.gridColumn = side ? '1 / -1' : 'auto'; era.style.fontSize = (side ? Math.round(Math.max(20, kh * .32)) : W < 600 ? 18 : 24) + 'px';
+}
+addEventListener('resize', place); addEventListener('kit-hand', () => setTimeout(place)); new ResizeObserver(place).observe($('felt'));
+let old = null; try { old = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+place();
+if (old && old.v && old.v.length === 81 && old.s) { S = old; draw(); if (solved()) start(S.l); } else start(0);
+}
+</script>
+<style>
+html.railed header{display:none}
+html.railed .box{max-width:440px;max-height:100%;overflow:auto}
+html.railed .box .row{gap:16px;flex-direction:column}
+html.railed .box button{min-height:68px;font-size:23px;touch-action:none}
+html.railed .box .lv.cur,html.railed .box .lv.cur small{color:#111}html.railed .box .lv.cur{background:#ffcc00;border-color:#ffcc00}
+html.railed .box .lv{margin-bottom:14px;font-size:24px}
+html.railed .box .row button{border-radius:34px}
+@media(max-height:420px){html.railed .box{padding:12px}html.railed .box h2{font-size:28px;margin:0 0 6px}html.railed .box p{margin:0 0 8px}html.railed .box button{min-height:52px;font-size:20px}html.railed .box .lv{margin-bottom:12px;font-size:21px}html.railed .box .row{gap:12px}}
+</style>
+</body>
+</html>

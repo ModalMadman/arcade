@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-cribbage" data-words="own">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cribbage</title>
+<link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+<script src="cards.js"></script>
+</head>
+<body>
+<header><div class="btns"><button id="newg" data-rail="rare"></button><button id="hint" data-rail="often" data-rail-glow></button><button id="main" class="main" data-rail="often" data-rail-main></button></div></header>
+<main id="play">
+  <div id="board"></div>
+  <div id="row"><div id="opp"></div><div id="mid"></div></div>
+  <div id="msg" aria-live="polite"></div>
+  <div id="hand"></div>
+</main>
+<div class="dlg" id="end"><div class="box"><h2 id="eh"></h2><p id="es"></p><p id="ep"></p><div class="row"><button class="go" id="e1"></button><button id="e2"></button></div></div></div>
+<script>
+// ---------- rules: no screen in here ----------
+// cards 0..51: suit = c % 4, rank = c >> 2 (0 is the ace, 10 the jack). G is the whole game; every function moves it one step and counts each point once.
+const CRIB = (() => {
+  const rank = c => c >> 2, suit = c => c % 4, val = c => Math.min(10, (c >> 2) + 1), WIN = 121;
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  // ---- counting a hand (four cards and the starter) ----
+  function count(hand, starter, isCrib) {
+    const all = [...hand, starter], n = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    let fifteens = 0;
+    for (let m = 3; m < 32; m++) { let s = 0; for (let i = 0; i < 5; i++) if (m >> i & 1) s += val(all[i]); if (s === 15) fifteens++; }
+    for (const c of all) n[rank(c)]++;
+    let pairs = 0; for (const k of n) pairs += k * (k - 1) / 2;
+    let len = 0, many = 0;
+    for (let r = 0; r < 13;) { if (!n[r]) { r++; continue; } let l = 0, m = 1; while (r < 13 && n[r]) { m *= n[r]; l++; r++; } if (l >= 3) { len = l; many = m; } }
+    let flush = 0;
+    if (hand.every(c => suit(c) === suit(hand[0]))) { if (suit(starter) === suit(hand[0])) flush = 5; else if (!isCrib) flush = 4; }
+    const nob = hand.some(c => rank(c) === 10 && suit(c) === suit(starter)) ? 1 : 0;
+    return { fifteens, pairs, len, many, flush, nob, total: 2 * fifteens + 2 * pairs + len * many + flush + nob };
+  }
+  // ---- points for the card just played (the last of the series) ----
+  function peg(cards) {
+    const out = [], sum = cards.reduce((s, c) => s + val(c), 0), N = cards.length;
+    if (sum === 15) out.push(['15', 2]);
+    if (sum === 31) out.push(['31', 2]);
+    let same = 1; while (same < N && rank(cards[N - 1 - same]) === rank(cards[N - 1])) same++;
+    if (same > 1) out.push(['pair', same * (same - 1), same]);
+    for (let l = N; l >= 3; l--) {
+      const r = cards.slice(N - l).map(rank).sort((a, b) => a - b);
+      if (r.every((x, i) => !i || x === r[i - 1] + 1)) { out.push(['run', l, l]); break; }
+    }
+    return out;
+  }
+  // ---- the game ----
+  function add(G, p, n) {
+    if (G.winner != null || n <= 0) return;
+    G.prev[p] = G.score[p]; G.score[p] = Math.min(WIN, G.score[p] + n);
+    if (G.score[p] >= WIN) G.winner = p;
+  }
+  function newGame() {
+    const d = shuffle([...Array(52).keys()]), a = d[0], b = d.find(c => rank(c) !== rank(a));   // the cut: the lower card deals first
+    const G = { v: 1, dealer: rank(a) < rank(b) ? 0 : 1, cut: [a, b], score: [0, 0], prev: [0, 0], winner: null, deals: 0 };
+    deal(G); return G;
+  }
+  function deal(G) {
+    const d = shuffle([...Array(52).keys()]);
+    Object.assign(G, { phase: 'discard', hands: [d.slice(0, 6), d.slice(6, 12)], stock: d.slice(12), kept: null, put: [[], []], crib: [], starter: null, pick: [], turn: null, series: [], sum: 0, go: [false, false], closed: false, playOver: false, played: [], step: 0, last: null, ev: [] });
+    G.deals++;
+    G.hands.forEach(sortHand);
+  }
+  const sortHand = h => h.sort((a, b) => a - b);
+  function discard(G, mine, his) {
+    if (G.phase !== 'discard') return false;
+    const put = [mine, his];
+    if (put.some((q, p) => q.length !== 2 || q[0] === q[1] || q.some(c => !G.hands[p].includes(c)))) return false;
+    put.forEach((q, p) => { G.hands[p] = G.hands[p].filter(c => !q.includes(c)); });
+    G.put = put.map(q => q.slice()); G.crib = [...mine, ...his].sort((a, b) => a - b); G.kept = G.hands.map(h => h.slice()); G.pick = [];
+    G.starter = G.stock[Math.floor(Math.random() * G.stock.length)]; G.stock = [];
+    G.phase = 'play'; G.turn = 1 - G.dealer; G.ev = [];
+    if (rank(G.starter) === 10) { G.ev.push({ k: 'heels', p: G.dealer }); add(G, G.dealer, 2); }
+    return true;
+  }
+  const fits = (G, p) => G.hands[p].filter(c => G.closed || G.sum + val(c) <= 31);
+  const mustGo = (G, p) => G.phase === 'play' && !G.playOver && G.winner == null && G.turn === p && !fits(G, p).length;
+  function close(G, last) {   // the series is over; "last" played the last card of it
+    G.go = [false, false];
+    if (!G.hands[0].length && !G.hands[1].length) { G.playOver = true; G.turn = null; return; }
+    G.closed = true; G.turn = G.hands[1 - last].length ? 1 - last : last;
+  }
+  function play(G, p, c) {
+    if (G.phase !== 'play' || G.playOver || G.winner != null || G.turn !== p || !fits(G, p).includes(c)) return false;
+    if (G.closed) { G.series = []; G.sum = 0; G.closed = false; }
+    G.hands[p] = G.hands[p].filter(x => x !== c); G.series.push({ c, p }); G.played.push(c); G.sum += val(c);
+    const got = peg(G.series.map(x => x.c));
+    if (got.length) { G.ev.push({ k: 'peg', p, got }); add(G, p, got.reduce((s, x) => s + x[1], 0)); }
+    if (G.winner != null) return true;
+    const o = 1 - p;
+    if (G.sum === 31) close(G, p);
+    else if (G.hands[o].length && !G.go[o]) G.turn = o;            // the other plays, or says go
+    else if (fits(G, p).length) G.turn = p;
+    else onePoint(G, p);
+    return true;
+  }
+  function onePoint(G, p) {
+    G.ev.push({ k: G.hands[0].length || G.hands[1].length ? 'gopt' : 'last', p }); add(G, p, 1);
+    if (G.winner == null) close(G, p);
+  }
+  function sayGo(G, p) {
+    if (!mustGo(G, p) || !G.hands[p].length) return false;
+    G.go[p] = true; G.ev.push({ k: 'go', p });
+    const q = 1 - p;
+    if (fits(G, q).length) G.turn = q; else onePoint(G, q);
+    return true;
+  }
+  function showCount(G) {
+    const who = G.step === 0 ? 1 - G.dealer : G.dealer, cards = G.step === 2 ? G.crib : G.kept[who], r = count(cards, G.starter, G.step === 2);
+    G.last = { who, cards: cards.slice(), r }; add(G, who, r.total);
+  }
+  // "Continue": from the end of the play through the three counts to the next deal
+  function next(G) {
+    if (G.winner != null) return false;
+    if (G.phase === 'play' && G.playOver) { G.phase = 'show'; G.step = 0; G.ev = []; showCount(G); return true; }
+    if (G.phase !== 'show') return false;
+    if (G.step < 2) { G.step++; showCount(G); return true; }
+    G.dealer = 1 - G.dealer; deal(G); return true;
+  }
+  // ---- thinking: only from what that player can see ----
+  // the two cards to put away: every starter for the hand kept, many imagined starters and partners for the crib
+  function chooseDiscard(hand, mine, tries = 1400) {
+    const rest = [...Array(52).keys()].filter(c => !hand.includes(c)), deals = [];
+    for (let t = 0; t < tries; t++) { const a = Math.floor(Math.random() * 46), b = (a + 1 + Math.floor(Math.random() * 45)) % 46; let s = Math.floor(Math.random() * 44); for (const x of [Math.min(a, b), Math.max(a, b)]) if (s >= x) s++; deals.push([rest[a], rest[b], rest[s]]); }
+    let best = null, bv = -1e9;
+    for (let i = 0; i < 6; i++) for (let j = i + 1; j < 6; j++) {
+      const put = [hand[i], hand[j]], keep = hand.filter(c => c !== put[0] && c !== put[1]);
+      let h = 0; for (const s of rest) h += count(keep, s, false).total;
+      let k = 0; for (const [a, b, s] of deals) k += count([put[0], put[1], a, b], s, true).total;
+      const v = h / 46 + (mine ? 1 : -1) * k / tries + keep.filter(c => val(c) < 5).length * .08;
+      if (v > bv) { bv = v; best = put; }
+    }
+    return best;
+  }
+  // the card to play: points now, less what the other is likely to get back
+  function choosePeg(G, p) {
+    const opts = fits(G, p); if (opts.length < 2) return opts[0];
+    const series = G.closed ? [] : G.series.map(x => x.c), sum = G.closed ? 0 : G.sum, hand = G.hands[p];
+    const seen = new Set([...hand, ...G.put[p], ...G.played, G.starter]), unseen = [...Array(52).keys()].filter(c => !seen.has(c));
+    const n = G.hands[1 - p].length, alone = !n || (G.go[1 - p] && !G.closed);
+    const pts = l => l.reduce((s, x) => s + x[1], 0);
+    // with the other out of the series, the best order of my own cards
+    const run = (ser, s, h) => { let b = null; for (const c of h) if (s + val(c) <= 31) { const t = [...ser, c], v = pts(peg(t)) + run(t, s + val(c), h.filter(x => x !== c)); if (b == null || v > b) b = v; } return b == null ? (s === 31 || !ser.length ? 0 : 1) : b; };
+    let best = opts[0], bv = -1e9;
+    for (const c of opts) {
+      const t = [...series, c], s = sum + val(c), now = pts(peg(t));
+      let v = now;
+      if (s === 31) v += 0;
+      else if (alone) v += run(t, s, hand.filter(x => x !== c));
+      else {
+        const by = {};   // for each rank the other might answer with: what it would score
+        for (const u of unseen) if (s + val(u) <= 31) { const r = rank(u); (by[r] || (by[r] = { k: 0, v: pts(peg([...t, u])) })).k++; }
+        const list = Object.values(by).sort((a, b) => b.v - a.v);
+        let none = 1, left = unseen.length;
+        for (const q of list) { let miss = 1; for (let i = 0; i < n; i++) miss *= Math.max(0, left - q.k - i) / (left - i); v -= none * (1 - miss) * q.v; none *= miss; left -= q.k; }
+        v -= none * .6;   // nobody can answer: I get the go; the other way round, that is their point
+        v += none * 1.2;
+        if (s === 5 || s === 21) v -= .4;
+      }
+      v += val(c) * .02;   // little cards are worth keeping
+      if (v > bv) { bv = v; best = c; }
+    }
+    return best;
+  }
+  return { rank, suit, val, count, peg, newGame, deal, discard, fits, mustGo, play, sayGo, next, chooseDiscard, choosePeg, WIN };
+})();
+</script>
+<script>
+{
+// ---------- the screen ----------
+const $ = id => document.getElementById(id), fr = KIT.lang === 'fr', { rank, val } = CRIB, PACE = 900;
+const RK = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const T = fr ? {
+  newg: 'Recommence', hint: 'Aide-moi', put: 'Mets-les', go: 'Go', cont: 'Continue', again: 'Une autre', close: 'Ferme',
+  you: 'Toi', him: 'Réjean', starter: 'La virée', mine: 'Ton crib', his: 'Crib à Réjean', count: 'Compte', rej: 'Réjean',
+  cutMine: 'C’est ton crib (coupe la plus basse).', cutHis: 'C’est le crib à Réjean (coupe la plus basse).',
+  pickMine: 'Choisis 2 cartes pour ton crib.', pickHis: 'Choisis 2 cartes pour le crib à Réjean.', pickOne: 'Encore une carte.', picked: 'Pèse sur « Mets-les ».',
+  turn: n => `Joue une carte. Compte : ${n}.`, must: 'Tu peux pas jouer. Pèse sur « Go ».', wait: 'Réjean joue…', over: 'Toutes jouées. Pèse sur « Continue ».',
+  hintPut: 'Je mettrais ces deux-là.', hintPlay: 'Je jouerais celle-là.',
+  heels: p => p ? 'Valet viré : 2 pour Réjean.' : 'Valet viré : 2 pour toi !',
+  peg: { 15: 'Quinze', 31: 'Trente et un', pair: k => ['', '', 'Une paire', 'Trois pareilles', 'Quatre pareilles'][k], run: k => `Suite de ${k}` },
+  got: (p, l) => p ? 'Réjean : ' + l.map(([w, n]) => `${w.toLowerCase()} pour ${n}`).join(', ') + '.' : l.map(([w, n], i) => `${i ? w.toLowerCase() : w} pour ${n}`).join(', ') + ' !',
+  saidGo: p => p ? 'Réjean dit Go.' : 'Tu dis Go.', gopt: p => `Go : 1 pour ${p ? 'Réjean' : 'toi'}.`, last: p => `Dernière carte : 1 pour ${p ? 'Réjean' : 'toi'}.`,
+  head: (step, who, n) => (step < 2 ? (who ? 'La main à Réjean' : 'Ta main') : (who ? 'Le crib à Réjean' : 'Ton crib')) + ` : ${n} point${n > 1 ? 's' : ''}.`,
+  fifteen: 'Quinze', pairs: k => ({ 1: 'Paire', 2: '2 paires', 3: 'Trois pareilles', 4: 'Trois pareilles pis une paire', 6: 'Quatre pareilles' })[k], runs: (m, l) => m > 1 ? `${m} suites de ${l}` : `Suite de ${l}`, flush: k => `Couleur de ${k}`, nob: 'Valet de la sorte virée', zero: 'Rien pantoute',
+  win: 'Bravo ! T’as gagné.', lose: 'Réjean a gagné.', skunk: 'Une vraie raclée !'
+} : {
+  newg: 'New game', hint: 'Hint', put: 'Put them', go: 'Go', cont: 'Continue', again: 'Another', close: 'Close',
+  you: 'You', him: 'Réjean', starter: 'Starter', mine: 'Your crib', his: 'Réjean’s crib', count: 'Count', rej: 'Réjean',
+  cutMine: 'Your crib (low cut).', cutHis: 'Réjean’s crib (low cut).',
+  pickMine: 'Choose 2 cards for your crib.', pickHis: 'Choose 2 cards for Réjean’s crib.', pickOne: 'One more card.', picked: 'Press “Put them”.',
+  turn: n => `Play a card. Count: ${n}.`, must: 'You can’t play. Press “Go”.', wait: 'Réjean is playing…', over: 'All played. Press “Continue”.',
+  hintPut: 'I would put these two.', hintPlay: 'I would play this one.',
+  heels: p => p ? 'Jack turned: 2 for Réjean.' : 'Jack turned: 2 for you!',
+  peg: { 15: 'Fifteen', 31: 'Thirty one', pair: k => ['', '', 'A pair', 'Three of a kind', 'Four of a kind'][k], run: k => `Run of ${k}` },
+  got: (p, l) => (p ? 'Réjean: ' : '') + l.map(([w, n], i) => `${i || p ? w.toLowerCase() : w} for ${n}`).join(', ') + (p ? '.' : '!'),
+  saidGo: p => p ? 'Réjean says Go.' : 'You say Go.', gopt: p => `Go: 1 for ${p ? 'Réjean' : 'you'}.`, last: p => `Last card: 1 for ${p ? 'Réjean' : 'you'}.`,
+  head: (step, who, n) => (step < 2 ? (who ? 'Réjean’s hand' : 'Your hand') : (who ? 'Réjean’s crib' : 'Your crib')) + `: ${n} point${n === 1 ? '' : 's'}.`,
+  fifteen: 'Fifteens', pairs: k => ({ 1: 'Pair', 2: '2 pairs', 3: 'Three of a kind', 4: 'Three of a kind and a pair', 6: 'Four of a kind' })[k], runs: (m, l) => m > 1 ? `${m} runs of ${l}` : `Run of ${l}`, flush: k => `Flush of ${k}`, nob: 'Jack of the starter’s suit', zero: 'Nothing at all',
+  win: 'Well done! You win.', lose: 'Réjean wins.', skunk: 'A real skunking!'
+};
+const you = () => KIT.name() || T.you;
+$('newg').textContent = T.newg; $('hint').textContent = T.hint;
+
+let G = null, timer = 0, note = '', hinted = null, tapped = 0, quiet = 0, shown = false;
+const save = () => { try { localStorage.setItem('crib-game', JSON.stringify(G)); } catch (e) {} };
+const under = () => G.winner == null && (G.deals > 1 || G.phase !== 'discard' || G.score[0] + G.score[1] > 0);
+const html = (c, cls, at) => CARDS.html(c, at || '', cls || ''), back = cls => CARDS.back('', cls || '');
+
+// ---------- the board: two tracks of 120 holes and the last one, three lengths each, snaking from her side ----------
+const HUE = ['var(--p0)', 'var(--p1)'];
+function boardSVG(W, H) {
+  const mirror = KIT.hand === 'right', step = (W - 44) / 48.2, rowH = H / 3, lane = Math.min(rowH * .34, step * 1.5), r = Math.max(1.5, Math.min(step, lane) * .3), pr = Math.max(4.5, Math.min(step * .62, lane * .5));
+  const X = x => mirror ? W - x : x, gx = i => 24 + (i + Math.floor(i / 5) * .9 + .5) * step;
+  const at = (p, h) => {   // hole h (0 is the start, 121 the end) of player p
+    if (h <= 0) return [X(10), rowH / 2 + (p ? .5 : -.5) * lane];
+    if (h >= 121) return [X(14), 2.5 * rowH];
+    const row = Math.floor((h - 1) / 40), k = (h - 1) % 40, i = row % 2 ? 39 - k : k;
+    return [X(gx(i)), rowH * (row + .5) + (p ? .5 : -.5) * lane];
+  };
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${you()} ${G.score[0]}, ${T.him} ${G.score[1]}">`;
+  for (const p of [0, 1]) {
+    let d = ''; for (let h = 1; h <= 120; h++) { const [x, y] = at(p, h); d += `M${x.toFixed(1)} ${y.toFixed(1)}h0`; }
+    for (const [x, y] of [at(p, 0)]) d += `M${x} ${y}h0`;
+    s += `<path d="${d}" stroke="${HUE[p]}" stroke-width="${(r * 2).toFixed(1)}" stroke-linecap="round" opacity=".42"/>`;
+  }
+  const [ex, ey] = at(0, 121); s += `<circle cx="${ex}" cy="${ey}" r="${pr + 2}" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="${ex}" y="${ey - pr - 5}" text-anchor="middle" font-size="${Math.max(10, rowH * .25)}" fill="var(--dim)">121</text>`;
+  for (const p of [0, 1]) {
+    const peg = (h, front) => { const [x, y] = at(p, h); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${front ? pr : pr * .72}" fill="${HUE[p]}" stroke="#111" stroke-width="1.5"${front ? '' : ' opacity=".75"'}/>`; };
+    if (G.score[p] > G.prev[p] && G.prev[p] > 0) s += peg(G.prev[p], false);
+    s += peg(G.score[p], true);
+  }
+  return s + '</svg>';
+}
+
+// ---------- drawing ----------
+function words(e) {
+  if (e.k === 'heels') return T.heels(e.p);
+  if (e.k === 'peg') return T.got(e.p, e.got.map(([k, n, m]) => [k === 'pair' || k === 'run' ? T.peg[k](m) : T.peg[k], n]));
+  if (e.k === 'go') return T.saidGo(e.p);
+  return T[e.k](e.p);
+}
+function countLines(r) {
+  const out = []; let t = 0;
+  if (r.fifteens) { const a = []; for (let i = 0; i < r.fifteens; i++) a.push(t += 2); out.push([T.fifteen, a.join(', ')]); }
+  if (r.pairs) out.push([T.pairs(r.pairs), t += 2 * r.pairs]);
+  if (r.len) out.push([T.runs(r.many, r.len), t += r.len * r.many]);
+  if (r.flush) out.push([T.flush(r.flush), t += r.flush]);
+  if (r.nob) out.push([T.nob, t += 1]);
+  if (!out.length) out.push([T.zero, 0]);
+  return out;
+}
+let cw = 100;
+function layout() {
+  const W = innerWidth, H = innerHeight, phone = W < 600, flat = H < 440, pad = phone ? 6 : 12, g = phone ? 8 : 14, tall = phone ? 1.55 : 1.4;
+  const msgH = flat ? 40 : phone ? 44 : 66, raise = phone || flat ? 16 : 22;
+  document.body.classList.toggle('flat', flat);
+  const fixed = phone ? msgH + raise + 108 + 17 + 30 : msgH + raise + 150 + 26 + 50;
+  cw = Math.min(166, (W - 2 * pad - 5 * g) / 6, (H - fixed) / (tall + 1.4 * (phone ? 1.42 : .82)));
+  cw = flat ? 50 : Math.max(phone ? 50 : 90, Math.floor(cw));
+  const bw = Math.min(W - 2 * pad, Math.max(6 * cw + 5 * g, phone ? W - 2 * pad : 720));
+  const s = document.body.style;
+  s.setProperty('--cw', cw + 'px'); s.setProperty('--ch', cw * tall + 'px'); s.setProperty('--r', cw * .075 + 'px');
+  s.setProperty('--bw', bw + 'px'); s.setProperty('--g', g + 'px'); s.setProperty('--pad', pad + 'px'); s.setProperty('--msgh', msgH + 'px'); s.setProperty('--raise', raise + 'px');
+  return { phone, bw, g, tall };
+}
+function draw() {
+  if (!G) return;
+  const L = layout(), show = G.phase === 'show', disc = G.phase === 'discard', playing = G.phase === 'play';
+  document.body.classList.toggle('show', show);
+  // the board and the scores
+  const sc = p => `<div class="sc${playing && G.turn === p && G.winner == null ? ' on' : ''}" style="--p:${HUE[p]}"><b>${p ? T.him : you()}</b><strong>${G.score[p]}</strong></div>`;
+  const bw = L.phone ? L.bw - 8 : L.bw - 212, bh = L.phone ? 66 : Math.max(108, Math.min(150, Math.round(bw * .17)));
+  $('board').innerHTML = `<div class="scores">${sc(0)}${sc(1)}</div><div class="track">${boardSVG(Math.round(L.phone ? bw : Math.min(bw, 900)), bh)}</div>`;
+  // Réjean, the starter and the crib
+  const sw = Math.round(cw * (document.body.classList.contains('flat') ? .62 : L.phone ? .72 : .62)), sh = Math.round(sw * 1.4);
+  const small = `--cw:${sw}px;--ch:${sh}px;--r:${sw * .075}px`;
+  const crib = disc ? '' : back('') + back('') ;
+  $('opp').style.cssText = small;
+  $('opp').innerHTML = show ? '' :
+    `<figure><figcaption>${T.starter}</figcaption><div class="pile">${G.starter == null ? '<div class="slot"></div>' : html(G.starter)}</div></figure>` +
+    `<figure class="crib"><figcaption>${G.dealer ? T.his : T.mine}</figcaption><div class="pile">${crib || '<div class="slot"></div>'}</div></figure>` +
+    `<figure class="him"><figcaption>${T.rej}</figcaption><div class="fan">${G.hands[1].map(() => back()).join('')}</div></figure>`;
+  // the middle: the cards played and the count, or the list of what counts
+  const mw = Math.round(cw * (L.phone ? .86 : .8)), mh = Math.round(mw * 1.4);
+  $('row').style.setProperty('--th', (L.phone ? sh + mh + 36 : Math.max(sh + 24, mh + 12)) + 'px');
+  $('mid').style.cssText = show ? '' : `--cw:${mw}px;--ch:${mh}px;--r:${mw * .075}px`;
+  if (show) {
+    $('mid').innerHTML = `<dl>${countLines(G.last.r).map(([a, b]) => `<div><dt>${a}${fr ? ' :' : ':'}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
+  } else {
+    // the room left for the cards played, between the starter and crib on one side and Réjean's cards on the other
+    const n = G.series.length, him = sw * (1 + .4 * Math.max(0, G.hands[1].length - 1)), room = L.phone ? L.bw - 70 : L.bw - 2 * Math.max(sw, 104) - 112 - him - 5 * L.g;
+    const stepX = n > 1 ? Math.max(mw * .3, Math.min(mw * .76, (room - mw) / (n - 1))) : 0;
+    $('mid').innerHTML = playing ? `<div class="count"><span>${T.count}</span><strong>${G.closed ? 0 : G.sum}</strong></div><div class="series${G.closed ? ' old' : ''}" style="width:${n ? mw + stepX * (n - 1) : 0}px">${G.series.map((x, i) => html(x.c, 'p' + x.p, `style="left:${i * stepX}px"`)).join('')}</div>` : '';
+  }
+  // the message, right by her cards
+  let m = [], ask = '';
+  if (G.winner != null && !show) { m = G.ev.slice(-2).map(words); ask = G.winner ? T.lose : T.win; }
+  else if (disc) {
+    if (G.deals === 1 && !G.pick.length) m.push(G.dealer ? T.cutHis : T.cutMine);
+    ask = G.pick.length === 2 ? T.picked : G.pick.length === 1 ? T.pickOne : G.dealer ? T.pickHis : T.pickMine;
+  } else if (playing) {
+    m = G.ev.slice(-(L.phone ? 2 : 3)).map(words);
+    ask = G.playOver ? T.over : G.turn === 1 ? T.wait : CRIB.mustGo(G, 0) ? T.must : T.turn(G.closed ? 0 : G.sum);
+  } else ask = T.head(G.step, G.last.who, G.last.r.total);
+  if (note) m = [note];
+  say(m.map(x => x.replace(/ ([!:])/g, '\u00a0$1')), ask);
+  // her cards, or the hand being counted
+  const mine = playing && G.turn === 0 && !G.playOver && G.winner == null, ok = mine ? CRIB.fits(G, 0) : null;
+  $('hand').classList.toggle('mine', disc || mine);
+  if (show) $('hand').innerHTML = `<div class="four">${G.last.cards.map(c => html(c)).join('')}</div><figure><figcaption>${T.starter}</figcaption>${html(G.starter)}</figure>`;
+  else $('hand').innerHTML = G.hands[0].map(c => html(c, (G.pick.includes(c) ? 'up' : '') + (ok && !ok.includes(c) ? ' off' : '') + (hinted === c ? ' hint' : ''))).join('');
+  buttons();
+}
+// the message never spills: the words get a little smaller when there is a lot to say, then the oldest news goes
+function say(news, ask) {
+  const box = $('msg');
+  for (;;) {
+    box.innerHTML = `<div>${news.length ? `<em>${news.join(' ')}</em> ` : ''}<b>${ask}</b></div>`; box.style.fontSize = '';
+    const d = box.firstElementChild; let f = parseFloat(getComputedStyle(box).fontSize);
+    while (d.offsetHeight > box.clientHeight && f > 16) box.style.fontSize = (f -= 1) + 'px';
+    if (d.offsetHeight <= box.clientHeight || !news.length) return;
+    news = news.slice(1);
+  }
+}
+function buttons() {
+  const b = $('main'); let label = T.go, on = false;
+  if (G.winner != null) { label = G.phase === 'show' && !shown ? T.cont : T.again; on = true; }
+  else if (G.phase === 'discard') { label = T.put; on = G.pick.length === 2; }
+  else if (G.phase === 'show' || G.playOver) { label = T.cont; on = true; }
+  else on = CRIB.mustGo(G, 0);
+  b.textContent = label; b.disabled = !on;
+  $('hint').disabled = !(G.winner == null && (G.phase === 'discard' || (G.phase === 'play' && G.turn === 0 && !G.playOver && CRIB.fits(G, 0).length)));
+  $('newg').toggleAttribute('data-ask', under());
+}
+
+// ---------- the flow ----------
+function showEnd() {
+  shown = true;
+  const lost = G.winner === 1, gap = Math.abs(G.score[0] - G.score[1]);
+  $('eh').textContent = lost ? T.lose : T.win;
+  $('es').textContent = `${you()} ${G.score[0]} · ${T.him} ${G.score[1]}`;
+  $('ep').textContent = gap >= 31 ? T.skunk : ''; $('ep').hidden = gap < 31;
+  $('e1').textContent = T.again; $('e2').textContent = T.close;
+  $('end').classList.add('on'); buttons();
+}
+// after every change: keep it, show it, and let Réjean play if it is his turn
+function go() {
+  clearTimeout(timer); save(); draw();
+  if (G.winner != null) { if (G.phase !== 'show' && !shown) timer = setTimeout(showEnd, 1400); return; }
+  if (G.phase === 'play' && !G.playOver && G.turn === 1) timer = setTimeout(rejean, G.closed ? PACE * 1.7 : PACE);
+}
+function rejean() {
+  if (CRIB.mustGo(G, 1)) CRIB.sayGo(G, 1); else CRIB.play(G, 1, CRIB.choosePeg(G, 1));
+  go();
+}
+function start() { clearTimeout(timer); $('end').classList.remove('on'); note = ''; hinted = null; shown = false; G = CRIB.newGame(); quiet = Date.now() + 500; go(); }
+const nope = el => { el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); };
+$('hand').addEventListener('pointerdown', e => {
+  const el = e.target.closest('.card[data-c]'); if (!el || e.button || !G || G.winner != null) return; e.preventDefault();
+  const now = Date.now(); if (now < quiet || now - tapped < 350) return; tapped = now;
+  const c = +el.dataset.c;
+  if (G.phase === 'discard') {
+    if (G.pick.includes(c)) G.pick = G.pick.filter(x => x !== c); else if (G.pick.length < 2) G.pick.push(c); else return nope(el);
+    note = ''; save(); return draw();
+  }
+  if (G.phase !== 'play' || G.playOver || G.turn !== 0) return;
+  if (!CRIB.fits(G, 0).includes(c)) return nope(el);
+  note = ''; hinted = null; G.ev = []; quiet = now + 600; CRIB.play(G, 0, c); go();
+});
+$('main').onclick = () => {
+  if (Date.now() < quiet || $('main').disabled) return;
+  quiet = Date.now() + 450; note = ''; hinted = null;
+  if (G.winner != null) { if (G.phase === 'show' && !shown) return showEnd(); return start(); }
+  if (G.phase === 'discard') { if (G.pick.length !== 2) return; CRIB.discard(G, G.pick.slice(), CRIB.chooseDiscard(G.hands[1], G.dealer === 1)); }
+  else if (CRIB.mustGo(G, 0)) { G.ev = []; CRIB.sayGo(G, 0); }
+  else if (!CRIB.next(G)) return;
+  go();
+};
+$('hint').onclick = () => {
+  if ($('hint').disabled || !G) return;
+  if (G.phase === 'discard') { G.pick = CRIB.chooseDiscard(G.hands[0], G.dealer === 0); note = T.hintPut; save(); }
+  else if (G.phase === 'play' && G.turn === 0) { hinted = CRIB.choosePeg(G, 0); note = T.hintPlay; }
+  draw();
+};
+$('newg').onclick = start;
+$('e1').onclick = start; $('e2').onclick = () => { $('end').classList.remove('on'); };
+let rt; const again = () => { clearTimeout(rt); rt = setTimeout(draw, 80); }; addEventListener('resize', again); addEventListener('kit-name', again);
+try { const s = JSON.parse(localStorage.getItem('crib-game')); if (s && s.v === 1 && s.hands && s.score) G = s; } catch (e) {}
+if (G) go(); else start();
+document.fonts?.ready.then(draw);
+}
+</script>
+<style>
+:root{--p0:#ffcc00;--p1:#ff8a7a}
+body{margin:0;height:100%;display:flex;flex-direction:column;overflow:auto}
+header{flex:none}
+#play{flex:1 0 auto;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:8px;padding:6px var(--pad,12px) 12px;touch-action:none}
+html[data-hand=right] #play{align-items:flex-end}
+#board,#row,#msg,#hand{width:var(--bw);flex:none}
+.card{cursor:default}
+#play .card{position:relative;flex:none}
+figure{margin:0}figcaption{font:600 17px/1.25 var(--ui);color:var(--dim);white-space:nowrap;margin-bottom:2px}
+#board{display:flex;align-items:center;gap:10px;background:var(--k-well);border:2px solid var(--line);border-radius:16px;padding:6px 8px}
+html[data-hand=right] #board{flex-direction:row-reverse}
+.scores{flex:none;width:184px;display:flex;flex-direction:column;gap:6px}
+.sc{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;border-radius:10px;border:2px solid transparent;border-left:10px solid var(--p)}
+html[data-hand=right] .sc{border-left-width:2px;border-right:10px solid var(--p)}
+.sc.on{background:var(--k-soft)}
+.sc b{font:600 20px/1.2 var(--ui);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.sc strong{font:700 52px/1.1 var(--num);font-variant-numeric:tabular-nums}
+.track{flex:1;display:flex;justify-content:flex-start;min-width:0}
+html[data-hand=right] .track{justify-content:flex-end}
+.track svg{display:block;max-width:100%}
+#opp,#mid{display:flex;align-items:flex-end;gap:var(--g)}
+html[data-hand=right] #opp,html[data-hand=right] #mid,html[data-hand=right] #hand{flex-direction:row-reverse}
+.pile{position:relative;width:var(--cw);height:var(--ch)}
+.pile .card{position:absolute!important}.pile .card+.card{translate:5px 3px}
+.pile .slot{width:var(--cw);height:var(--ch);border:2px dashed var(--line);border-radius:var(--r)}
+.him .fan{display:flex;height:var(--ch)}.him .card+.card{margin-left:calc(var(--cw)*-.6)}
+html[data-hand=right] figure{text-align:right}
+#mid{align-items:center}
+/* one row: the starter, the crib, the count, the cards played, then Réjean's cards. On a phone, two rows. */
+#row{display:flex;align-items:flex-end;gap:var(--g);min-height:var(--th)}
+html[data-hand=right] #row{flex-direction:row-reverse}
+#opp,#mid{display:contents}
+.crib{order:2}.count{order:3}.series{order:4}.him{order:5}
+body.show #mid{display:block;width:100%}
+.count{flex:none;width:112px;height:var(--ch);display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:14px;background:var(--k-well);border:2px solid var(--line)}
+.count span{font:600 17px/1 var(--ui);color:var(--dim)}.count strong{font:700 68px/1.05 var(--num);color:var(--acc)}
+.series:empty{display:none}.series{position:relative;height:calc(var(--ch) + 12px);flex:none}
+.series .card{position:absolute!important;top:0}.series .card.p0{top:12px;border-bottom:7px solid #c99a00}.series .card.p1{border-top:7px solid #e0503f}
+.series.old .card{filter:brightness(.6) saturate(.6)}
+dl{margin:0;width:100%;display:flex;flex-direction:column;gap:4px;font-size:28px;line-height:1.2}
+dl div{display:flex;gap:12px;align-items:baseline}html[data-hand=right] dl div{justify-content:flex-end}
+dt{font-weight:600}dd{margin:0;font:700 1.25em/1.1 var(--num);color:var(--acc)}
+#msg{height:var(--msgh);display:flex;align-items:flex-end;font-size:25px;line-height:1.2;overflow:hidden}
+#msg em{font-style:normal;color:var(--acc);font-weight:700}#msg b{font-weight:700}
+html[data-hand=right] #msg{justify-content:flex-end;text-align:right}
+#hand{display:flex;align-items:flex-end;gap:var(--g);height:calc(var(--ch) + var(--raise));touch-action:none}
+#hand>.card{transition:translate .2s,filter .2s;touch-action:none}
+#hand.mine>.card{cursor:pointer}
+#hand>.card.up{translate:0 calc(0px - var(--raise));box-shadow:0 0 0 5px var(--sel),0 8px 18px var(--shade)}
+#hand>.card.off{filter:brightness(.62) saturate(.45)}
+#hand>.card.hint{translate:none;z-index:2}
+#hand .four{display:flex;gap:6px}#hand figure{margin:0 10px;position:relative}
+#hand figcaption{position:absolute;bottom:100%;left:0;right:0;text-align:center}
+.dlg{justify-content:start;align-content:end}
+html[data-hand=right] .dlg{justify-content:end}
+.box{max-width:460px;width:min(460px,calc(100vw - 32px))}
+.box #es{font:700 34px/1.2 var(--num)}.box #ep{font-size:26px;font-weight:700}
+.box button{min-height:68px;min-width:160px;font-size:23px;border-radius:34px;touch-action:none}
+.box .row{gap:20px}
+html.railed header{display:none}
+html.railed body{overflow:auto}
+@media(max-width:599px){
+#play{gap:5px;padding-block:4px 10px}
+#row{flex-direction:column!important;align-items:flex-start;justify-content:flex-end;gap:5px}html[data-hand=right] #row{align-items:flex-end}
+#opp,#mid,body.show #mid{display:flex;width:100%}body.show #mid{display:block}
+figcaption{font-size:16px;line-height:1}
+#board{flex-direction:column!important;gap:2px;padding:3px 3px;border-radius:12px}
+.scores{width:100%;flex-direction:row;justify-content:space-between}html[data-hand=right] .scores{flex-direction:row-reverse}
+.sc{flex:1;border-width:1px 1px 1px 8px;padding:0 8px}.sc b{font-size:17px}.sc strong{font-size:30px;line-height:1}
+.track{width:100%;justify-content:center!important}
+.count{width:62px}.count span{font-size:16px}.count strong{font-size:40px}
+.him .card+.card{margin-left:calc(var(--cw)*-.68)}
+dl{font-size:20px;gap:2px}
+#msg{font-size:18px}
+#hand .four{gap:5px}#hand figure{margin:0 4px}#hand figcaption{font-size:16px}
+.box{padding:18px}
+}
+/* a phone on its side: very little height, so the scores stay and the holes go */
+@media(max-height:439px){#play{justify-content:flex-start;gap:3px;padding-block:2px}body.flat #board .track{display:none}body.flat figcaption{font-size:14px}body.flat .count{width:58px}body.flat .count strong{font-size:30px}body.flat dl{font-size:16px;gap:0}body.flat #msg{font-size:16px}body.flat .sc strong{font-size:24px}body.flat .box{padding:8px 14px}body.flat .box h2{font-size:26px;margin:0}body.flat .box #es{font-size:22px;margin:0}body.flat .box #ep{font-size:18px;margin:0}body.flat .box button{min-height:52px}}
+</style>
+</body>
+</html>

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-yum" data-words="own">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yum</title>
+<link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+</head>
+<body>
+<style>
+body{overflow:hidden;display:flex;flex-direction:column}
+header{width:100%;flex:none}
+#felt{flex:1;min-height:0;position:relative;overflow:hidden;background:var(--paper);touch-action:none}
+#sheet,#msg,#dice{position:absolute}
+#sheet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.blk{display:flex;flex-direction:column;background:var(--card);color:#111;border-radius:8px;overflow:hidden;min-width:0}
+.ln{display:grid;grid-template-columns:minmax(0,1fr) var(--col) var(--col);align-items:stretch;height:var(--row);width:100%;margin:0;padding:0;border:0;border-bottom:1px solid #8b8468;background:transparent;color:#111;font:inherit;line-height:1;text-align:left;touch-action:none;flex:none}
+.ln:last-child{border-bottom:0}
+.ln>span{display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;min-width:0;overflow:hidden;white-space:nowrap;border-left:1px solid #8b8468;font-weight:800;font-size:var(--num-size);font-variant-numeric:tabular-nums}
+.ln>span:first-child{justify-content:flex-start;white-space:normal;line-height:1.02;border-left:0;padding-left:var(--pad);font-weight:600;font-size:var(--lab-size)}
+.ln.head{height:var(--head)}
+.ln.head>span.m,.ln.head>span.g{white-space:normal;overflow-wrap:anywhere;line-height:1;text-align:center}
+.ln.head>span,.ln.head>span.g{font-size:var(--head-size);font-weight:700;background:#1d1b16;color:#fffdf6;border-color:#8b8468}
+.ln>span.g{background:#d9e6e2}
+.ln.sum{background:#ece6d0}.ln.sum>span.g{background:#cbdcd6}
+.ln>span.pre{color:#1450b0;font-weight:500;opacity:.62}
+.ln>span.new{background:#ffe58a}
+.ln.tot>span{font-size:calc(var(--num-size)*1.12)}
+.ln>span small{font-size:.66em;font-weight:700;margin-left:1px}
+.ln.sel{background:#ffcc00;box-shadow:inset 0 0 0 4px #6b5200}.ln.sel>span.pre{opacity:1;color:#111;font-weight:800}
+.ln.adv{animation:adv .8s ease-in-out infinite;box-shadow:inset 0 0 0 5px #e07b00}
+@keyframes adv{50%{background:#ffe058}}
+#msg{display:flex;align-items:center;color:var(--ink);font-weight:700;line-height:1.15;overflow:hidden}
+#dice{display:flex;align-items:flex-start}
+.die{display:flex;flex-direction:column;align-items:center;margin:0;padding:0;border:0;background:transparent;touch-action:none;width:var(--die);flex:none;color:var(--k-acc)}
+.die i{display:block;width:var(--die);height:var(--die);border-radius:18%;background:var(--card);box-shadow:0 5px 0 #8b8468;font-style:normal;transition:translate .12s}
+.die svg{display:block;width:100%;height:100%}
+.die b{display:block;height:var(--cap);font-size:calc(var(--cap)*.86);line-height:var(--cap);font-weight:800;margin-top:5px;visibility:hidden;white-space:nowrap}
+.die.kept i{background:#ffcc00;box-shadow:0 5px 0 #8a6d00,0 0 0 4px #fffdf6;translate:0 -6px}
+.die.kept b{visibility:visible}
+#felt.side .die b{display:none}
+.die.idle i{opacity:.55}
+.die.adv i{animation:dadv .8s ease-in-out infinite;outline:6px dashed #ffcc00;outline-offset:3px}
+@keyframes dadv{50%{background:#ffe680}}
+:root[data-skin=night] .die.idle i{opacity:.45}
+</style>
+<header><span class="stat" id="stats" data-rail="info"></span><div class="btns"><button id="newg" data-rail="rare"></button><button id="undo" data-rail="often"></button><button id="hint" data-rail="often" data-rail-glow></button><button id="roll" class="main" data-rail="often" data-rail-main></button></div></header>
+<main id="felt"><div id="sheet"></div><div id="msg" aria-live="polite"></div><div id="dice"></div></main>
+<div class="dlg" id="end"><div class="box"><h2 id="eh"></h2><p id="ep"></p><p id="eb"></p><div class="row"><button class="go" id="e1"></button><button id="e2"></button></div></div></div>
+<script id="rules-of-yum">
+// ---------- the scores and Ginette's head (no page code here) ----------
+// lines: 0-5 aces to sixes, 6 three alike, 7 four alike, 8 full house, 9 small straight, 10 large straight, 11 Yum, 12 chance
+const YUM = (() => {
+  const counts = d => { const c = [0, 0, 0, 0, 0, 0, 0]; for (const v of d) c[v]++; return c; };
+  const five = d => d.every(v => v === d[0]);
+  // a further Yum, once the Yum line holds 50, is worth 100 and may stand for a full house or a straight if its own number is already filled
+  const extraYum = (d, card) => five(d) && card[11] === 50;
+  function score(d, i, card) {
+    const c = counts(d), sum = d.reduce((a, b) => a + b, 0), max = Math.max(...c), joker = extraYum(d, card) && card[d[0] - 1] != null;
+    if (i < 6) return c[i + 1] * (i + 1);
+    const run = n => { let k = 0; for (let v = 1; v <= 6; v++) { k = c[v] ? k + 1 : 0; if (k >= n) return true; } return false; };
+    switch (i) {
+      case 6: return max >= 3 ? sum : 0;
+      case 7: return max >= 4 ? sum : 0;
+      case 8: return joker || (c.includes(3) && c.includes(2)) ? 25 : 0;
+      case 9: return joker || run(4) ? 30 : 0;
+      case 10: return joker || run(5) ? 40 : 0;
+      case 11: return max === 5 ? 50 : 0;
+      default: return sum;
+    }
+  }
+  const upper = card => card.slice(0, 6).reduce((a, b) => a + (b || 0), 0);
+  const bonus = card => upper(card) >= 63 ? 35 : 0;
+  const total = (card, extra) => card.reduce((a, b) => a + (b || 0), 0) + bonus(card) + 100 * extra;
+
+  // what a line is usually worth if it is kept for later
+  const PAR = [1.5, 4.5, 8, 11.5, 14.5, 18, 20, 12, 21, 27, 28, 12, 22];
+  function value(d, i, card) {
+    const pts = score(d, i, card), open = card.filter(v => v == null).length, w = Math.min(1, (open - 1) / 5);
+    let v = pts - w * PAR[i];
+    if (i < 6) {
+      const up = upper(card);
+      if (up < 63) { let room = 0; for (let j = 0; j < 6; j++) if (card[j] == null && j !== i) room += 5 * (j + 1); if (up + pts >= 63) v += 35; else if (up + pts + room >= 63) v += 1.4 * w * (pts - 3 * (i + 1)); }
+    }
+    return v;
+  }
+  function bestLine(d, card) { let at = -1, best = -1e9; for (let i = 0; i < 13; i++) if (card[i] == null) { const v = value(d, i, card); if (v > best) { best = v; at = i; } } return { line: at, value: best + (extraYum(d, card) ? 100 : 0) }; }
+
+  // every set of 0 to 5 dice, and what rolling the others can give
+  const SETS = [[]]; for (let n = 1; n <= 5; n++) { const go = (a, from) => { if (a.length === n) return SETS.push(a); for (let v = from; v <= 6; v++) go([...a, v], v); }; go([], 1); }
+  const key = d => d.reduce((a, v) => a + Math.pow(6, v - 1), 0), ID = new Map(SETS.map((s, i) => [key(s), i])), FULL = SETS.map((s, i) => s.length === 5 ? i : -1).filter(i => i >= 0);
+  const FACT = [1, 1, 2, 6, 24, 120];
+  const prob = s => counts(s).reduce((a, n) => a / FACT[n], FACT[s.length]) / Math.pow(6, s.length);
+  const BY = [0, 1, 2, 3, 4, 5].map(n => SETS.filter(s => s.length === n).map(s => [s, prob(s)]));
+  const OUT = SETS.map(k => BY[5 - k.length].map(([s, p]) => [ID.get(key(k.concat(s))), p]));
+  const SUB = SETS.map(s => { if (s.length !== 5) return null; const out = new Set(); for (let m = 0; m < 32; m++) out.add(ID.get(key(s.filter((_, i) => m >> i & 1)))); return [...out]; });
+  // the dice to hold (true = keep), with 1 or 2 rolls still to come
+  function bestKeep(dice, left, card, held) {
+    let V = []; for (const i of FULL) V[i] = bestLine(SETS[i], card).value;
+    const E = () => OUT.map(o => { let e = 0; for (const [s, p] of o) e += p * V[s]; return e; });
+    let e = E();
+    for (let r = 1; r < left; r++) { const W = []; for (const i of FULL) W[i] = Math.max(...SUB[i].map(k => e[k])); V = W; e = E(); }
+    const me = ID.get(key(dice)); let best = null, bv = -1e9;
+    for (const k of SUB[me]) if (e[k] > bv + 1e-9 || (e[k] > bv - 1e-9 && SETS[k].length > SETS[best].length)) { bv = e[k]; best = k; }
+    const want = counts(SETS[best]), keep = dice.map(() => false);
+    for (const first of [true, false]) dice.forEach((v, i) => { if (!keep[i] && want[v] && !!(held && held[i]) === first) { keep[i] = true; want[v]--; } });
+    return keep;
+  }
+  const rnd = () => 1 + Math.floor(Math.random() * 6);
+  // one whole turn for Ginette: the dice after each roll, what was held, and the line chosen
+  function turn(card) {
+    const steps = []; let d = [rnd(), rnd(), rnd(), rnd(), rnd()], keep = [false, false, false, false, false];
+    for (let r = 1; r <= 3; r++) {
+      steps.push({ d: d.slice(), from: keep.slice() });
+      if (r === 3) break;
+      keep = bestKeep(d, 3 - r, card, keep); if (keep.every(Boolean)) break;
+      d = d.map((v, i) => keep[i] ? v : rnd());
+    }
+    const line = bestLine(d, card).line;
+    return { steps, line, pts: score(d, line, card), extra: extraYum(d, card) ? 1 : 0 };
+  }
+  return { counts, score, upper, bonus, total, extraYum, value, bestLine, bestKeep, turn, rnd };
+})();
+</script>
+<script>
+{
+const $ = id => document.getElementById(id), fr = KIT.lang === 'fr', KEY = 'yum-game', BEST = 'yum-best';
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const me = KIT.name() || (fr ? 'Toi' : 'You');
+const pl = n => `${n} point${n > 1 ? 's' : ''}`;
+const T = fr ? {
+  undo: 'Annule', hint: 'Aide-moi', newg: 'Recommence', write: 'Écris-le', roll: 'Brasse', again: 'Une autre', close: 'Ferme',
+  lines: ['As', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Brelan', 'Carré', 'Main pleine', 'Petite suite', 'Grande suite', 'Yum', 'Chance'],
+  top: 'Haut sur 63', bonus: 'Bonus 35', total: 'Total', upperH: 'En haut', lowerH: 'En bas', kept: 'gardé',
+  left: n => `Reste ${n} brasse${n > 1 ? 's' : ''}`, start: 'Pèse sur Brasse.', pick: 'Garde des dés pis brasse, ou choisis une ligne.', last: 'Choisis une ligne.',
+  sel: n => n ? `${pl(n)}. Pèse encore pour l’écrire.` : '0 point. Pèse encore pour barrer la ligne.',
+  full: 'Tes cinq dés sont gardés. Lâches-en un, ou choisis une ligne.', filled: 'Cette ligne-là est déjà écrite.', first: 'Brasse les dés avant.', noMore: 'Plus de brasses. Choisis une ligne.',
+  yum: 'Un autre Yum ! 100 de plus. Choisis une ligne.', yum1: 'Yum !',
+  gin: 'Ginette brasse…', gw: (l, n) => `Ginette : ${n ? pl(n) : '0'} à ${l}.`, you: 'À toi !', undone: 'Effacé. Choisis encore.',
+  adv: { all: 'Brasse-les tous.', keep: s => `Garde ${s}, pis brasse.`, write: (l, n) => `Écris ${pl(n)} à ${l}.`, cross: l => `Barre ${l}.` },
+  and: ' pis ', faces: ['', 'le 1', 'le 2', 'le 3', 'le 4', 'le 5', 'le 6'], many: (n, v) => `les ${['', '', 'deux', 'trois', 'quatre', 'cinq'][n]} ${v}`,
+  won: 'Bravo ! T’as gagné.', lost: 'Ginette a gagné.', tie: 'Égalité !', best: n => `Ton record : ${n}`, newBest: n => `Nouveau record : ${n} !`, die: (v) => `Dé ${v}`
+} : {
+  undo: 'Undo', hint: 'Help me', newg: 'New game', write: 'Write it', roll: 'Roll', again: 'Another one', close: 'Close',
+  lines: ['Ones', 'Twos', 'Threes', 'Fours', 'Fives', 'Sixes', '3 of a kind', '4 of a kind', 'Full house', 'Small straight', 'Large straight', 'Yum', 'Chance'],
+  top: 'Top, of 63', bonus: 'Bonus 35', total: 'Total', upperH: 'Top', lowerH: 'Bottom', kept: 'kept',
+  left: n => `${n} roll${n === 1 ? '' : 's'} left`, start: 'Press Roll.', pick: 'Keep some dice and roll, or choose a line.', last: 'Choose a line.',
+  sel: n => n ? `${pl(n)}. Press again to write it.` : '0 points. Press again to cross it out.',
+  full: 'All five dice are kept. Let one go, or choose a line.', filled: 'That line is already written.', first: 'Roll the dice first.', noMore: 'No rolls left. Choose a line.',
+  yum: 'Another Yum! 100 more. Choose a line.', yum1: 'Yum!',
+  gin: 'Ginette is rolling…', gw: (l, n) => `Ginette: ${n ? pl(n) : '0'} in ${l}.`, you: 'Your turn!', undone: 'Erased. Choose again.',
+  adv: { all: 'Roll them all.', keep: s => `Keep ${s}, then roll.`, write: (l, n) => `Write ${pl(n)} in ${l}.`, cross: l => `Cross out ${l}.` },
+  and: ' and ', faces: ['', 'the 1', 'the 2', 'the 3', 'the 4', 'the 5', 'the 6'], many: (n, v) => `the ${['', '', 'two', 'three', 'four', 'five'][n]} ${v}s`,
+  won: 'Well done! You won.', lost: 'Ginette won.', tie: 'A tie!', best: n => `Your best: ${n}`, newBest: n => `New best: ${n}!`, die: v => `Die ${v}`
+};
+$('undo').textContent = T.undo; $('hint').textContent = T.hint; $('newg').textContent = T.newg; $('e1').textContent = T.again; $('e2').textContent = T.close;
+
+// ---------- the sheet and the dice (built once: a button she is pressing is never replaced) ----------
+const el = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
+const row = (tag, cls, label) => { const r = el(tag, 'ln ' + cls, el('span', '', label), el('span', 'm'), el('span', 'g')); return r; };
+const lines = T.lines.map((t, i) => { const b = row('button', '', t); b.dataset.i = i; b.onclick = () => choose(i); return b; });
+const names = [], head = t => { const r = row('div', 'head', t); names.push(r.children[1]); r.children[1].textContent = me; r.children[2].textContent = 'Ginette'; return r; };
+const topRow = row('div', 'sum', T.top), bonRow = row('div', 'sum', T.bonus), totRow = row('div', 'sum tot', T.total);
+$('sheet').append(el('div', 'blk', head(T.upperH), ...lines.slice(0, 6), topRow, bonRow), el('div', 'blk', head(T.lowerH), ...lines.slice(6), totRow));
+const PIPS = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+const face = v => `<svg viewBox="0 0 100 100" aria-hidden="true">${PIPS[v].map(p => `<circle cx="${24 + 26 * (p % 3)}" cy="${24 + 26 * (p / 3 | 0)}" r="${v === 1 ? 13 : 10.5}" fill="${v === 1 ? '#c4001a' : '#111'}"/>`).join('')}</svg>`;
+const dice = [0, 1, 2, 3, 4].map(k => { const b = el('button', 'die', el('i'), el('b', '', T.kept)); b.onclick = () => hold(k); $('dice').append(b); return b; });
+const setFace = (k, v) => { if (dice[k].v !== v) { dice[k].v = v; dice[k].firstChild.innerHTML = face(v); } dice[k].setAttribute('aria-label', T.die(v)); };
+
+// S: cards [hers, Ginette's], extra Yums, turn 0 hers 1 Ginette's, dice, keep, rolls used, sel line, u what Annule puts back,
+// gin Ginette's turn being played, cache her turn kept after an Annule, note the line of text, fresh Ginette's last line
+let S = null, say = '', adv = null, busy = false, ginRun = 0, timers = [], lastSel = 0, lastRoll = 0, view = null;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const later = (f, ms) => timers.push(setTimeout(f, ms));
+const stop = () => { timers.forEach(clearTimeout); timers = []; ginRun++; view = null; busy = false; };
+const blank = () => Array(13).fill(null);
+const filled = () => S.cards[0].some(v => v != null);
+const over = () => S.cards.every(c => c.every(v => v != null));
+function fresh() {
+  stop(); adv = null;
+  S = { v: 1, cards: [blank(), blank()], extra: [0, 0], turn: 0, dice: [1, 2, 3, 4, 5], keep: [0, 0, 0, 0, 0], rolls: 0, sel: -1, u: null, gin: null, cache: null, fresh: -1, note: 'start' };
+  $('end').classList.remove('on'); draw(); save();
+}
+const noteText = () => {
+  const n = S.note;
+  if (n === 'start') return T.start;
+  if (n === 'undone') return T.undone;
+  if (S.fresh >= 0 && !S.rolls && !S.turn) return `${T.gw(T.lines[S.fresh], S.freshPts)}${over() ? '' : ' ' + T.you}`;
+  if (S.sel >= 0) return T.sel(YUM.score(S.dice, S.sel, S.cards[0]));
+  if (S.rolls && YUM.extraYum(S.dice, S.cards[0])) return T.yum;
+  if (S.rolls && YUM.score(S.dice, 11, S.cards[0]) === 50 && S.cards[0][11] == null) return `${T.yum1} ${S.rolls < 3 ? T.pick : T.last}`;
+  if (S.rolls) return S.rolls < 3 ? T.pick : T.last;
+  return T.start;
+};
+function draw() {
+  const g = S.turn === 1, done = over(), shown = view || { d: S.dice, keep: S.keep };
+  lines.forEach((b, i) => {
+    const mine = S.cards[0][i], his = S.cards[1][i], m = b.children[1], h = b.children[2];
+    const pre = mine == null && !g && S.rolls > 0 && !busy;
+    const extra = (p, x) => i === 11 && S.cards[p][11] === 50 && x ? `<small>+${100 * x}</small>` : '';
+    m.innerHTML = (mine != null ? mine : pre ? YUM.score(S.dice, i, S.cards[0]) : '') + extra(0, S.extra[0]); m.classList.toggle('pre', pre);
+    h.innerHTML = (his != null ? his : '') + extra(1, S.extra[1]); h.classList.toggle('new', i === S.fresh);
+    b.classList.toggle('sel', i === S.sel); b.classList.toggle('adv', !!adv && adv.line === i);
+  });
+  [0, 1].forEach(p => {
+    const c = S.cards[p], k = p + 1;
+    topRow.children[k].textContent = YUM.upper(c);
+    bonRow.children[k].textContent = YUM.bonus(c) ? 35 : c.slice(0, 6).every(v => v != null) ? 0 : '';
+    totRow.children[k].textContent = YUM.total(c, S.extra[p]);
+  });
+  dice.forEach((b, k) => {
+    setFace(k, shown.d[k]); b.classList.toggle('kept', !!shown.keep[k]);
+    b.classList.toggle('idle', !view && !busy && (!S.rolls || g)); b.classList.toggle('adv', !!adv && !!adv.keep && adv.keep[k]);
+  });
+  $('msg').textContent = say || noteText();
+  const rl = 3 - S.rolls, r = $('roll');
+  r.textContent = done ? T.again : S.sel >= 0 ? T.write : `${T.roll} (${g ? 3 : rl})`;
+  r.disabled = !done && (g || busy || (S.sel < 0 && !rl));
+  $('hint').disabled = done || g || busy;
+  $('undo').disabled = S.sel < 0 && !(S.u && !S.rolls);
+  $('newg').toggleAttribute('data-ask', !done && (filled() || S.rolls > 0));
+  $('stats').textContent = done || g ? '' : T.left(rl);
+}
+const act = () => { adv = null; say = ''; };
+function hold(k) {
+  if (S.turn || busy || over()) return;
+  if (!S.rolls) { say = T.first; return draw(); }
+  act(); S.sel = -1; S.fresh = -1;
+  if (S.rolls >= 3) say = T.noMore; else S.keep[k] = S.keep[k] ? 0 : 1;
+  draw(); save();
+}
+function tumble(ks, final, ms, done) {
+  if (CALM) { ks.forEach(k => setFace(k, final[k])); later(done, ms / 2); return; }
+  ks.forEach(k => dice[k].firstChild.animate([{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(180deg) scale(.82)', offset: .5 }, { transform: 'rotate(360deg) scale(1)' }], { duration: ms, easing: 'ease-out' }));
+  for (let t = 0; t < ms - 80; t += 80) later(() => ks.forEach(k => setFace(k, YUM.rnd())), t);
+  later(() => { ks.forEach(k => setFace(k, final[k])); done(); }, ms);
+}
+function roll() {
+  if (over()) return fresh();
+  if (S.turn || busy) return;
+  if (S.sel >= 0) return write(S.sel);
+  if (S.rolls >= 3 || Date.now() - lastRoll < 700) return;
+  act();
+  const ks = [0, 1, 2, 3, 4].filter(k => !S.keep[k]);
+  if (!ks.length) { say = T.full; return draw(); }
+  lastRoll = Date.now(); ks.forEach(k => { S.dice[k] = YUM.rnd(); });
+  S.rolls++; S.u = null; S.fresh = -1; S.note = ''; save();   // saved first: leaving now does not give the roll back
+  busy = true; draw();
+  tumble(ks, S.dice, 450, () => { busy = false; draw(); });
+}
+function choose(i) {
+  if (S.turn || busy || over()) return;
+  act();
+  if (S.cards[0][i] != null) { S.sel = -1; say = T.filled; return draw(); }
+  if (!S.rolls) { say = T.first; return draw(); }
+  if (S.sel === i) { if (Date.now() - lastSel < 500) return draw(); return write(i); }
+  S.sel = i; S.fresh = -1; lastSel = Date.now(); draw(); save();
+}
+function write(i) {
+  const u = { cards: S.cards.map(c => c.slice()), extra: S.extra.slice(), dice: S.dice.slice(), keep: S.keep.slice(), rolls: S.rolls };
+  const pts = YUM.score(S.dice, i, S.cards[0]); if (YUM.extraYum(S.dice, S.cards[0])) S.extra[0]++;
+  S.cards[0][i] = pts;
+  S.gin = S.cache || YUM.turn(S.cards[1]); u.gin = S.gin; S.u = u; S.cache = null;
+  S.turn = 1; S.rolls = 0; S.sel = -1; S.keep = [0, 0, 0, 0, 0]; S.fresh = -1; S.note = ''; save(); act(); draw();
+  ginette(700);
+}
+// Ginette's turn was decided (and saved) as soon as hers ended; this only shows it
+function ginette(wait) {
+  stop(); const run = ++ginRun, G = S.gin, live = () => run === ginRun;
+  const step = n => {
+    if (!live()) return;
+    const s = G.steps[n], ks = [0, 1, 2, 3, 4].filter(k => !s.from[k]);
+    view = { d: s.d, keep: s.from }; say = T.gin;
+    dice.forEach((b, k) => { b.classList.toggle('kept', !!s.from[k]); b.classList.remove('idle', 'adv'); });
+    $('msg').textContent = say;
+    tumble(ks, s.d, 420, () => {
+      if (!live()) return;
+      const next = G.steps[n + 1];
+      if (next) later(() => { if (!live()) return; view = { d: s.d, keep: next.from }; draw(); later(() => step(n + 1), 450); }, 250);
+      else later(land, 250);
+    });
+  };
+  const land = () => {
+    if (!live()) return;
+    const d = G.steps[G.steps.length - 1].d;
+    S.cards[1][G.line] = G.pts; S.extra[1] += G.extra; S.dice = d.slice(); S.fresh = G.line; S.freshPts = G.pts;
+    S.turn = 0; S.gin = null; say = ''; view = null; if (S.u) S.u.landed = true; save();
+    if (over()) { finish(); busy = true; draw(); later(() => { busy = false; draw(); ending(); }, 1500); return; }
+    busy = true; draw(); later(() => { busy = false; draw(); }, 1500);
+  };
+  later(() => step(0), wait);
+}
+function finish() {
+  const t = YUM.total(S.cards[0], S.extra[0]); let b = 0; try { b = +localStorage.getItem(BEST) || 0; } catch (e) {}
+  S.prevBest = b; S.newBest = t > b; if (t > b) try { localStorage.setItem(BEST, t); } catch (e) {}
+  save();
+}
+function ending() {
+  const a = YUM.total(S.cards[0], S.extra[0]), b = YUM.total(S.cards[1], S.extra[1]);
+  $('eh').textContent = a > b ? T.won : a < b ? T.lost : T.tie;
+  $('ep').textContent = `${me} ${a} · Ginette ${b}`;
+  let best = a; try { best = +localStorage.getItem(BEST) || a; } catch (e) {}
+  $('eb').textContent = S.newBest ? T.newBest(best) : T.best(best);
+  $('end').classList.add('on');
+}
+function undo() {
+  if (S.sel >= 0) { act(); S.sel = -1; draw(); return save(); }
+  const u = S.u; if (!u || S.rolls) return;
+  if (over()) try { localStorage.setItem(BEST, S.prevBest || 0); } catch (e) {}
+  stop(); act(); $('end').classList.remove('on');
+  Object.assign(S, { cards: u.cards, extra: u.extra, dice: u.dice, keep: u.keep, rolls: u.rolls, turn: 0, gin: null, cache: u.gin, u: null, sel: -1, fresh: -1, note: 'undone' });
+  draw(); save();
+}
+const phrase = (d, keep) => { const c = [0, 0, 0, 0, 0, 0, 0]; d.forEach((v, k) => { if (keep[k]) c[v]++; }); const p = []; for (let v = 6; v; v--) if (c[v]) p.push(c[v] === 1 ? T.faces[v] : T.many(c[v], v)); return p.length > 1 ? p.slice(0, -1).join(', ') + T.and + p[p.length - 1] : p[0]; };
+function hint() {
+  if (S.turn || busy || over()) return;
+  act(); S.sel = -1; S.fresh = -1;
+  if (!S.rolls) { S.note = 'start'; say = T.start; return draw(); }
+  const card = S.cards[0], keep = S.rolls < 3 ? YUM.bestKeep(S.dice, 3 - S.rolls, card, S.keep) : null;
+  if (keep && !keep.every(Boolean)) { adv = { keep }; say = keep.some(Boolean) ? T.adv.keep(phrase(S.dice, keep)) : T.adv.all; }
+  else { const line = YUM.bestLine(S.dice, card).line, n = YUM.score(S.dice, line, card); adv = { line }; say = n ? T.adv.write(T.lines[line], n) : T.adv.cross(T.lines[line]); }
+  draw(); save();
+}
+$('roll').onclick = roll; $('undo').onclick = undo; $('hint').onclick = hint; $('newg').onclick = fresh;
+$('e1').onclick = fresh; $('e2').onclick = () => $('end').classList.remove('on');
+
+// ---------- where things go: the sheet, the line of text and the dice touch each other, low and on the hand's side ----------
+function place() {
+  const W = $('felt').clientWidth, H = $('felt').clientHeight; if (!W || !H) return;
+  const right = KIT.hand === 'right', small = W < 600 || H < 420, side = H < 420 && W > H * 1.3;
+  const m = small ? 5 : 10, gap = small ? 8 : 16, st = $('sheet').style, ms = $('msg').style, ds = $('dice').style;
+  let row, head, die, cap, sw, mh, sx, sy, dx, dy, mx, my, mw;
+  $('felt').classList.toggle('side', side);
+  if (side) {   // a phone on its side: the dice stand in a column beside the sheet
+    head = 20; die = Math.floor(Math.min(52, (H - 2 * m - 4 * 8) / 5)); cap = 0; mh = 30;
+    row = Math.floor((H - 2 * m - head - mh) / 8); const dw = die + 14; sw = Math.min(640, W - dw - 2 * m);
+    sx = right ? W - m - dw - sw : m + dw; dx = right ? W - m - die : m; sy = H - m - head - 8 * row; dy = H - m - 5 * die - 32; mx = sx; my = sy - mh; mw = sw;
+  } else {
+    die = Math.floor(Math.min(small ? 64 : H > 900 ? 144 : 124, (W - 2 * m - 4 * (small ? 10 : 16)) / 5, H * .17)); cap = small ? 17 : 24; mh = small ? 36 : 54;
+    const dh = die + cap + 6, room = H - 2 * m - dh - mh - gap / 2;
+    head = small ? 26 : 40; row = Math.floor(Math.min(H > 900 ? 76 : 66, (room - head) / 8));
+    sw = Math.floor(Math.min(W - 2 * m, H > 900 ? 880 : 780));
+    sx = right ? W - m - sw : m; dy = H - m - dh; my = dy - mh; sy = my - head - 8 * row - gap / 2;
+    const dg = Math.min(die * .2 + 4, (sw - 5 * die) / 4), dw = 5 * die + 4 * dg; ds.gap = dg + 'px';
+    const in4 = Math.max(0, Math.min(4, (sw - dw) / 2)); dx = right ? sx + sw - dw - in4 : sx + in4; mx = sx + 4; mw = sw - 8;
+  }
+  const blk = (sw - 8) / 2, col = Math.floor(small ? Math.max(40, blk * .23) : Math.min(108, blk * .25));
+  const fit = Math.max(5, Math.floor(col / (small ? 7.5 : 12)));   // a long name is cut short at the top of its column
+  names.forEach(n => { n.textContent = me.length > fit ? me.slice(0, fit - 1) + '…' : me; });
+  const F = $('felt').style;
+  const px = (k, v) => F.setProperty(k, v + 'px');
+  px('--row', row); px('--head', head); px('--die', die); px('--cap', cap); px('--col', col); px('--pad', small ? 5 : 14);
+  px('--lab-size', small ? Math.min(17, Math.max(14, row * .5)) : Math.round(Math.min(27, row * .43, blk * .075)));
+  px('--num-size', small ? Math.min(21, Math.max(15, row * .58)) : Math.round(Math.min(34, row * .52)));
+  px('--head-size', small ? 12 : 21);
+  Object.assign(st, { left: sx + 'px', top: sy + 'px', width: sw + 'px' });
+  Object.assign(ms, { left: mx + 'px', top: my + 'px', width: mw + 'px', height: mh + 'px', fontSize: (side ? 16 : small ? 16 : 25) + 'px', justifyContent: right ? 'flex-end' : 'flex-start', textAlign: right ? 'right' : 'left' });
+  Object.assign(ds, { left: dx + 'px', top: dy + 'px', flexDirection: side ? 'column' : 'row' });
+  if (side) ds.gap = '8px';
+}
+addEventListener('resize', place); addEventListener('kit-hand', () => setTimeout(place)); new ResizeObserver(place).observe($('felt'));
+addEventListener('pagehide', stop);
+let old = null; try { old = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+place();
+if (old && old.v === 1 && old.cards && old.cards.length === 2 && old.dice && old.dice.length === 5) {
+  S = old; draw();
+  if (S.turn === 1 && S.gin) ginette(600); else if (over()) ending();
+} else fresh();
+}
+</script>
+<style>
+html.railed header{display:none}
+html.railed .box{max-width:440px;max-height:100%;overflow:auto;text-align:center}
+html.railed .box p{font-size:23px;margin:0 0 10px}
+html.railed .box .row{gap:16px;flex-direction:column}
+html.railed .box button{min-height:68px;font-size:23px;touch-action:none;border-radius:34px}
+@media(max-height:420px){html.railed .box{padding:12px}html.railed .box h2{font-size:28px;margin:0 0 6px}html.railed .box p{margin:0 0 6px;font-size:18px}html.railed .box button{min-height:50px;font-size:20px}html.railed .box .row{gap:10px;flex-direction:row;justify-content:center}}
+</style>
+</body>
+</html>

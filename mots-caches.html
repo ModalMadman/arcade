@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-mots-caches" data-words="own">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mots cachés</title>
+<link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+</head>
+<body>
+<style>
+body{overflow:hidden;display:flex;flex-direction:column}
+header{width:100%;flex:none}
+#felt{flex:1;min-height:0;position:relative;overflow:hidden;background:var(--paper);touch-action:none}
+#grid{position:absolute;background:var(--card);border-radius:10px;touch-action:none}
+#grid svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#grid text{font-family:"Barlow","Helvetica Neue",Arial,sans-serif;font-weight:700;fill:#111;text-anchor:middle;dominant-baseline:central}
+#grid .cap{stroke-width:.8;stroke-linecap:round;opacity:.55;fill:none}
+#grid .first{fill:#ffcc00;stroke:#6b5200;stroke-width:.06}
+#grid .tip{fill:#ffcc00;stroke:#c25e00;stroke-width:.12;animation:tip .9s ease-in-out infinite}
+@keyframes tip{50%{fill:#ff8a00;stroke:#111}}
+#grid .left{fill:none;stroke:#d0021b;stroke-width:.09}
+#list{position:absolute;color:var(--ink)}
+#theme{font-weight:700;color:var(--acc);line-height:1.1;margin:0 0 6px}
+#words{display:grid;column-gap:14px;grid-auto-flow:column;list-style:none;margin:0;padding:0}
+#words li{white-space:nowrap;font-weight:600}
+#words li.done{text-decoration:line-through;text-decoration-thickness:2px;opacity:.5}
+#words li.tipw{color:var(--acc);text-decoration:underline;text-underline-offset:4px}
+.box .lv{display:block;width:100%;min-height:68px;margin-bottom:12px;font-size:23px}.box .lv small{display:block;font-weight:500;font-size:17px;color:var(--dim)}
+.box .mys{display:block;font-size:32px;letter-spacing:.08em;margin-top:4px}
+</style>
+<header><span class="stat" id="stats" data-rail="info"></span><div class="btns"><button id="size" data-rail="rare"></button><button id="newg" data-rail="rare"></button><button id="hint" class="main" data-rail="often" data-rail-main data-rail-glow></button></div></header>
+<main id="felt"><div id="grid"></div><div id="list"><div id="theme"></div><ul id="words"></ul></div></main>
+<div class="dlg" id="lev"><div class="box"><h2 id="lh"></h2><button class="lv" data-l="0"></button><button class="lv" data-l="1"></button><button class="lv" data-l="2"></button><div class="row"><button id="lx"></button></div></div></div>
+<div class="dlg" id="end"><div class="box"><h2 id="eh"></h2><p id="ep"></p><div class="row"><button class="go" id="e1"></button><button id="e2"></button></div></div></div>
+<script>
+// ---------- the words and the making of the grids (no page code here) ----------
+const MOTS = (() => {
+  const FR = [
+    ['Les animaux', 'Chat Chien Cheval Vache Cochon Mouton Chèvre Lapin Poule Canard Dindon Orignal Castor Caribou Ours Loup Renard Écureuil Mouffette Raton Marmotte Chevreuil Lièvre Hibou Corneille Mésange Goéland Huard Truite Saumon Baleine Béluga Phoque Tortue Grenouille Crapaud Abeille Papillon Souris Éléphant Girafe Lion Tigre Singe Zèbre Pigeon Merle Belette'],
+    ['La cuisine', 'Assiette Tasse Verre Bol Couteau Fourchette Cuillère Chaudron Poêle Casserole Four Fourneau Frigo Évier Louche Spatule Fouet Passoire Théière Cafetière Rouleau Moule Farine Sucre Sel Poivre Beurre Lait Crème Soupe Ragoût Tourtière Tarte Gâteau Biscuit Pain Confiture Tablier Nappe Napperon Armoire Comptoir Bouilloire Marmite Râpe Tamis Recette Sirop'],
+    ['La maison', 'Porte Fenêtre Toit Mur Plancher Plafond Escalier Salon Chambre Cuisine Garage Cave Grenier Galerie Balcon Perron Fauteuil Sofa Chaise Table Lit Commode Miroir Lampe Rideau Tapis Coussin Horloge Cadre Bureau Tiroir Armoire Placard Douche Bain Lavabo Toilette Cheminée Foyer Couloir Serrure Sonnette Tuile Brique Étagère Oreiller'],
+    ['Le jardin', 'Rose Tulipe Pivoine Lilas Marguerite Muguet Iris Dahlia Pensée Violette Jonquille Géranium Pétunia Tournesol Herbe Gazon Terre Graine Semis Racine Tige Feuille Fleur Bourgeon Pelle Râteau Binette Arrosoir Brouette Clôture Haie Arbre Érable Sapin Bouleau Pommier Potager Tomate Laitue Radis Persil Ciboulette Abeille Soleil Pluie Compost Sécateur'],
+    ['L’hiver', 'Neige Glace Froid Frimas Givre Verglas Poudrerie Tempête Flocon Tuque Foulard Mitaine Manteau Botte Capuchon Raquette Ski Patin Patinoire Hockey Traîneau Luge Motoneige Pelle Souffleuse Glaçon Bonhomme Igloo Foyer Chauffage Chocolat Noël Janvier Février Décembre Sapin Cadeau Réveillon Charrue Sloche Gel Nordet Mars'],
+    ['Le chalet', 'Lac Rivière Quai Chaloupe Canot Pagaie Aviron Rame Pêche Truite Doré Forêt Sentier Bois Bûche Hache Feu Foyer Poêle Lanterne Hamac Galerie Véranda Moustique Maringouin Sapin Épinette Bouleau Montagne Plage Sable Baignade Serviette Glacière Chandelle Allumette Cartes Silence Repos Vacances Étoile Lune Aurore Huard Castor Cabane Refuge'],
+    ['La musique', 'Piano Violon Guitare Flûte Tambour Trompette Accordéon Harmonica Harpe Orgue Clarinette Saxophone Trombone Batterie Banjo Mandoline Chanson Refrain Couplet Mélodie Rythme Gamme Note Portée Concert Chorale Orchestre Chanteur Danse Valse Tango Rigodon Gigue Archet Corde Clavier Micro Disque Radio Opéra Ballade Cantique Tempo'],
+    ['Les métiers', 'Boulanger Boucher Cuisinier Serveur Médecin Docteur Infirmière Dentiste Avocat Notaire Juge Pompier Policier Facteur Plombier Menuisier Maçon Peintre Couturière Tailleur Coiffeuse Barbier Fermier Jardinier Pêcheur Bûcheron Forgeron Mineur Camionneur Pilote Marin Libraire Professeur Vendeur Caissière Banquier Comptable Acteur Fleuriste Mécanicien Opticien Secrétaire'],
+    ['Le linge', 'Robe Jupe Chemise Chemisier Blouse Pantalon Culotte Gilet Chandail Veste Veston Manteau Tuque Chapeau Casquette Foulard Écharpe Mitaine Gant Bas Chaussette Soulier Botte Pantoufle Sandale Pyjama Jaquette Tablier Ceinture Bretelles Cravate Bouton Collet Manche Poche Dentelle Laine Coton Soie Velours Camisole Maillot Bottine Capuche Jupon'],
+    ['Le Québec', 'Montréal Québec Gaspésie Saguenay Charlevoix Beauce Estrie Mauricie Outaouais Abitibi Rimouski Percé Tadoussac Gatineau Sherbrooke Lévis Laval Chicoutimi Jonquière Matane Fleuve Érable Sirop Tuque Poutine Tourtière Cretons Cipaille Bleuet Cabane Traîneau Ceinture Rigodon Orignal Caribou Huard Castor Harfang Dépanneur Tire Motoneige Hockey Carnaval Bonhomme'],
+    ['Les fruits et légumes', 'Pomme Poire Pêche Prune Cerise Fraise Framboise Bleuet Mûre Raisin Melon Banane Orange Citron Lime Ananas Mangue Kiwi Canneberge Atoca Rhubarbe Carotte Navet Chou Oignon Ail Poireau Céleri Laitue Tomate Patate Radis Betterave Concombre Courge Citrouille Piment Poivron Épinard Brocoli Panais Maïs Pois Fève Asperge Gourgane'],
+    ['La famille', 'Mère Père Maman Papa Fille Fils Sœur Frère Tante Oncle Cousin Cousine Nièce Neveu Parrain Marraine Filleul Bébé Enfant Jumeaux Mamie Papi Aïeul Ancêtre Mari Épouse Époux Conjoint Noces Mariage Baptême Fête Souvenir Photo Album Câlin Bisou Tendresse Amour Foyer Souper Réveillon Visite Gendre Aîné Cadet Benjamin Parenté']
+  ], EN = [
+    ['Animals', 'Cat Dog Horse Cow Pig Sheep Goat Rabbit Hen Duck Turkey Moose Beaver Caribou Bear Wolf Fox Squirrel Skunk Raccoon Marmot Deer Hare Owl Crow Chickadee Gull Loon Trout Salmon Whale Seal Turtle Frog Toad Bee Butterfly Mouse Elephant Giraffe Lion Tiger Monkey Zebra Pigeon Robin Otter'],
+    ['The kitchen', 'Plate Cup Glass Bowl Knife Fork Spoon Kettle Skillet Saucepan Oven Stove Fridge Sink Ladle Spatula Whisk Strainer Teapot Toaster Mug Flour Sugar Salt Pepper Butter Milk Cream Soup Stew Pie Cake Cookie Bread Jam Apron Napkin Cupboard Counter Grater Sieve Recipe Syrup Pantry Pitcher'],
+    ['The house', 'Door Window Roof Wall Floor Ceiling Stairs Parlour Bedroom Kitchen Garage Cellar Attic Porch Balcony Armchair Sofa Chair Table Bed Dresser Mirror Lamp Curtain Carpet Cushion Clock Frame Desk Drawer Closet Shower Bathtub Basin Toilet Chimney Fireplace Hallway Lock Doorbell Tile Brick Shelf Pillow'],
+    ['The garden', 'Rose Tulip Peony Lilac Daisy Lily Iris Dahlia Pansy Violet Daffodil Geranium Petunia Sunflower Grass Lawn Soil Seed Root Stem Leaf Flower Blossom Bud Shovel Rake Hoe Trowel Fence Hedge Tree Maple Fir Birch Tomato Lettuce Radish Parsley Chive Bee Sun Rain Compost Shears Bench'],
+    ['Winter', 'Snow Ice Cold Frost Sleet Blizzard Storm Flake Toque Scarf Mitten Coat Boot Hood Snowshoe Ski Skate Rink Hockey Sleigh Sled Toboggan Shovel Icicle Snowman Igloo Hearth Heater Cocoa Christmas January February December Fir Present Plough Slush Freeze Snowball Sweater Glove Chill'],
+    ['Music', 'Piano Violin Guitar Flute Drum Trumpet Accordion Harmonica Harp Organ Clarinet Saxophone Trombone Banjo Mandolin Song Chorus Verse Melody Rhythm Scale Note Staff Concert Choir Orchestra Singer Dance Waltz Tango Polka Jig Reel Bow String Keyboard Record Radio Opera Ballad Hymn Tempo Cello Fiddle'],
+    ['Clothes', 'Dress Skirt Shirt Blouse Trousers Vest Sweater Jacket Coat Toque Hat Cap Scarf Mitten Glove Sock Shoe Boot Slipper Sandal Pyjamas Nightie Apron Belt Braces Tie Button Collar Sleeve Pocket Lace Wool Cotton Silk Velvet Camisole Swimsuit Hood Petticoat Cardigan Jumper Shawl Buckle Zipper'],
+    ['Fruit and vegetables', 'Apple Pear Peach Plum Cherry Raspberry Blueberry Grape Melon Banana Orange Lemon Lime Pineapple Mango Kiwi Cranberry Rhubarb Carrot Turnip Cabbage Onion Garlic Leek Celery Lettuce Tomato Potato Radish Beetroot Cucumber Squash Pumpkin Pepper Spinach Broccoli Parsnip Corn Pea Bean Asparagus Apricot Fig Date']
+  ];
+  const plain = w => w.replace(/œ/g, 'oe').replace(/Œ/g, 'OE').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  const themes = lang => (lang === 'fr' ? FR : EN).map(([name, s]) => ({ name, words: s.split(' ').filter(w => { const n = plain(w).length; return n >= 3 && n <= 10; }) }));
+  // size of the side, and the ways a word may run (across, down, then the slants)
+  const E = [1, 0], S = [0, 1], SE = [1, 1], NE = [1, -1], LV = [
+    { n: 8, dirs: [E, S] }, { n: 10, dirs: [E, S, SE, NE] }, { n: 12, dirs: [E, S, SE, NE, [-1, 0], [0, -1], [-1, -1], [-1, 1]] }];
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const rev = s => [...s].reverse().join(''), clash = (a, b) => a.includes(b) || b.includes(a) || a.includes(rev(b)) || b.includes(rev(a));
+  // how many different straight lines of the grid spell w, read either way
+  function times(g, n, w) {
+    const seen = new Set(), L = w.length;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) for (const [dx, dy] of [E, S, SE, NE, [-1, 0], [0, -1], [-1, -1], [-1, 1]]) {
+      const ex = x + dx * (L - 1), ey = y + dy * (L - 1); if (ex < 0 || ey < 0 || ex >= n || ey >= n) continue;
+      let k = 0; while (k < L && g[(y + dy * k) * n + x + dx * k] === w[k]) k++;
+      if (k === L) { const a = y * n + x, b = ey * n + ex; seen.add(Math.min(a, b) + '-' + Math.max(a, b)); }
+    }
+    return seen.size;
+  }
+  const cellsIn = (a, b, n) => { const x = a % n, y = a / n | 0, dx = b % n - x, dy = (b / n | 0) - y; return [...Array(Math.max(Math.abs(dx), Math.abs(dy)) + 1).keys()].map(k => (y + Math.sign(dy) * k) * n + x + Math.sign(dx) * k); };
+  // packs the grid with words until only a mystery word's worth of squares is left over
+  function attempt(n, dirs, pool) {
+    const g = Array(n * n).fill(''), used = [], free = new Set(pool); let empty = n * n, repairs = 40;
+    // takes a few words back out when the holes left fit nothing
+    const redo = () => {
+      for (let k = 0; k < 3 && used.length; k++) used.splice(Math.random() * used.length | 0, 1);
+      g.fill(''); empty = n * n; free.clear(); pool.forEach(p => { if (!used.some(q => clash(q.u, p.u))) free.add(p); });
+      for (const q of used) cellsIn(q.a, q.b, n).forEach((i, k) => { if (!g[i]) { g[i] = q.u[k]; empty--; } });
+    };
+    const lens = [...new Set(pool.map(p => p.u.length).filter(l => l >= 5))], goal = lens[Math.random() * lens.length | 0];
+    while (empty > goal) {
+      const need = empty - goal; let found = null;
+      for (const [dx, dy] of shuffle(dirs.slice())) {
+        let top = -1;
+        for (const p of free) {
+          const u = p.u, L = u.length;
+          for (let y = dy < 0 ? L - 1 : 0; y < (dy > 0 ? n - L + 1 : n); y++) for (let x = dx < 0 ? L - 1 : 0; x < (dx > 0 ? n - L + 1 : n); x++) {
+            let fresh = 0, k = 0;
+            for (; k < L; k++) { const c = g[(y + dy * k) * n + x + dx * k]; if (!c) fresh++; else if (c !== u[k]) break; }
+            if (k < L || !fresh || fresh > need) continue;
+            // mostly the placing that fills the most, with a little luck; crossing another word is welcome
+            const score = fresh + (L - fresh) * .4 + Math.random() * 2.5;
+            if (score > top) { top = score; found = { p, x, y, dx, dy }; }
+          }
+        }
+        if (found) break;
+      }
+      if (!found) { if (lens.includes(empty) || !repairs--) break; redo(); continue; }
+      const { p, x, y, dx, dy } = found, L = p.u.length;
+      for (let k = 0; k < L; k++) { const i = (y + dy * k) * n + x + dx * k; if (!g[i]) { g[i] = p.u[k]; empty--; } }
+      used.push({ w: p.w, u: p.u, a: y * n + x, b: (y + dy * (L - 1)) * n + x + dx * (L - 1) });
+      for (const q of free) if (clash(q.u, p.u)) free.delete(q);
+    }
+    const hidden = pool.filter(p => p.u.length === empty && empty >= 5 && !used.some(q => clash(q.u, p.u)));
+    if (!hidden.length || used.length > 28) return null;   // a longer list would not fit beside the grid
+    const m = hidden[Math.random() * hidden.length | 0]; let k = 0;
+    for (let i = 0; i < n * n; i++) if (!g[i]) g[i] = m.u[k++];
+    const s = g.join('');
+    if (used.some(q => times(s, n, q.u) !== 1)) return null;
+    return { g: s, words: used.map(({ w, a, b }) => ({ w, a, b })), mys: m.w };
+  }
+  function make(level, lang, avoid) {
+    const all = themes(lang), names = all.map((_, i) => i).filter(i => all[i].name !== avoid), th = all[names[Math.random() * names.length | 0]];
+    const { n, dirs } = LV[level], pool = th.words.map(w => ({ w, u: plain(w) })).filter(p => p.u.length <= n), t0 = Date.now();
+    for (let k = 0; ; k++) {
+      const r = attempt(n, dirs, pool);
+      if (r) return { l: level, n, theme: th.name, lang, tries: k + 1, ...r };
+      if (Date.now() - t0 > 2500) return null;
+    }
+  }
+  return { make, themes, plain, times, LV };
+})();
+// ---------- the game ----------
+{
+const $ = id => document.getElementById(id), fr = KIT.lang === 'fr', EASY = KIT.easy, KEY = 'mots-caches-game', CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T = fr ? { hint: 'Aide-moi', newg: 'Recommence', size: 'Change la grandeur', go: 'Grille commencée', pick: 'Choisis la grandeur', lv: [['Facile', 'Grosses lettres, de gauche à droite pis de haut en bas'], ['Moyen', 'Avec les diagonales'], ['Difficile', 'Dans tous les sens']], cancel: 'Laisse faire', close: 'Ferme', again: 'Une autre', won: 'Bravo !', mys: 'Le mot mystère :', of: (a, b) => `${a} sur ${b}` }
+  : { hint: 'Help me', newg: 'New game', size: 'Change size', go: 'Grid under way', pick: 'Which size?', lv: [['Easy', 'Big letters, left to right and top to bottom'], ['Medium', 'With diagonals'], ['Hard', 'Every direction']], cancel: 'Cancel', close: 'Close', again: 'Another one', won: 'Well done!', mys: 'The mystery word:', of: (a, b) => `${a} of ${b}` };
+const COL = ['#2fa89a', '#e2574c', '#4a8fe0', '#e0a100', '#9a6bd0', '#4fae4a', '#e0699c', '#e8812a'];
+$('hint').textContent = T.hint; $('newg').textContent = T.newg; $('size').textContent = T.size; $('lh').textContent = T.pick; $('lx').textContent = T.cancel; $('eh').textContent = T.won; $('e1').textContent = T.again; $('e2').textContent = T.close;
+const coll = new Intl.Collator(fr ? 'fr' : 'en');
+// S: {l, n, theme, lang, g letters, words [{w, a, b, c colour}], mys, tip [word index]}
+let S = null, sel = -1, making = false, order = [], items = [];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const won = () => S.words.every(w => w.c != null);
+const xy = i => [i % S.n + .5, Math.floor(i / S.n) + .5];
+const cellsOf = (a, b) => { const n = S.n, x = a % n, y = a / n | 0, dx = b % n - x, dy = (b / n | 0) - y; if (dx && dy && Math.abs(dx) !== Math.abs(dy)) return null; const L = Math.max(Math.abs(dx), Math.abs(dy)); return [...Array(L + 1).keys()].map(k => (y + Math.sign(dy) * k) * n + x + Math.sign(dx) * k); };
+// the listed word not yet found that the line from a to b spells, either way
+function match(a, b) {
+  if (a === b) return -1; const c = cellsOf(a, b); if (!c) return -1; const s = c.map(i => S.g[i]).join(''), r = [...s].reverse().join('');
+  return S.words.findIndex(w => w.c == null && (MOTS.plain(w.w) === s || MOTS.plain(w.w) === r));
+}
+function draw() { $('newg').toggleAttribute('data-ask', under(S));
+  const n = S.n, P = [];
+  S.words.forEach(w => { if (w.c == null) return; const [x1, y1] = xy(w.a), [x2, y2] = xy(w.b); P.push(`<line class="cap" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${COL[w.c % COL.length]}"/>`); });
+  if (sel >= 0) { const [x, y] = xy(sel); P.push(`<circle class="first" cx="${x}" cy="${y}" r=".47"/>`); }
+  const tip = S.words[S.tip];
+  if (tip && tip.c == null && tip.a !== sel) { const [x, y] = xy(tip.a); P.push(`<circle class="tip" cx="${x}" cy="${y}" r=".45"/>`); }
+  if (won()) { const used = new Set(S.words.flatMap(w => cellsOf(w.a, w.b))); for (let i = 0; i < n * n; i++) if (!used.has(i)) { const [x, y] = xy(i); P.push(`<circle class="left" cx="${x}" cy="${y}" r=".42"/>`); } }
+  $('grid').innerHTML = `<svg viewBox="0 0 ${n} ${n}">${P.join('')}<g font-size=".66">${[...S.g].map((c, i) => { const [x, y] = xy(i); return `<text x="${x}" y="${y + .02}">${c}</text>`; }).join('')}</g></svg>`;
+  order.forEach((k, j) => { items[j].classList.toggle('done', S.words[k].c != null); items[j].classList.toggle('tipw', k === S.tip && S.words[k].c == null); });
+  $('stats').textContent = T.of(S.words.filter(w => w.c != null).length, S.words.length); $('hint').disabled = won();
+}
+function build() {
+  order = S.words.map((_, i) => i).sort((a, b) => coll.compare(S.words[a].w, S.words[b].w));
+  $('theme').textContent = S.theme; $('words').innerHTML = ''; items = order.map(k => { const li = document.createElement('li'); li.textContent = S.words[k].w; $('words').append(li); return li; });
+  sel = -1; place(); draw();
+}
+function finish() { $('ep').textContent = T.mys; const b = document.createElement('b'); b.className = 'mys'; b.textContent = S.mys.toLocaleUpperCase(S.lang); $('ep').append(b); $('end').classList.add('on'); }
+function found(k, a, b) {
+  S.words[k].c = S.words.filter(w => w.c != null).length; sel = -1; if (S.tip === k) S.tip = -1; save(); draw();
+  if (won()) { const now = S; setTimeout(() => S === now && finish(), 700); }
+}
+const nudge = () => { if (!CALM) $('grid').animate([{ translate: 0 }, { translate: '-7px' }, { translate: '7px' }, { translate: '-4px' }, { translate: 0 }], 340); };
+function tap(i) {
+  if (sel < 0) { sel = i; return draw(); }
+  if (sel === i) { sel = -1; return draw(); }
+  const k = match(sel, i); if (k >= 0) return found(k);
+  if (!cellsOf(sel, i)) { sel = i; return draw(); }
+  sel = -1; draw(); nudge();
+}
+// two presses, on the first letter then the last; dragging from one to the other works too
+let down = null, last = 0;
+const cellAt = (x, y) => { const r = $('grid').getBoundingClientRect(), i = Math.floor((x - r.left) / r.width * S.n), j = Math.floor((y - r.top) / r.height * S.n); return i < 0 || j < 0 || i >= S.n || j >= S.n ? -1 : j * S.n + i; };
+$('grid').addEventListener('pointerdown', e => { e.preventDefault(); if (!S || making || won() || down) return; const i = cellAt(e.clientX, e.clientY); if (i >= 0) down = { i, x: e.clientX, y: e.clientY, id: e.pointerId }; });
+addEventListener('pointerup', e => {
+  if (!down || e.pointerId !== down.id) return; const p = down; down = null; if (!S || making) return;
+  const now = Date.now(); if (now - last < 180) return; last = now;
+  const j = cellAt(e.clientX, e.clientY), d = Math.hypot(e.clientX - p.x, e.clientY - p.y);
+  if (j >= 0 && j !== p.i) { const k = match(p.i, j); if (k >= 0) return found(k); }
+  if (j === p.i || (EASY && d < 60)) return tap(p.i);
+  // a long slide that is not a word: the press may still have been meant as the last letter
+  if (sel >= 0) { const k = match(sel, p.i); if (k >= 0) return found(k); }
+  sel = -1; draw(); nudge();
+});
+addEventListener('pointercancel', e => { if (down && e.pointerId === down.id) down = null; });
+function start(l) {
+  if (making) return; making = true; const avoid = S && S.theme; $('felt').style.cursor = 'wait';
+  setTimeout(() => {
+    let r = null; while (!r) r = MOTS.make(l, KIT.lang, avoid);
+    delete r.tries; S = { ...r, tip: -1 }; making = false; $('felt').style.cursor = ''; build(); save();
+  }, 30);
+}
+$('hint').onclick = () => {
+  if (!S || making || won()) return;
+  if (!S.words[S.tip] || S.words[S.tip].c != null) { const left = S.words.map((w, i) => w.c == null ? i : -1).filter(i => i >= 0); S.tip = left[Math.random() * left.length | 0]; }
+  sel = -1; save(); draw();
+};
+// each level keeps its own game, so changing level never loses anything
+const under = g => !!g && g.words.some(w => w.c != null) && g.words.some(w => w.c == null), kept = l => { try { const g = JSON.parse(localStorage.getItem(KEY + '-' + l)); return under(g) && g.l === l && g.lang === KIT.lang ? g : null; } catch (e) { return null; } };
+function resize(l) { if (making || (S && S.l === l && !won())) return; try { if (S) localStorage.setItem(KEY + '-' + S.l, JSON.stringify(S)); } catch (e) {} const g = kept(l); if (!g) return start(l); S = g; sel = -1; build(); save(); }
+$('size').onclick = () => { $('end').classList.remove('on'); document.querySelectorAll('.lv').forEach((b, i) => { const g = S && S.l === i ? S : kept(i); b.innerHTML = `${T.lv[i][0]}<small>${under(g) ? `${T.go}, ${T.of(g.words.filter(w => w.c != null).length, g.words.length)}` : T.lv[i][1]}</small>`; b.classList.toggle('cur', !!S && S.l === i); }); $('lev').classList.add('on'); };
+$('newg').onclick = () => { if (!S || making) return; $('end').classList.remove('on'); start(S.l); };
+$('lx').onclick = () => $('lev').classList.remove('on');
+document.querySelectorAll('.lv').forEach((b, i) => { b.onclick = () => { $('lev').classList.remove('on'); resize(i); }; });
+$('e1').onclick = () => { $('end').classList.remove('on'); start(S.l); };
+$('e2').onclick = () => $('end').classList.remove('on');
+
+// ---------- where things go: the list touches the grid on the far side from the hand; spare room goes beyond it ----------
+const ctx = document.createElement('canvas').getContext('2d');
+function place() {
+  const W = $('felt').clientWidth, H = $('felt').clientHeight; if (!S || !W || !H) return;
+  const m = 6, gap = 12, n = order.length, side = W >= H * .98, right = KIT.hand === 'right', big = Math.min(W, H) >= 600, small = W < 600 && H < 600, list = $('list'), ul = $('words'), th = $('theme');
+  let fs = big ? (n > 20 ? 22 : 24) : 16;
+  ctx.font = `600 ${fs}px Barlow, "Helvetica Neue", Arial`;
+  const colW = Math.ceil(Math.max(...S.words.map(w => ctx.measureText(w.w).width))) + 6;
+  th.style.fontSize = (big ? 26 : 18) + 'px'; ul.style.fontSize = fs + 'px';
+  let cols, lh, G, gx, gy, lx, ly, lw;
+  if (side) {
+    const headH = big ? (n > 24 ? 40 : 66) : 46, room = H - 2 * m - headH;
+    cols = 1; while (cols < 3 && room / Math.ceil(n / cols) < fs * (big ? 1.14 : 1.12)) cols++;
+    lh = Math.floor(Math.min(fs * 1.55, room / Math.ceil(n / cols)));
+    lw = Math.max(cols * colW + (cols - 1) * 14, big ? 150 : 100);
+    G = Math.floor(Math.min(H - 2 * m, W - lw - gap - 2 * m));
+    gx = right ? W - m - G : m; lx = right ? gx - gap - lw : gx + G + gap; gy = H - m - G;
+  } else {
+    cols = Math.min(3, Math.max(2, Math.floor((W - 2 * m + 14) / (colW + 14))));
+    lh = Math.round(fs * (small ? 1.16 : 1.4)); lw = W - 2 * m;
+    th.style.width = lw + 'px';
+    const listH = Math.ceil(n / cols) * lh + (big ? 38 : 26);
+    G = Math.floor(Math.min(W - 2 * m, H - listH - 6 - 2 * m)); gx = (W - G) / 2; gy = H - m - listH - 6 - G; lx = m; ly = H - m - listH;
+  }
+  Object.assign($('grid').style, { left: gx + 'px', top: gy + 'px', width: G + 'px', height: G + 'px' });
+  ul.style.gridTemplateRows = `repeat(${Math.ceil(n / cols)},${lh}px)`; ul.style.gridTemplateColumns = side ? `repeat(${cols},${colW}px)` : `repeat(${cols},minmax(0,1fr))`; ul.style.lineHeight = lh + 'px';
+  th.style.width = lw + 'px'; th.style.textAlign = side && right ? 'right' : 'left'; ul.style.justifyContent = side && right ? 'end' : 'start';
+  list.style.left = lx + 'px'; list.style.width = lw + 'px';
+  list.style.top = (side ? Math.max(m, Math.min(gy, H - m - list.offsetHeight)) : ly) + 'px';
+}
+let rt; const re = () => { clearTimeout(rt); rt = setTimeout(place, 40); }; addEventListener('resize', re); addEventListener('kit-hand', re); new ResizeObserver(re).observe($('felt'));
+document.fonts?.ready.then(re);
+let old = null; try { old = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+if (old && old.g && old.words && old.lang === KIT.lang) { S = old; build(); if (won()) start(S.l); } else start(old && old.l != null ? old.l : 0);
+}
+</script>
+<style>
+html.railed header{display:none}
+html.railed .box{max-width:440px;max-height:100%;overflow:auto}
+html.railed .box .row{gap:16px;flex-direction:column}
+html.railed .box button{min-height:68px;font-size:22px;touch-action:none}
+html.railed .box .lv.cur,html.railed .box .lv.cur small{color:#111}html.railed .box .lv.cur{background:#ffcc00;border-color:#ffcc00}
+html.railed .box .lv{margin-bottom:14px;font-size:24px}
+html.railed .box .row button{border-radius:34px}
+@media(max-height:420px){html.railed .box{padding:12px}html.railed .box h2{font-size:28px;margin:0 0 6px}html.railed .box p{margin:0 0 8px}html.railed .box button{min-height:52px;font-size:20px}html.railed .box .lv{margin-bottom:12px;font-size:20px}html.railed .box .lv small{display:none}html.railed .box .row{gap:12px}}
+</style>
+</body>
+</html>

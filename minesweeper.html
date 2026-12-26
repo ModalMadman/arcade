@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-minesweeper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Minesweeper</title>
+<style>
+/* Layout idea: a sea chart. Unswept water is teal tile, swept water is chart paper with italic soundings, flags are red buoys. One column, controls at thumb height. */
+:root{
+  --paper:#e9eef0;
+  --sheet:#f6f8f7;
+  --ink:#12283a;
+  --muted:#5b7183;
+  --water:#3f8a96;
+  --water-hi:#63a9b3;
+  --water-lo:#2c6c78;
+  --rule:#c3d0d6;
+  --buoy:#d2382b;
+  --n1:#1d5fa8; --n2:#1f7a4d; --n3:#c2362b; --n4:#4a3a9c;
+  --n5:#8a3b1c; --n6:#0f7c86; --n7:#12283a; --n8:#6b7780;
+  --display:"Zilla Slab", Rockwell, "Roboto Slab", Georgia, serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0c1a24; --sheet:#132633; --ink:#dfe9ee; --muted:#8aa0ae;
+    --water:#2f7482; --water-hi:#4a93a0; --water-lo:#1f5560; --rule:#24404f; --buoy:#f0564a;
+    --n1:#6fb1f2; --n2:#63c990; --n3:#ff7d72; --n4:#b3a4ff;
+    --n5:#f0a070; --n6:#5fd3dc; --n7:#dfe9ee; --n8:#93a3ad;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0c1a24; --sheet:#132633; --ink:#dfe9ee; --muted:#8aa0ae;
+  --water:#2f7482; --water-hi:#4a93a0; --water-lo:#1f5560; --rule:#24404f; --buoy:#f0564a;
+  --n1:#6fb1f2; --n2:#63c990; --n3:#ff7d72; --n4:#b3a4ff;
+  --n5:#f0a070; --n6:#5fd3dc; --n7:#dfe9ee; --n8:#93a3ad;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--paper);color:var(--ink);font-family:var(--mono);font-size:14px;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;overflow:hidden;
+}
+.app{height:100%;max-width:560px;margin:0 auto;padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-family:var(--display);font-weight:700;font-size:26px;line-height:1;letter-spacing:.01em}
+.sub{color:var(--muted);font-size:11px;margin-top:5px;letter-spacing:.06em;text-transform:uppercase}
+.new{
+  font:600 13px var(--mono);color:var(--paper);background:var(--ink);border:0;border-radius:6px;
+  padding:10px 14px;min-height:40px;cursor:pointer;
+}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
+.levels button{
+  font:500 13px var(--mono);background:transparent;color:var(--ink);border:0;padding:9px 4px;min-height:38px;cursor:pointer;
+  border-left:1.5px solid var(--ink);
+}
+.levels button:first-child{border-left:0}
+.levels button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.readout{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums}
+.readout .k{color:var(--muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-right:6px}
+.readout .v{font-weight:600;font-size:18px}
+.status{font-family:var(--display);font-style:italic;font-weight:600;font-size:16px;text-align:center;flex:1;white-space:nowrap}
+.status.lost{color:var(--buoy)}
+.wrap{flex:1;min-height:0;display:flex;overflow:auto;overscroll-behavior:contain}
+.board.scroll{touch-action:pan-x pan-y}
+.board{
+  display:grid;grid-template-columns:repeat(var(--cols),var(--cell));grid-auto-rows:var(--cell);gap:2px;
+  padding:4px;background:var(--sheet);border:1.5px solid var(--ink);border-radius:4px;touch-action:none;
+  margin:auto;flex:none;
+}
+.c{
+  border:0;border-radius:2px;padding:0;display:flex;align-items:center;justify-content:center;
+  font-family:var(--display);font-style:italic;font-weight:700;font-size:calc(var(--cell)*.62);line-height:1;
+  background:var(--water);color:var(--ink);cursor:pointer;
+  box-shadow:inset 1.5px 1.5px 0 var(--water-hi), inset -1.5px -1.5px 0 var(--water-lo);
+}
+.c.r{background:transparent;box-shadow:inset 0 0 0 .5px var(--rule);cursor:default}
+.c.press{background:var(--water-lo);box-shadow:none;animation:holdfill var(--hold,.18s) linear forwards}
+@keyframes holdfill{from{background:var(--water-lo)}to{background:var(--buoy)}}
+.c.boom{background:var(--buoy);box-shadow:none}
+.c svg{width:68%;height:68%;display:block;pointer-events:none}
+.c.wrong{position:relative}
+.c.wrong::after{content:"";position:absolute;inset:12%;background:
+  linear-gradient(45deg,transparent 46%,var(--ink) 46%,var(--ink) 54%,transparent 54%),
+  linear-gradient(-45deg,transparent 46%,var(--ink) 46%,var(--ink) 54%,transparent 54%)}
+.n1{color:var(--n1)}.n2{color:var(--n2)}.n3{color:var(--n3)}.n4{color:var(--n4)}
+.n5{color:var(--n5)}.n6{color:var(--n6)}.n7{color:var(--n7)}.n8{color:var(--n8)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modes button{
+  font:600 15px var(--mono);min-height:52px;border-radius:8px;border:1.5px solid var(--ink);
+  background:transparent;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.modes button svg{width:20px;height:20px}
+.modes button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.help{color:var(--muted);font-size:11.5px;text-align:center;line-height:1.45}
+button:focus-visible{outline:2.5px solid var(--buoy);outline-offset:2px}
+@media (max-height:620px){ .help{display:none} h1{font-size:22px} .app{gap:8px;padding-top:8px} }
+@media (prefers-reduced-motion:no-preference){
+  .c.pop{animation:pop .16s ease-out}
+  @keyframes pop{from{transform:scale(.82)}to{transform:scale(1)}}
+}
+</style>
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+<script>
+/* Keeps the game in progress when the game or the app is closed. */
+{let take=null;const K='minesweeper-now';
+const keep=()=>{try{if(take)localStorage.setItem(K,JSON.stringify(take()))}catch(e){}};
+addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>{if(document.hidden)keep()});
+window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse(localStorage.getItem(K))||{}}catch(e){}start(d)}}}}
+</script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>Minesweeper</h1>
+      <div class="sub" id="sub">Chart 8 × 11</div>
+    </div>
+    <button class="new" id="new" type="button" data-rail="rare">New game</button>
+  </header>
+
+  <div class="levels" role="group" aria-label="Difficulty">
+    <button type="button" id="lv-easy" data-level="easy">Easy</button>
+    <button type="button" id="lv-medium" data-level="medium">Medium</button>
+    <button type="button" id="lv-hard" data-level="hard">Hard</button>
+  </div>
+
+  <div class="readout">
+    <div><span class="k">Mines</span><span class="v" id="left">12</span></div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <div><span class="k">Time</span><span class="v" id="time">0</span></div>
+  </div>
+
+  <div class="wrap" id="wrap"><div class="board" id="board"></div></div>
+
+  <button id="goon" type="button" data-rail="often" data-rail-main hidden>Keep going</button>
+  <div class="modes" role="group" aria-label="What a tap does">
+    <button type="button" id="mode-flag" data-mode="flag" data-rail="often"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 2v16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 3l9 3.5L7 10z" fill="var(--buoy)"/></svg>Flag</button>
+    <button type="button" id="mode-dig" data-mode="dig" data-rail="often">Dig</button>
+  </div>
+  <p class="help" id="help">Tap to dig, hold to flag. Tap a number to clear around it once its mines are flagged.</p>
+</div>
+
+<script>
+(function(){
+  var LEVELS = {
+    easy:   {cols:8,  rows:11, mines:12},
+    medium: {cols:10, rows:15, mines:25},
+    hard:   {cols:12, rows:19, mines:48}
+  };
+  var FLAG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 2.5v15" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/><path d="M7 3l10 3.75L7 10.5z" fill="var(--buoy)"/></svg>';
+  var MINE = '<svg viewBox="0 0 20 20" aria-hidden="true"><g stroke="var(--ink)" stroke-width="2" stroke-linecap="round"><path d="M10 1.5v17M1.5 10h17M4 4l12 12M16 4L4 16"/></g><circle cx="10" cy="10" r="5.6" fill="var(--ink)"/><circle cx="8" cy="8" r="1.4" fill="var(--sheet)"/></svg>';
+
+  var $ = function(id){ return document.getElementById(id); };
+  var boardEl = $('board'), wrapEl = $('wrap');
+  var S;            // game state, plain JSON
+  var EASY = !!(window.KIT && KIT.easy);
+  var cells = [];   // button elements
+  var startedAt = 0, ticker = null;
+
+  function fresh(level, mode){
+    var L = LEVELS[level], n = L.cols * L.rows, z = [];
+    for (var i = 0; i < n; i++) z.push(0);
+    return {level:level, cols:L.cols, rows:L.rows, mines:L.mines,
+            mine:z.slice(), adj:z.slice(), st:z.slice(), // st: 0 hidden, 1 revealed, 2 flagged
+            placed:false, over:'', boom:-1, elapsed:0, mode:mode || 'dig'};
+  }
+
+  function neighbours(i){
+    var c = i % S.cols, r = (i - c) / S.cols, out = [];
+    for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++){
+      if (!dr && !dc) continue;
+      var rr = r + dr, cc = c + dc;
+      if (rr >= 0 && rr < S.rows && cc >= 0 && cc < S.cols) out.push(rr * S.cols + cc);
+    }
+    return out;
+  }
+
+  function placeMines(safe){
+    var keep = {}; keep[safe] = 1;
+    neighbours(safe).forEach(function(j){ keep[j] = 1; });
+    var pool = [];
+    for (var i = 0; i < S.mine.length; i++) if (!keep[i]) pool.push(i);
+    for (var k = 0; k < S.mines; k++){
+      var p = k + Math.floor(Math.random() * (pool.length - k));
+      var t = pool[k]; pool[k] = pool[p]; pool[p] = t;
+      S.mine[pool[k]] = 1;
+    }
+    for (i = 0; i < S.mine.length; i++){
+      var a = 0; neighbours(i).forEach(function(j){ a += S.mine[j]; });
+      S.adj[i] = a;
+    }
+    S.placed = true;
+    startedAt = Date.now();
+    startTicker();
+  }
+
+  function reveal(i, popped){
+    if (S.st[i] !== 0) return;
+    if (S.mine[i]){ lose(i); return; }
+    var stack = [i];
+    while (stack.length){
+      var j = stack.pop();
+      if (S.st[j] !== 0) continue;
+      S.st[j] = 1; popped.push(j);
+      if (S.adj[j] === 0) neighbours(j).forEach(function(k){ if (S.st[k] === 0 && !S.mine[k]) stack.push(k); });
+    }
+  }
+
+  function dig(i){
+    if (S.over) return;
+    var popped = [];
+    if (S.st[i] === 0){
+      if (!S.placed) placeMines(i);
+      reveal(i, popped);
+    } else if (S.st[i] === 1 && S.adj[i] > 0){
+      var nb = neighbours(i), flags = 0;
+      nb.forEach(function(j){ if (S.st[j] === 2) flags++; });
+      if (flags === S.adj[i]){
+        for (var k = 0; k < nb.length && !S.over; k++) reveal(nb[k], popped);
+      }
+    }
+    if (!S.over) checkWin();
+    render(popped);
+  }
+
+  function flag(i){
+    if (S.over) return;
+    if (S.st[i] === 1){ dig(i); return; }
+    S.st[i] = S.st[i] === 2 ? 0 : 2;
+    buzz(12);
+    render([i]);
+  }
+
+  function lose(i){
+    S.over = 'lost'; S.boom = i; stopTicker(); buzz([40, 60, 120]);
+  }
+
+  function checkWin(){
+    for (var i = 0; i < S.st.length; i++) if (!S.mine[i] && S.st[i] !== 1) return;
+    S.over = 'won'; stopTicker();
+    for (i = 0; i < S.st.length; i++) if (S.mine[i]) S.st[i] = 2;
+    var best = getBest(S.level);
+    if (best === null || S.elapsed < best) setBest(S.level, S.elapsed);
+    buzz([20, 40, 20]);
+  }
+
+  function buzz(p){ try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function getBest(level){
+    try { var v = localStorage.getItem('minesweeper-best-' + level); return v === null ? null : Number(v); } catch (e) { return null; }
+  }
+  function setBest(level, v){ try { localStorage.setItem('minesweeper-best-' + level, String(v)); } catch (e) {} }
+
+  function startTicker(){
+    stopTicker(true);
+    ticker = setInterval(function(){
+      S.elapsed = Math.min(999, Math.floor((Date.now() - startedAt) / 1000));
+      $('time').textContent = S.elapsed;
+    }, 250);
+  }
+  function stopTicker(keep){
+    if (ticker){ clearInterval(ticker); ticker = null; }
+    if (!keep && S && S.placed && startedAt) S.elapsed = Math.min(999, Math.floor((Date.now() - startedAt) / 1000));
+  }
+
+  function build(){
+    boardEl.innerHTML = ''; cells = [];
+    boardEl.style.setProperty('--cols', S.cols);
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < S.st.length; i++){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'c'; b.dataset.i = i; b.tabIndex = -1;
+      cells.push(b); frag.appendChild(b);
+    }
+    boardEl.appendChild(frag);
+    wrapEl.scrollTop = 0; wrapEl.scrollLeft = 0;
+    size();
+  }
+
+  function size(){
+    var w = wrapEl.clientWidth, h = wrapEl.clientHeight;
+    if (!w || !h) return;
+    var pad = 11; // board padding and border
+    var cw = (w - pad - (S.cols - 1) * 2) / S.cols;
+    var ch = (h - pad - (S.rows - 1) * 2) / S.rows;
+    // If fitting the whole chart on screen makes cells too small to press reliably, keep them big and let the chart scroll.
+    var fit = Math.floor(Math.min(cw, ch)), cell, scroll = false;
+    if (fit >= 34) cell = Math.min(innerWidth < 700 ? (EASY ? 70 : 46) : 118, fit);
+    else { cell = Math.max(30, Math.min(46, Math.floor(cw))); scroll = true; }
+    boardEl.classList.toggle('scroll', scroll);
+    boardEl.style.setProperty('--cell', cell + 'px');
+  }
+
+  function render(popped){
+    var flags = 0;
+    for (var i = 0; i < cells.length; i++){
+      var b = cells[i], st = S.st[i], cls = 'c', html = '', label = 'Hidden';
+      if (st === 2) flags++;
+      if (st === 1){
+        cls += ' r'; label = S.adj[i] ? String(S.adj[i]) : 'Clear';
+        if (S.adj[i]){ cls += ' n' + S.adj[i]; html = String(S.adj[i]); }
+      } else if (S.over === 'lost' && S.mine[i] && (!EASY || i === S.boom) && st !== 2){
+        cls += ' r' + (i === S.boom ? ' boom' : ''); html = MINE; label = 'Mine';
+      } else if (st === 2){
+        html = FLAG; label = 'Flagged';
+        if (S.over === 'lost' && !S.mine[i]) cls += ' wrong';
+      }
+      if (b.className.replace(' pop', '') !== cls || b.innerHTML !== html){
+        b.className = cls; b.innerHTML = html;
+      }
+      b.setAttribute('aria-label', label);
+    }
+    if (popped && popped.length && popped.length < 12){
+      popped.forEach(function(j){ cells[j].classList.add('pop'); });
+    }
+    var saved = EASY && S.over === 'lost';   // a struck mine can still be taken back
+    document.body.classList.toggle('lost', saved);
+    $('goon').hidden = !saved;
+    document.querySelector('.modes').hidden = saved;
+    // while the game can still be saved, wiping it asks first
+    ['new', 'lv-easy', 'lv-medium', 'lv-hard'].forEach(function(id){ $(id).toggleAttribute('data-ask', saved); });
+    $('left').textContent = S.mines - flags;
+    $('time').textContent = S.elapsed;
+    var L = S.cols + ' × ' + S.rows, best = getBest(S.level);
+    $('sub').textContent = 'Chart ' + L + (best !== null ? ' · best ' + best + ' s' : '');
+    var s = $('status');
+    s.className = 'status' + (S.over === 'lost' ? ' lost' : '');
+    s.textContent = S.over === 'won' ? 'Swept in ' + S.elapsed + ' s' : S.over === 'lost' ? 'Mine struck' : '';
+    ['easy', 'medium', 'hard'].forEach(function(k){ $('lv-' + k).setAttribute('aria-pressed', String(k === S.level)); });
+    $('mode-dig').setAttribute('aria-pressed', String(S.mode === 'dig'));
+    $('mode-flag').setAttribute('aria-pressed', String(S.mode === 'flag'));
+    $('help').textContent = S.mode === 'dig'
+      ? 'Tap to dig, hold to flag. Tap a number to clear around it once its mines are flagged.'
+      : 'Tap to flag, hold to dig. Tap a number to clear around it once its mines are flagged.';
+  }
+
+  function newGame(level){
+    stopTicker(true);
+    S = fresh(level || S.level, S ? S.mode : 'dig');
+    startedAt = 0;
+    build(); render();
+  }
+
+  // Pointer input: tap acts by mode, hold does the other action.
+  var press = null, lastTap = 0;
+  function cellAt(e){
+    var t = e.target.closest ? e.target.closest('.c') : null;
+    return t ? Number(t.dataset.i) : -1;
+  }
+  boardEl.addEventListener('pointerdown', function(e){
+    if (e.button === 2) return;
+    var i = cellAt(e); if (i < 0 || S.over) return;
+    if (EASY){ if (Date.now() - lastTap < 350) return; lastTap = Date.now(); }
+    clearPress();
+    press = {i:i, x:e.clientX, y:e.clientY, held:false, timer:null};
+    // A hold that flags is quick, so a short hold rarely digs by accident. A hold that digs is slow, so a slow tap never digs.
+    var holdMs = EASY ? 220 : S.mode === 'dig' ? 180 : 450;   // easy touch: a long press always plants or lifts a flag, never digs
+    boardEl.style.setProperty('--hold', holdMs + 'ms');
+    if (S.st[i] !== 1) cells[i].classList.add('press');
+    press.timer = setTimeout(function(){
+      if (!press) return;
+      press.held = true;
+      cells[press.i].classList.remove('press');
+      if (S.st[press.i] !== 1){ if (EASY || S.mode === 'dig') flag(press.i); else { buzz(12); dig(press.i); } }
+    }, holdMs);
+  });
+  boardEl.addEventListener('pointermove', function(e){
+    if (press && !EASY && (Math.abs(e.clientX - press.x) > 12 || Math.abs(e.clientY - press.y) > 12)) clearPress();
+  });
+  boardEl.addEventListener('pointerup', function(e){
+    if (!press) return;
+    var p = press; clearPress();
+    if (p.held) return;
+    if (S.mode === 'flag') flag(p.i); else if (S.st[p.i] !== 2) dig(p.i);
+  });
+  boardEl.addEventListener('pointercancel', clearPress);
+  boardEl.addEventListener('pointerleave', function(){ if (!EASY) clearPress(); });
+  boardEl.addEventListener('contextmenu', function(e){
+    e.preventDefault();
+    var i = cellAt(e);
+    if (i >= 0 && e.button === 2) flag(i);
+  });
+  function clearPress(){
+    if (!press) return;
+    clearTimeout(press.timer);
+    if (cells[press.i]) cells[press.i].classList.remove('press');
+    press = null;
+  }
+
+  $('new').addEventListener('click', function(){ newGame(); });
+  // easy touch: a mine hit by a slip gets a flag and the game goes on
+  $('goon').addEventListener('click', function(){
+    S.st[S.boom] = 2; S.over = ''; S.boom = -1; startedAt = Date.now() - S.elapsed * 1000; startTicker(); checkWin(); render();
+  });
+  document.querySelector('.levels').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (b) newGame(b.dataset.level);
+  });
+  document.querySelector('.modes').addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (b){ S.mode = b.dataset.mode; render(); }
+  });
+  window.addEventListener('resize', size);
+  if (window.ResizeObserver) new ResizeObserver(size).observe(wrapEl);
+
+  function start(data){
+    var ok = data && LEVELS[data.level] && data.st && data.st.length === data.cols * data.rows;
+    if (ok){
+      S = data;
+      build(); render();
+      if (S.placed && !S.over){ startedAt = Date.now() - S.elapsed * 1000; startTicker(); }
+    } else {
+      S = null; S = fresh('easy', 'dig'); build(); render();
+    }
+  }
+  var hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(function(){ return S; });
+  if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+})();
+</script>
+<style>
+/* Inside the arcade: New game, Keep going and the two tap modes are in the rail. The frame holds the levels, the count and the board. */
+html.railed .app{max-width:none!important;padding:8px 10px;gap:8px}
+html.railed header,html.railed .help,html.railed .modes,html.railed #goon{display:none!important}
+html.railed .levels{gap:12px;border:0;overflow:visible;flex:none}
+html.railed .levels button{min-height:48px!important;font-size:18px!important;border:2px solid var(--k-ink)!important;border-radius:8px!important;padding:0 4px!important;touch-action:none}
+html.railed .levels button[aria-pressed=true]{background:var(--k-ink);color:var(--k-page)}
+html.railed .readout{align-items:center;flex:none}
+@media (min-width:700px){
+  html.railed .levels button{min-height:62px!important;font-size:22px!important}
+  html.railed .readout .k{font-size:19px!important}
+  html.railed .readout .v{font-size:28px!important}
+}
+/* a wide frame (iPad on its side): the board stands right beside the arcade's buttons, so her eyes do not travel; the levels and the count are on the far side */
+@media (min-width:700px) and (min-aspect-ratio:1/1){
+  html.railed.g-minesweeper .app,html.railed.easy.g-minesweeper .app{max-width:none!important;width:100%}
+  html.railed .app{display:grid;grid-template-columns:minmax(0,1fr) 172px;grid-template-rows:auto auto minmax(0,1fr);column-gap:12px;row-gap:28px}
+  /* everything is kept together beside the arcade's buttons: the empty room goes to the far side */
+  html.railed .wrap{justify-content:flex-start!important}html.railed .wrap .board{margin-left:0!important;margin-right:auto!important}
+  html.railed[data-hand=right] .wrap{justify-content:flex-end!important}html.railed[data-hand=right] .wrap .board{margin-left:auto!important;margin-right:0!important}
+  html.railed .levels{grid-area:1/2;grid-template-columns:1fr}
+  html.railed .readout{grid-area:2/2;flex-direction:column;gap:14px}
+  html.railed .status{flex:none;white-space:normal;min-height:26px;order:3}
+  html.railed .wrap{grid-area:1/1/4/2;height:100%}
+  html.railed[data-hand=right] .app{grid-template-columns:172px minmax(0,1fr)}
+  html.railed[data-hand=right] .levels{grid-column:1}
+  html.railed[data-hand=right] .readout{grid-column:1}
+  html.railed[data-hand=right] .wrap{grid-column:2}
+}
+/* a very low frame (phone on its side): levels in a row beside the board, which scrolls */
+@media (max-height:320px){
+  html.railed .app{display:grid;grid-template-columns:300px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px}
+  html.railed .levels{grid-area:1/1;grid-template-columns:repeat(3,1fr);gap:12px}
+  html.railed .levels button{min-height:48px!important;font-size:18px!important}
+  html.railed .readout{grid-area:2/1;align-self:start;flex-direction:row;justify-content:space-between}
+  html.railed .wrap{grid-area:1/2/3/3;height:100%}
+  html.railed[data-hand=right] .app{grid-template-columns:minmax(0,1fr) 300px}
+  html.railed[data-hand=right] .levels,html.railed[data-hand=right] .readout{grid-column:2}
+  html.railed[data-hand=right] .wrap{grid-column:1}
+}
+</style>
+</body>
+</html>

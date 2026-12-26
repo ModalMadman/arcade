@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-2048">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2048</title>
+<style>
+:root{color-scheme:dark;--bg:#16223f;--deep:#0d1630;--cell:#22345a;--ink:#f4efe6;--dim:#a9b6d3;--acc:#ffc93c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 80% at 50% 0%,#24386a 0%,var(--bg) 55%,var(--deep) 100%);color:var(--ink);font:16px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip;display:flex;justify-content:center}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+</head>
+<body>
+<style>
+main{width:min(94vw,460px);padding:20px 0 32px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:52px;line-height:1.05;font-weight:800;color:var(--acc);text-shadow:0 4px 0 #b8771a}
+.scores{display:flex;gap:8px}
+.sc{background:var(--deep);border-radius:12px;padding:6px 14px;text-align:center;min-width:76px}
+.sc span{display:block;font-size:13px;color:var(--dim);line-height:1.2}
+.sc b{font-size:22px;line-height:1.2}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0;flex-wrap:wrap}
+.bar p{margin:0;color:var(--dim);font-size:15px}
+.btns{display:flex;gap:8px}
+.btns button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#ff8a3d;color:#1b1206;font-weight:700;font-size:16px;box-shadow:0 3px 0 #b5531a}
+.btns button.alt{background:var(--cell);color:var(--ink);box-shadow:0 3px 0 #0b1328}
+.btns button:disabled{opacity:.45;cursor:default}
+.board{--w:min(94vw,460px);--g:calc(var(--w)*.028);--s:calc((var(--w) - 5*var(--g))/4);position:relative;width:var(--w);height:var(--w);background:var(--deep);border-radius:18px;padding:var(--g);display:grid;grid-template-columns:repeat(4,var(--s));gap:var(--g);touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 18px 40px #0007,inset 0 0 0 2px #2c4170}
+.board i{background:var(--cell);border-radius:10px}
+.t{position:absolute;left:var(--g);top:var(--g);width:var(--s);height:var(--s);transform:translate(calc(var(--c)*(var(--s) + var(--g))),calc(var(--r)*(var(--s) + var(--g))));transition:transform .11s ease-in-out;z-index:2}
+.t div{width:100%;height:100%;border-radius:10px;display:grid;place-items:center;font-weight:800;line-height:1;font-size:calc(var(--s)*.42)}
+.t.new div{animation:pop .18s ease .08s backwards}
+.t.mg div{animation:bump .18s ease}
+@keyframes pop{from{transform:scale(0)}}
+@keyframes bump{50%{transform:scale(1.14)}}
+.ov{position:absolute;inset:0;border-radius:18px;background:#0d1630d9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:5;text-align:center;padding:20px}
+.ov.on{display:flex;animation:fade .3s ease}
+@keyframes fade{from{opacity:0}}
+.ov h2{margin:0;font-size:44px;line-height:1.05;color:var(--acc)}
+.ov p{margin:0;color:var(--dim)}
+.help{margin-top:18px;color:var(--dim);font-size:15px}
+</style>
+<main>
+  <header>
+    <h1>2048</h1>
+    <div class="scores">
+      <div class="sc"><span>Score</span><b id="score">0</b></div>
+      <div class="sc"><span>Best</span><b id="best">0</b></div>
+    </div>
+  </header>
+  <div class="bar">
+    <p>Join the tiles, reach 2048.</p>
+    <div class="btns">
+      <button class="alt" id="undo" data-rail="often" data-rail-main disabled>Undo</button>
+      <button id="new" data-rail="rare">New game</button>
+    </div>
+  </div>
+  <div class="board" id="board">
+    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    <div class="ov" id="ov"><h2 id="ovt"></h2><p id="ovp"></p><div class="btns" id="ovb"></div></div>
+  </div>
+  <p class="help">Swipe on the board, or use the arrow keys or WASD. Matching numbers merge when they collide. Your game is kept if you leave and come back.</p>
+</main>
+<script>
+{
+const N=4, K='g2048', board=document.getElementById('board'), $=id=>document.getElementById(id);
+const COL={2:['#fffdf6','#111'],4:['#d5ebe7','#111'],8:['#a9d9d0','#111'],16:['#ffe680','#1a1400'],32:['#ffcc00','#1a1400'],64:['#d0021b','#fff'],128:['#a30016','#fff'],256:['#111','#ffcc00'],512:['#111','#fffdf6'],1024:['#ffe680','#a30016'],2048:['#ffcc00','#a30016']};
+let tiles=[], id=0, score=0, best=0, hist=[], won=false, keep=false, busy=false;
+try{best=+localStorage.getItem(K+'b')||0}catch(e){}
+
+function el(t){
+  const d=document.createElement('div');d.className='t new';d.innerHTML='<div></div>';
+  board.appendChild(d);t.el=d;paint(t);place(t);return t;
+}
+function paint(t){
+  const [bg,fg]=COL[t.v]||['#7ee0ff','#08202a'], d=t.el.firstChild, n=String(t.v).length;
+  d.textContent=t.v;d.style.background=bg;d.style.color=fg;
+  d.style.fontSize=`calc(var(--s)*${n<3?.42:n<4?.34:n<5?.27:.22})`;
+  d.style.boxShadow=t.v>=128?`0 0 calc(var(--s)*.18) ${bg}aa`:'none';
+}
+function place(t){t.el.style.setProperty('--r',t.r);t.el.style.setProperty('--c',t.c)}
+function at(r,c){return tiles.find(t=>t.r===r&&t.c===c)}
+function empty(){const e=[];for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(!at(r,c))e.push([r,c]);return e}
+function spawn(){
+  const e=empty();if(!e.length)return;
+  const [r,c]=e[Math.floor(Math.random()*e.length)];
+  tiles.push(el({id:++id,r,c,v:Math.random()<.9?2:4}));
+}
+function snap(){const g=Array.from({length:N},()=>Array(N).fill(0));tiles.forEach(t=>g[t.r][t.c]=t.v);return g}
+function load(g,s){
+  tiles.forEach(t=>t.el.remove());tiles=[];
+  g.forEach((row,r)=>row.forEach((v,c)=>{if(v)tiles.push(el({id:++id,r,c,v}))}));
+  score=s;
+}
+function save(){try{localStorage.setItem(K,JSON.stringify({g:snap(),s:score,won,keep}));localStorage.setItem(K+'b',best)}catch(e){}}
+function ui(){
+  $('score').textContent=score;if(score>best)best=score;$('best').textContent=best;
+  $('undo').disabled=!hist.length;
+}
+function canMove(){
+  if(empty().length)return true;
+  for(const t of tiles){const a=at(t.r,t.c+1),b=at(t.r+1,t.c);if((a&&a.v===t.v)||(b&&b.v===t.v))return true}
+  return false;
+}
+function move(dir){
+  if(busy||$('ov').classList.contains('on'))return;
+  const before={g:snap(),s:score};
+  const lines=[];
+  for(let i=0;i<N;i++){
+    const L=[];
+    for(let j=0;j<N;j++){
+      const [r,c]=dir==='L'?[i,j]:dir==='R'?[i,N-1-j]:dir==='U'?[j,i]:[N-1-j,i];
+      L.push([r,c]);
+    }
+    lines.push(L);
+  }
+  let moved=false;const dead=[],grown=[];
+  for(const L of lines){
+    const out=[];
+    for(const [r,c] of L){
+      const t=at(r,c);if(!t)continue;
+      const top=out[out.length-1];
+      if(top&&top.v===t.v&&!top.m){top.m=true;t.into=top;dead.push(t)}
+      else out.push(t);
+    }
+    out.forEach((t,k)=>{const [r,c]=L[k];if(t.r!==r||t.c!==c)moved=true;t.r=r;t.c=c});
+  }
+  dead.forEach(t=>{t.r=t.into.r;t.c=t.into.c;moved=true});
+  if(!moved){tiles.forEach(t=>t.m=false);return}
+  hist.push(before);if(hist.length>20)hist.shift();
+  busy=true;
+  tiles.forEach(t=>{t.el.classList.remove('new','mg');place(t)});
+  setTimeout(()=>{
+    dead.forEach(t=>{t.el.remove();const p=t.into;p.v*=2;score+=p.v;paint(p);void p.el.offsetWidth;p.el.classList.add('mg');if(p.v===2048&&!won)won=true});
+    tiles=tiles.filter(t=>!dead.includes(t));tiles.forEach(t=>t.m=false);
+    spawn();ui();busy=false;
+    if(won&&!keep)over('You made 2048!','Keep going for a bigger tile, or start fresh.',true);
+    else if(!canMove())over('No moves left','Undo a move or start a new game.',false);
+    save();
+  },115);
+}
+function over(h,p,win){
+  $('ovt').textContent=h;$('ovp').textContent=p;
+  $('ovb').innerHTML=(win?'<button id="go">Keep going</button>':'<button class="alt" id="ou">Undo</button>')+'<button class="alt" id="on" data-ask>New game</button>';
+  $('new').setAttribute('data-ask','');   // a finished or won board is still hers: ask before wiping it
+  $('on').onclick=fresh;
+  if(win)$('go').onclick=()=>{keep=true;shut();save()};
+  else{$('ou').onclick=undo;$('ou').hidden=!hist.length}   // after a reload there is nothing to take back
+  $('ov').classList.add('on');
+}
+function shut(){$('ov').classList.remove('on');$('new').removeAttribute('data-ask')}
+function undo(){
+  if(!hist.length||busy)return;
+  const h=hist.pop();load(h.g,h.s);shut();ui();save();
+}
+function fresh(){
+  tiles.forEach(t=>t.el.remove());tiles=[];score=0;hist=[];won=false;keep=false;
+  shut();spawn();spawn();ui();save();
+}
+
+$('new').onclick=fresh;$('undo').onclick=undo;
+const KM={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D',a:'L',d:'R',w:'U',s:'D',A:'L',D:'R',W:'U',S:'D'};
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if((e.key==='z'||e.key==='u')){undo();return}
+  const d=KM[e.key];if(d){e.preventDefault();move(d)}
+});
+let sx=0,sy=0,on=false,pid=0;
+board.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;on=true;pid=e.pointerId;sx=e.clientX;sy=e.clientY});
+window.addEventListener('pointercancel',e=>{if(e.pointerId===pid)on=false});
+window.addEventListener('pointerup',e=>{
+  if(!on||e.pointerId!==pid)return;on=false;
+  const dx=e.clientX-sx,dy=e.clientY-sy;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<24)return;
+  move(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U'));
+});
+board.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
+let saved=null;try{saved=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(saved&&saved.g&&saved.g.flat().some(v=>v)){load(saved.g,saved.s||0);won=!!saved.won;keep=!!saved.keep;ui();if(!canMove())over('No moves left','Start a new game.',false)}
+else fresh();
+}
+</script>
+<style>
+/* inside the arcade: only the score and the board, as big as the frame allows */
+html.railed,html.railed body{height:100%;min-height:0;overflow:hidden}
+html.railed .bar,html.railed .help,html.railed h1{display:none!important}
+html.railed main{width:100%!important;height:100vh;padding:12px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+html.railed header{display:flex!important;flex:none;flex-wrap:nowrap}
+html.railed .scores{gap:12px}
+html.railed .sc{min-width:130px;padding:4px 14px}
+html.railed .sc span{font-size:19px}
+html.railed .sc b{font-size:30px}
+html.railed .board{flex:none;--w:min(100vw - 24px,100vh - 110px)}
+html.railed .ov{gap:20px;touch-action:none}
+html.railed .ov p{font-size:21px}
+html.railed .ov .btns{flex-direction:column;align-items:stretch;gap:20px;width:min(100%,340px)}
+html.railed.g-2048 .ov .btns button{min-height:84px!important;font-size:26px!important}
+/* a wide frame: the board stands right beside the arcade's buttons; the score is on the far side */
+@media (min-aspect-ratio:11/10){
+html.railed main{flex-direction:row-reverse;gap:12px;justify-content:flex-end!important}
+html.railed[data-hand=right] main{flex-direction:row}
+html.railed .scores{flex-direction:column}
+html.railed .sc{min-width:118px}
+html.railed .board{--w:min(100vh - 24px,100vw - 166px)}
+}
+@media (max-width:560px){
+html.railed .sc span{font-size:16px}
+html.railed .sc b{font-size:24px}
+html.railed .board{--w:min(100vw - 24px,100vh - 100px)}
+html.railed .ov{padding:12px;gap:12px}
+html.railed .ov h2{font-size:36px}
+html.railed .ov p{font-size:17px}
+html.railed .ov .btns{gap:12px}
+html.railed.g-2048 .ov .btns button{min-height:60px!important;font-size:21px!important}
+}
+</style>
+</body>
+</html>

@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-mots-croises" data-words="own">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mots croisés</title>
+<link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+</head>
+<body>
+<style>
+body{overflow:hidden;display:flex;flex-direction:column}
+header{width:100%;flex:none}.railed header{display:none}
+#g{flex:1;min-height:0;display:flex;gap:14px;padding:8px;align-items:stretch;--c:50px;--k:60px}
+/* the clue and the letters stand between the arcade's buttons and the grid: everything she uses is together */
+html[data-hand=right] #g{flex-direction:row-reverse}
+#side{flex:none;width:var(--w);display:flex;flex-direction:column;gap:12px;justify-content:center}
+#clue{background:var(--k-card);color:#111;border-radius:14px;padding:14px 16px;font-size:27px;line-height:1.25;font-weight:600;min-height:5.6em;display:flex;flex-direction:column;justify-content:center}
+#clue small{font-size:19px;font-weight:500;color:#444;margin-bottom:4px}#clue.ok{background:#d9f2ec}
+#keys{display:grid;gap:8px;touch-action:none;justify-content:center}
+.key{height:var(--k);border-radius:10px;background:#fffdf6;color:#111;display:grid;place-items:center;font:700 calc(var(--k)*.62)/1 "Barlow Condensed",sans-serif;box-shadow:0 3px 0 #8b8468;cursor:pointer}
+.key:active{background:#ffcc00}.key.off{opacity:.28}
+#wrap{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-start}html[data-hand=right] #wrap{justify-content:flex-end}
+#b{position:relative;touch-action:none;flex:none}
+.x{position:absolute;width:calc(var(--c) - 3px);height:calc(var(--c) - 3px);background:#fffdf6;color:#111;border-radius:8%;display:grid;place-items:center;font:700 calc(var(--c)*.68)/1 "Barlow Condensed",sans-serif}
+.x.in{background:#ffe680}.x.on{background:#ffcc00;box-shadow:0 0 0 3px #fff}.x.ok{background:#bfe6dc}.x.ok.in{background:#d9f2ec}.x.bad{color:#d0021b}
+.box .lv{display:block;width:100%;min-height:68px;margin-bottom:12px;font-size:24px;touch-action:none}.box .lv small{display:block;font-weight:500;font-size:17px;color:var(--dim)}
+.box .lv.cur,.box .lv.cur small{color:#111}.dlg .box .lv.cur{background:#ffcc00;border-color:#ffcc00}
+.box .row button{min-height:64px;touch-action:none}
+@media(max-aspect-ratio:1/1){
+#g,html[data-hand=right] #g{flex-direction:column-reverse;gap:6px;padding:4px;align-items:center}
+#side{width:100%;gap:6px;flex:none}#clue{font-size:19px;padding:6px 12px;min-height:0;height:58px;border-radius:10px}#clue small{font-size:14px;margin:0}
+#keys{gap:5px}#wrap,html[data-hand=right] #wrap{justify-content:center;width:100%}
+}
+</style>
+<header><span id="info" data-rail="info"></span><div class="btns"><button id="size" data-rail="rare"></button><button id="newg" data-rail="rare"></button><button id="era" data-rail="often"></button><button id="hint" data-rail="often" data-rail-glow></button><button id="next" class="main" data-rail="often" data-rail-main></button></div></header>
+<main id="g"><div id="side"><div id="clue"></div><div id="keys"></div></div><div id="wrap"><div id="b"></div></div></main>
+<div class="dlg" id="lev"><div class="box"><h2 id="lh"></h2><button class="lv"></button><button class="lv"></button><button class="lv"></button><div class="row"><button id="lx"></button></div></div></div>
+<div class="dlg" id="end"><div class="box"><h2 id="eh"></h2><p id="ep"></p><div class="row"><button class="go" id="e1"></button><button id="e2"></button></div></div></div>
+<script>
+{
+const $ = id => document.getElementById(id), fr = KIT.lang === 'fr', KEY = 'croise-game';
+const T = fr ? { size: 'Change le niveau', newg: 'Recommence', era: 'Efface', hint: 'Aide-moi', next: 'Autre mot', of: (a, b) => `${a} mot${a > 1 ? 's' : ''} sur ${b}`, dir: (d, n) => `${d ? 'De haut en bas' : 'De gauche à droite'}, ${n} lettres`, pick: 'Choisis ton niveau', lv: [['Facile', 'Juste les lettres du mot, en gros'], ['Moyen', 'Toutes les lettres'], ['Difficile', 'Plus de mots, toutes les lettres']], go: 'Grille commencée', no: 'Laisse faire', won: 'Bravo !', wonP: 'T’as trouvé tous les mots.', again: 'Une autre', close: 'Ferme', bad: 'C’est pas ça. Efface pis essaye autre chose.' }
+  : { size: 'Change level', newg: 'New game', era: 'Erase', hint: 'Help me', next: 'Next word', of: (a, b) => `${a} of ${b} words`, dir: (d, n) => `${d ? 'Down' : 'Across'}, ${n} letters`, pick: 'Which level?', lv: [['Easy', 'Only the letters of the word, big'], ['Medium', 'Every letter'], ['Hard', 'More words, every letter']], go: 'Grid under way', no: 'Cancel', won: 'Well done!', wonP: 'You found every word.', again: 'Another', close: 'Close', bad: 'Not quite. Erase and try something else.' };
+for (const k of ['size', 'newg', 'era', 'hint', 'next']) $(k).textContent = T[k];
+$('lh').textContent = T.pick; $('lx').textContent = T.no; $('eh').textContent = T.won; $('ep').textContent = T.wonP; $('e1').textContent = T.again; $('e2').textContent = T.close;
+
+// ---------- the words and their clues, written for this arcade. One a line: WORD:clue ----------
+const BANK = Object.fromEntries(`CHAT:Y ronronne quand t’es fine avec
+CHIEN:Y jappe pis y branle la queue
+CHEVAL:Y tire la calèche
+VACHE:A donne du lait
+COCHON:Y a la queue en tire-bouchon
+POULE:A pond des œufs
+CANARD:Y fait coin-coin sur l’étang
+LAPIN:Y a des grandes oreilles pis y aime les carottes
+SOURIS:Le chat court après
+MOUTON:Y donne sa laine
+CHEVRE:Son lait fait du bon fromage
+RENARD:Rusé, avec une belle queue rousse
+LOUP:Y hurle à la lune
+OURS:Y dort tout l’hiver
+CASTOR:Y bâtit des barrages
+ORIGNAL:Le roi de la forêt, avec un gros panache
+CARIBOU:Cousin du renne, y est sur le vingt-cinq cennes
+MOUFFETTE:Noire et blanche, a sent pas bon
+ECUREUIL:Y cache des noix pour l’hiver
+HIBOU:Y chasse la nuit pis y tourne la tête
+HUARD:L’oiseau sur la pièce d’une piastre
+MERLE:Quand on le voit revenir, c’est le printemps
+OIE:A passe en V dans le ciel à l’automne
+AIGLE:Grand oiseau aux yeux perçants
+TRUITE:Poisson moucheté des lacs
+SAUMON:Poisson rose qui remonte la rivière
+BALEINE:On va la voir à Tadoussac
+GRENOUILLE:Verte, a saute pis a coasse
+TORTUE:A porte sa maison pis a va pas vite
+ABEILLE:A fait du miel
+FOURMI:Petite travailleuse qui marche en file
+MOUCHE:A tourne autour du manger l’été
+PAPILLON:Une chenille devenue belle
+ARAIGNEE:Huit pattes et une toile
+ELEPHANT:Grosse bête avec une trompe
+LION:Le roi des animaux
+TIGRE:Gros chat rayé
+SINGE:Y grimpe aux arbres pis y aime les bananes
+ANE:Y a la tête dure pis des grandes oreilles
+COQ:Y chante au lever du soleil
+RAT:Plus gros qu’une souris
+POMME:Fruit qu’on cueille à l’automne
+POIRE:Fruit plus étroit en haut qu’en bas
+BANANE:Fruit jaune qu’on épluche
+FRAISE:Petit fruit rouge de juin
+BLEUET:Petit fruit du Lac-Saint-Jean
+CERISE:Petit fruit rouge avec un noyau
+CITRON:Jaune et sur
+ORANGE:Un fruit et une couleur
+RAISIN:Fruit en grappe qui fait du vin
+PRUNE:Fruit mauve qui donne des pruneaux
+PECHE:Fruit à la peau douce comme du velours
+MELON:Gros fruit rond plein d’eau
+CAROTTE:Légume orange, bon pour les yeux
+PATATE:On en fait des frites
+OIGNON:Y fait pleurer quand on le coupe
+TOMATE:Rouge, dans la sauce à spaghetti
+NAVET:Légume rond, ou un mauvais film
+CHOU:Légume à grosses feuilles
+AIL:Y donne du goût pis une haleine
+MAIS:On l’épluche au mois d’août, avec du beurre
+POIS:Petits et verts, ou jaunes dans la soupe
+RADIS:Petit légume rouge qui pique
+CELERI:Légume vert en branches qui croque
+LAITUE:La base d’une salade
+PAIN:Le boulanger en fait tous les jours
+BEURRE:On l’étend sur les toasts
+LAIT:La vache le donne
+CREME:On la fouette pour le dessert
+FROMAGE:En grains dans la poutine
+OEUF:Au miroir ou brouillé
+SUCRE:Y rend le café plus doux
+SEL:Y va avec le poivre
+POIVRE:Y va avec le sel
+MIEL:Les abeilles le font
+SIROP:Y vient des érables
+FARINE:Poudre blanche pour le pain
+RIZ:Petits grains blancs, au chinois
+SOUPE:Ça se mange chaud, à la cuillère
+TARTE:Aux pommes ou au sucre
+GATEAU:On met des chandelles dessus
+BISCUIT:Bon à tremper dans le lait
+CHOCOLAT:Noir ou au lait, à Pâques
+JAMBON:Viande rose de Pâques
+POULET:Rôti ou en ailes
+STEAK:Tranche de bœuf sur le barbecue
+POUTINE:Frites, sauce brune, fromage en grains
+TOURTIERE:Pâté de viande du temps des fêtes
+CRETONS:On les étend sur les toasts le matin
+CAFE:On le boit le matin pour se réveiller
+THE:On l’infuse dans l’eau chaude
+VIN:Rouge ou blanc, dans une coupe
+BIERE:A fait de la broue
+EAU:Ça coule du robinet
+JUS:Boisson de fruits
+GLACE:De l’eau gelée
+TASSE:On boit son café dedans
+ASSIETTE:On mange dedans
+VERRE:On boit dedans pis on voit à travers
+BOL:On mange ses céréales dedans
+COUTEAU:Y coupe la viande
+FOURCHETTE:Avec quatre dents
+CUILLERE:Pour manger la soupe
+POELE:On y fait cuire les œufs
+FOUR:On y fait cuire le gâteau
+CHAUDRON:Gros, pour le ragoût
+NAPPE:On la met sur la table
+TABLE:On s’assoit autour pour manger
+CHAISE:Quatre pattes et un dossier
+LIT:On dort dedans
+OREILLER:On met sa tête dessus la nuit
+DRAP:Dans le lit, on se couche dessus
+MIROIR:On se voit dedans
+LAMPE:On l’allume quand y fait noir
+RIDEAU:Devant la fenêtre
+TAPIS:Sur le plancher
+PORTE:On l’ouvre pis on la ferme
+FENETRE:On regarde dehors par là
+CLE:A ouvre la porte
+TOIT:Le dessus de la maison
+MUR:On accroche les cadres dessus
+ESCALIER:On le monte pis on le descend
+CAVE:En dessous de la maison
+GRENIER:Tout en haut, plein de vieilles affaires
+GARAGE:On y rentre son char
+BALCON:On s’y berce l’été
+CUISINE:La pièce du manger
+SALON:La pièce du sofa
+BAIN:On s’y lave en trempant
+SAVON:Y mousse
+SERVIETTE:Pour s’essuyer
+BROSSE:Pour les cheveux ou les dents
+PEIGNE:Y a des dents mais y mord pas
+BALAI:Y ramasse la poussière
+HORLOGE:A dit l’heure sur le mur
+MONTRE:A donne l’heure au poignet
+RADIO:On l’écoute sans rien voir
+PHOTO:Un souvenir dans un album
+LIVRE:On le lit page par page
+JOURNAL:Les nouvelles sur du papier
+LETTRE:Le facteur l’apporte
+TIMBRE:Dans le coin de l’enveloppe
+CRAYON:Pour écrire, avec une efface au bout
+PAPIER:On écrit dessus
+CISEAUX:Y coupent le papier
+AIGUILLE:Pour coudre
+FIL:Y passe dans l’aiguille
+LAINE:Pour tricoter
+BOUTON:Y ferme la chemise
+ROBE:Vêtement d’une seule pièce, pour danser
+JUPE:A tourne quand on danse
+CHEMISE:A va avec la cravate
+CRAVATE:Autour du cou le dimanche
+PANTALON:Vêtement à deux jambes
+MANTEAU:On le met pour sortir l’hiver
+TUQUE:Sur la tête l’hiver
+MITAINE:A garde la main au chaud
+FOULARD:Autour du cou l’hiver
+BOTTE:Au pied dans la neige
+SOULIER:Au pied, avec un lacet
+BAS:Dans le soulier, ou le contraire de haut
+CHAPEAU:On le met sur la tête pour être chic
+BAGUE:Bijou du doigt
+COLLIER:Bijou du cou
+TETE:On hoche ça pour dire oui
+NEZ:Au milieu du visage
+YEUX:Y en a deux pour voir
+BOUCHE:On mange avec
+DENT:Le dentiste la répare
+LANGUE:On goûte avec, ou le français
+OREILLE:On entend avec
+COU:Y tient la tête
+BRAS:Entre l’épaule pis la main
+MAIN:Cinq doigts
+DOIGT:Y en a dix en tout
+POUCE:Le plus gros des doigts
+JAMBE:On marche avec les deux
+GENOU:Y plie au milieu de la jambe
+PIED:Au bout de la jambe
+DOS:On se couche dessus
+COEUR:Y bat dans la poitrine
+MERE:Maman, en plus sérieux
+PERE:Papa, en plus sérieux
+MAMAN:On la fête en mai
+PAPA:On le fête en juin
+FRERE:Le garçon de tes parents
+SOEUR:La fille de tes parents
+TANTE:La sœur de ta mère
+ONCLE:Le frère de ton père
+COUSIN:Le garçon de ton oncle
+NEVEU:Le garçon de ta sœur
+NIECE:La fille de ton frère
+BEBE:Y dort pis y pleure
+FILLE:Contraire de garçon
+MARI:L’époux
+AMI:On peut compter sur lui
+NEIGE:A tombe en flocons
+PLUIE:Faut un parapluie
+VENT:Y fait bouger les feuilles
+SOLEIL:Y se lève à l’est
+LUNE:Ronde ou en croissant, la nuit
+ETOILE:A brille la nuit
+NUAGE:Y passe dans le ciel
+CIEL:Y est bleu quand y fait beau
+ORAGE:Du tonnerre pis des éclairs
+TEMPETE:Grosse bordée avec du vent
+VERGLAS:De la pluie qui gèle sur les fils
+HIVER:La saison du pelletage
+ETE:La saison des bleuets
+PRINTEMPS:La saison des sucres
+AUTOMNE:La saison des feuilles rouges
+LUNDI:Le début de la semaine
+SAMEDI:La veille du dimanche
+DIMANCHE:Le jour de la messe
+MATIN:Le début de la journée
+MIDI:Douze heures
+SOIR:Après le souper
+NUIT:Y fait noir
+JANVIER:Le premier mois
+MARS:Un mois, ou une planète
+AVRIL:On y joue des tours le premier
+MAI:Le mois des lilas
+AOUT:Le mois après juillet
+NOEL:Le vingt-cinq décembre
+PAQUES:La fête des cocos en chocolat
+SAPIN:On le décore à Noël
+CADEAU:Emballé en dessous du sapin
+ARBRE:Y a des branches pis des feuilles
+ERABLE:Sa feuille est sur le drapeau du Canada
+BOULEAU:Arbre à l’écorce blanche
+EPINETTE:Conifère, ou une petite bière
+FEUILLE:A tombe à l’automne
+FLEUR:A pousse au jardin
+ROSE:Fleur avec des épines
+LILAS:Fleur mauve qui sent bon en mai
+TULIPE:Fleur d’Ottawa et de Hollande
+LIS:Fleur du drapeau du Québec
+JARDIN:On y plante des légumes
+PELLE:Pour la neige ou la terre
+RATEAU:Pour ramasser les feuilles
+HERBE:On la tond l’été
+FORET:Plein d’arbres
+LAC:On va à la pêche dessus
+RIVIERE:A coule jusqu’au fleuve
+FLEUVE:Le Saint-Laurent en est un
+MER:Salée, avec des marées
+ILE:De la terre avec de l’eau tout le tour
+PLAGE:Du sable au bord de l’eau
+SABLE:On fait des châteaux avec
+ROCHE:Dure comme ça
+MONTAGNE:On monte dessus en ski
+CHALET:La maison au bord du lac
+CANOT:On l’avance avec un aviron
+CHALOUPE:Bateau à rames pour la pêche
+RAME:Y en faut deux pour avancer
+BATEAU:Y flotte
+TRAIN:Y roule sur des rails
+AVION:Y vole avec du monde dedans
+AUTO:Un char, en plus chic
+CAMION:Y transporte des grosses charges
+AUTOBUS:Jaune, pour les écoliers
+VELO:Deux roues et des pédales
+TRAINEAU:Y glisse sur la neige
+RAQUETTE:Au pied dans la neige, ou au tennis
+SKI:Y en faut deux pour descendre
+PATIN:Avec une lame, sur la glace
+HOCKEY:Le sport des Canadiens
+RONDELLE:On la lance dans le but
+BUT:Le gardien le garde
+BALLE:Au baseball, on la frappe
+BALLON:On le botte au soccer
+QUILLE:On en abat le plus possible
+CARTES:Y en a 52 dans un paquet
+ROI:Le mari de la reine
+REINE:La femme du roi
+VALET:Entre le dix pis la dame
+AS:La plus forte carte, ou la plus petite
+TREFLE:Noir, à trois feuilles
+PIQUE:La dame dangereuse est de cette sorte
+CARREAU:Rouge, en losange
+JOKER:La carte du fou
+DE:Petit cube à points
+JEU:Y en a plein dans ton arcade
+PIANO:Des touches blanches et des noires
+VIOLON:Y mène le rigodon
+GUITARE:Six cordes
+TAMBOUR:On tape dessus
+FLUTE:On souffle dedans
+CHANSON:A a des couplets pis un refrain
+DANSE:On fait ça sur la musique
+VALSE:Danse à trois temps
+MUSIQUE:On l’écoute à la radio
+ECOLE:On y apprend à lire
+EGLISE:Avec un clocher
+CLOCHE:A sonne
+VILLE:Plus gros qu’un village
+VILLAGE:Tout le monde s’y connaît
+RUE:Les autos passent dedans
+PONT:On passe par-dessus la rivière
+HOPITAL:On y soigne le monde
+MEDECIN:Y soigne le monde
+DENTISTE:Y regarde dans ta bouche
+FACTEUR:Y apporte le courrier
+POMPIER:Y éteint le feu
+POLICIER:Y donne des tickets
+BOULANGER:Y fait le pain
+FERMIER:Y a des vaches pis un tracteur
+CURE:Y dit la messe
+QUEBEC:La belle province
+MONTREAL:La plus grande ville du Québec
+SAGUENAY:Un fjord et une région
+GASPESIE:Le pays du rocher Percé
+CANADA:D’un océan à l’autre
+PARIS:La ville de la tour Eiffel
+ROME:La ville du pape
+ROUGE:La couleur du sang
+BLEU:La couleur du ciel
+VERT:La couleur du gazon
+JAUNE:La couleur du citron
+NOIR:La couleur du charbon
+BLANC:La couleur de la neige
+GRIS:Entre le noir pis le blanc
+BRUN:La couleur du chocolat
+MAUVE:La couleur du lilas
+OR:Le métal des bagues
+ARGENT:On en met à la banque
+UN:Le premier chiffre
+DEUX:Un plus un
+TROIS:Le nombre de feuilles du trèfle
+QUATRE:Deux fois deux
+SEPT:Les jours de la semaine
+HUIT:Le nombre de pattes d’une araignée
+NEUF:Juste avant dix
+DIX:Tous tes doigts
+CENT:Dix fois dix
+MILLE:Dix fois cent
+GRAND:Contraire de petit
+PETIT:Contraire de grand
+GROS:Contraire de maigre
+CHAUD:Contraire de froid
+FROID:Y fait ça en janvier
+VITE:Contraire de lentement
+JEUNE:Contraire de vieux
+VIEUX:Contraire de jeune
+DOUX:Comme la peau d’un bébé
+DUR:Contraire de mou
+MOU:Contraire de dur
+BEAU:Contraire de laid
+PLEIN:Contraire de vide
+VIDE:Contraire de plein
+OUI:Contraire de non
+NON:Contraire de oui
+RIRE:On fait ça quand c’est drôle
+MANGER:On fait ça trois fois par jour
+DORMIR:On fait ça la nuit
+MARCHER:Un pied devant l’autre
+CHANTER:On fait ça dans la chorale
+LIRE:On fait ça avec un livre
+JOUER:Tu fais ça dans ton arcade
+COUDRE:Avec du fil et une aiguille
+PECHER:Faire ça avec une canne pis un ver
+NAGER:Avancer dans l’eau
+AIMER:Le plus beau des verbes
+AMOUR:Y rend aveugle, à ce qu’on dit
+RIEN:Pantoute
+DEMAIN:Le jour après aujourd’hui
+HIER:Le jour avant aujourd’hui
+BONJOUR:On dit ça en arrivant
+MERCI:On dit ça quand on reçoit
+BISOU:Un petit bec
+FETE:Avec un gâteau pis des ballons
+FEU:Y réchauffe pis y brûle
+BOIS:On en met dans le poêle
+HACHE:Pour fendre des bûches
+MARTEAU:Pour planter des clous
+CLOU:On tape dessus avec un marteau
+SCIE:A coupe le bois
+VIS:On la tourne avec un tournevis
+CORDE:On étend le linge dessus
+SAC:On met l’épicerie dedans
+BOITE:En carton, pour déménager
+PANIER:On met les œufs dedans
+CADRE:Autour d’une photo
+PNEU:On les change pour l’hiver
+ESSENCE:On en met dans le char
+ANGE:Y a des ailes, au ciel
+PAIX:Contraire de guerre
+REVE:On en fait en dormant
+SECRET:Faut pas le dire
+ILES:Celles de la Madeleine
+NID:La maison de l’oiseau
+AILE:L’oiseau en a deux
+PLUME:Légère, sur l’oiseau
+QUEUE:Le chien la branle
+OS:Le chien l’enterre`.trim().split('\n').map(l => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1)]));
+const LV = [{ n: 9, w: 9, len: 7 }, { n: 10, w: 11, len: 8 }, { n: 12, w: 16, len: 10 }];
+const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ---------- making a grid: words are laid across each other, and never side by side ----------
+function lay(words, N, want) {
+  const g = new Map(), at = (x, y) => g.get(y * 100 + x), out = [], first = words[0]; let x0 = 0, x1 = -1, y0 = 0, y1 = -1;
+  const put = (w, x, y, d) => { [...w].forEach((c, i) => g.set((y + (d ? i : 0)) * 100 + x + (d ? 0 : i), c)); out.push({ w, x, y, d }); const ex = x + (d ? 0 : w.length - 1), ey = y + (d ? w.length - 1 : 0); if (out.length === 1) { x0 = x; x1 = ex; y0 = y; y1 = ey; } else { x0 = Math.min(x0, x); x1 = Math.max(x1, ex); y0 = Math.min(y0, y); y1 = Math.max(y1, ey); } };
+  const can = (w, x, y, d) => {
+    const L = w.length, dx = d ? 0 : 1, dy = d ? 1 : 0, ex = x + dx * (L - 1), ey = y + dy * (L - 1);
+    if (Math.max(x1, ex) - Math.min(x0, x) >= N || Math.max(y1, ey) - Math.min(y0, y) >= N) return 0;
+    if (at(x - dx, y - dy) || at(ex + dx, ey + dy)) return 0; let hit = 0;
+    for (let i = 0; i < L; i++) { const a = x + dx * i, b = y + dy * i, c = at(a, b); if (c) { if (c !== w[i]) return 0; hit++; } else if (at(a + dy, b + dx) || at(a - dy, b - dx)) return 0; }
+    return hit === L ? 0 : hit;
+  };
+  put(first, 40, 40, 0);
+  for (let pass = 0; pass < 2; pass++) for (const w of words) {
+    if (out.length >= want) break; if (out.some(o => o.w === w)) continue; let best = null, bs = 0;
+    for (const [k, c] of g) { const X = k % 100, Y = k / 100 | 0; for (let i = 0; i < w.length; i++) if (w[i] === c) for (const d of [0, 1]) { const x = X - (d ? 0 : i), y = Y - (d ? i : 0), h = can(w, x, y, d); if (!h) continue; const W = Math.max(x1, x + (d ? 0 : w.length - 1)) - Math.min(x0, x) + 1, H = Math.max(y1, y + (d ? w.length - 1 : 0)) - Math.min(y0, y) + 1, s = h * 10 - Math.max(W, H) - W * H * .05 + Math.random() * 2 + 30; if (s > bs) { bs = s; best = [w, x, y, d]; } } }
+    if (best) put(...best);
+  }
+  out.forEach(o => { o.x -= x0; o.y -= y0; }); return { words: out, W: x1 - x0 + 1, H: y1 - y0 + 1 };
+}
+function make(l) {
+  const { n, w, len } = l && Math.min(innerWidth, innerHeight) < 560 ? { n: 9, w: 11, len: 8 } : LV[l]; let seen = []; try { seen = JSON.parse(localStorage.getItem('croise-seen') || '[]'); } catch (e) {}
+  const old = new Set(seen), pool = Object.keys(BANK).filter(k => k.length <= len && k.length > 2), fresh = pool.filter(k => !old.has(k)); let best = null, bs = -1;
+  const till = performance.now() + 700;
+  for (let t = 0; t < 40 && performance.now() < till; t++) {
+    const some = mix((fresh.length > 60 ? fresh : pool).slice()).slice(0, 46).sort((a, b) => b.length - a.length + (Math.random() - .5) * 3);
+    const r = lay(some, n, w), sc = r.words.length * 10 + r.words.reduce((a, o) => a + o.w.length, 0) * .3 - Math.max(r.W, r.H) * 1.2; if (sc > bs) { bs = sc; best = r; }
+  }
+  seen = [...seen, ...best.words.map(o => o.w)].slice(-150); try { localStorage.setItem('croise-seen', JSON.stringify(seen)); } catch (e) {}
+  best.words.sort((a, b) => a.y - b.y || a.x - b.x); const cells = {}; best.words.forEach(o => cellsOf(o, best.W).forEach((i, k) => { cells[i] = o.w[k]; }));
+  return { l, W: best.W, H: best.H, words: best.words, a: cells, v: {}, cur: 0, at: 0, fix: {} };
+}
+const cellsOf = (o, W) => [...o.w].map((_, i) => (o.y + (o.d ? i : 0)) * W + o.x + (o.d ? 0 : i));
+
+// ---------- playing ----------
+let S = null, cells = [], bad = false;   // S: {l, W, H, words [{w, x, y, d}], a answers, v what she wrote, cur word, at place in it, fix squares that are sure, keys}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const word = () => S.words[S.cur], cw = o => cellsOf(o, S.W), done = o => cw(o).every(i => S.fix[i]), won = () => S.words.every(done);
+const free = (o, from) => { const c = cw(o); for (let k = 0; k < c.length; k++) { const j = (from + k) % c.length; if (!S.v[c[j]] && !S.fix[c[j]]) return j; } return -1; };
+function begin(l) { S = make(l); S.cur = 0; S.at = 0; bad = false; build(); keys(); draw(); save(); }
+function go(k, i) { S.cur = k; bad = false; const o = word(), f = free(o, 0); S.at = i != null ? i : f < 0 ? 0 : f; keys(); draw(); save(); }
+function next() { const n = S.words.length; for (let k = 1; k <= n; k++) { const j = (S.cur + k) % n; if (!done(S.words[j])) return go(j); } draw(); }
+// Facile offers the letters of the word and two others; the harder levels offer the whole alphabet
+function keys() {
+  const o = word(); let ks = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  if (S.l === 0) { S.keys = S.keys || {}; if (!S.keys[S.cur]) { const need = [...new Set(o.w)], more = mix([...'AEIOULNRSTMCDP'].filter(c => !need.includes(c))).slice(0, need.length < 5 ? 3 : 2); S.keys[S.cur] = mix([...need, ...more]).join(''); } ks = [...S.keys[S.cur]]; }
+  $('keys').innerHTML = ks.map(c => `<div class="key" data-c="${c}">${c}</div>`).join(''); fit();
+}
+function type(c) {
+  if (won()) return; const o = word(), cs = cw(o); let i = cs[S.at]; if (S.fix[i]) { const f = free(o, S.at); if (f < 0) return; S.at = f; i = cs[f]; }
+  bad = false; S.v[i] = c; settle(o, S.at);
+}
+function settle(o, from) {
+  const cs = cw(o);
+  // every word that is now full and right becomes sure
+  S.words.forEach(w => { const c = cw(w); if (c.every(i => S.v[i] === S.a[i])) c.forEach(i => { S.fix[i] = 1; }); });
+  if (won()) { draw(); save(); return setTimeout(() => $('end').classList.add('on'), 700); }
+  if (done(o)) { draw(); save(); const was = S.cur, me = S; setTimeout(() => { if (S === me && S.cur === was && done(word())) next(); }, 900); return; }
+  const f = free(o, from); if (f >= 0) S.at = f; else { bad = true; const w = cs.findIndex(i => S.v[i] !== S.a[i]); S.at = w < 0 ? 0 : w; }
+  draw(); save();
+}
+$('next').onclick = () => { if (!won()) next(); };
+$('era').onclick = () => {   // the letter here, or the one before it
+  if (won()) return; const cs = cw(word()); bad = false; let k = S.at; if (!S.v[cs[k]] || S.fix[cs[k]]) { for (let j = 1; j <= cs.length; j++) { const q = (S.at - j + cs.length) % cs.length; if (S.v[cs[q]] && !S.fix[cs[q]]) { k = q; break; } } }
+  if (S.v[cs[k]] && !S.fix[cs[k]]) { delete S.v[cs[k]]; S.at = k; } draw(); save();
+};
+$('hint').onclick = () => { if (won()) return; if (done(word())) return next(); const cs = cw(word()); let k = cs.findIndex(i => S.v[i] && S.v[i] !== S.a[i]); if (k < 0) k = S.v[cs[S.at]] ? free(word(), 0) : S.at; bad = false; S.v[cs[k]] = S.a[cs[k]]; S.fix[cs[k]] = 1; S.at = k; settle(word(), k); };
+$('newg').onclick = () => { $('end').classList.remove('on'); begin(S.l); };
+// each level keeps its own grid, so changing level never loses anything
+const under = g => !!g && Object.keys(g.v).length > 0 && g.words.some(o => cellsOf(o, g.W).some(i => !g.fix[i])), kept = l => { try { const g = JSON.parse(localStorage.getItem(KEY + '-' + l)); return under(g) && g.l === l ? g : null; } catch (e) { return null; } };
+const count = g => g.words.filter(o => cellsOf(o, g.W).every(i => g.fix[i])).length;
+$('size').onclick = () => { $('end').classList.remove('on'); document.querySelectorAll('.lv').forEach((b, i) => { const g = S.l === i ? S : kept(i); b.innerHTML = `${T.lv[i][0]}<small>${under(g) ? `${T.go}, ${T.of(count(g), g.words.length)}` : T.lv[i][1]}</small>`; b.classList.toggle('cur', S.l === i); }); $('lev').classList.add('on'); };
+document.querySelectorAll('.lv').forEach((b, l) => { b.onclick = () => { $('lev').classList.remove('on'); if (S.l === l && !won()) return; try { localStorage.setItem(KEY + '-' + S.l, JSON.stringify(S)); } catch (e) {} const g = kept(l); if (!g) return begin(l); S = g; build(); keys(); draw(); save(); }; });
+$('lx').onclick = () => $('lev').classList.remove('on'); $('e1').onclick = () => { $('end').classList.remove('on'); begin(S.l); }; $('e2').onclick = () => $('end').classList.remove('on');
+
+// ---------- drawing ----------
+function build() { $('b').innerHTML = ''; cells = Object.keys(S.a).map(i => { const e = document.createElement('div'); e.className = 'x'; e.dataset.i = i; $('b').append(e); return e; }); fit(); }
+function draw() {
+  const o = word(), cs = cw(o), ok = done(o);
+  cells.forEach(e => { const i = +e.dataset.i, v = S.v[i] || ''; if (e.textContent !== v) e.textContent = v; e.classList.toggle('in', cs.includes(i)); e.classList.toggle('on', i === cs[S.at] && !ok); e.classList.toggle('ok', !!S.fix[i]); e.classList.toggle('bad', bad && S.l === 0 && cs.includes(i) && v !== S.a[i]); });
+  $('clue').innerHTML = `<small>${bad ? '' : T.dir(o.d, o.w.length)}</small><span></span>`; $('clue').lastChild.textContent = bad ? T.bad : BANK[o.w]; if (bad) $('clue').firstChild.textContent = BANK[o.w]; $('clue').classList.toggle('ok', ok);
+  $('info').textContent = T.of(count(S), S.words.length); $('era').disabled = !cs.some(i => S.v[i] && !S.fix[i]); $('hint').disabled = $('next').disabled = won(); $('newg').toggleAttribute('data-ask', under(S));
+}
+function fit() {
+  if (!S) return; const w = $('g').clientWidth, h = $('g').clientHeight, tall = innerWidth <= innerHeight, st = $('g').style, n = $('keys').childElementCount || 26, big = n < 26; let side, cols, k;
+  if (tall) { cols = big ? Math.min(n, 5) : 9; const rows = Math.ceil(n / cols), kw = (w - 8 - (cols - 1) * 5) / cols; k = Math.min(big ? 54 : 46, kw * 1.25, innerWidth > 600 ? 80 : 54); if (innerWidth > 600) k = big ? 84 : 64; side = w - 8; $('keys').style.gridTemplateColumns = `repeat(${cols},minmax(0,${big ? 90 : 80}px))`; const c = Math.min((w - 10) / S.W, (h - 58 - rows * (k + 5) - 26) / S.H, 110); st.setProperty('--c', Math.floor(c) + 'px'); }
+  else { cols = big ? 3 : 5; side = Math.min(360, Math.max(290, w * .31)); const rows = Math.ceil(n / cols); k = Math.min(big ? 100 : 72, (h - 210 - rows * 8) / rows); $('keys').style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; const c = Math.min((w - 30 - side) / S.W, (h - 16) / S.H, 110); st.setProperty('--c', Math.floor(c) + 'px'); }
+  st.setProperty('--k', Math.floor(k) + 'px'); st.setProperty('--w', Math.floor(side) + 'px');
+  const c = parseInt(st.getPropertyValue('--c')); $('b').style.width = c * S.W + 'px'; $('b').style.height = c * S.H + 'px'; cells.forEach(e => { const i = +e.dataset.i; e.style.left = i % S.W * c + 'px'; e.style.top = (i / S.W | 0) * c + 'px'; });
+}
+addEventListener('resize', fit); addEventListener('kit-hand', () => setTimeout(fit)); new ResizeObserver(fit).observe($('g'));
+
+// ---------- the hand: a press counts where it began, even if the stick slides ----------
+let d = null, last = 0, lastC = '';
+document.addEventListener('pointerdown', e => { if (d || document.querySelector('.dlg.on')) return; const k = e.target.closest('.key'); let i = -1; if (!k && e.target.closest('#wrap')) { const r = $('b').getBoundingClientRect(), c = r.width / S.W; let near = c * .75; cells.forEach(q => { const j = +q.dataset.i, dd = Math.hypot(e.clientX - r.x - (j % S.W + .5) * c, e.clientY - r.y - ((j / S.W | 0) + .5) * c); if (dd < near) { near = dd; i = j; } }); } if (k || i >= 0) d = { id: e.pointerId, x: e.clientX, y: e.clientY, k: k && k.dataset.c, i }; });
+document.addEventListener('pointerup', e => {
+  if (!d || e.pointerId !== d.id) return; const p = d; d = null; if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > (KIT.easy ? 110 : 30)) return;
+  const t = Date.now(), c = p.k || '#' + p.i; if (KIT.easy && t - last < 300 && c === lastC) return; last = t; lastC = c; if (p.k) return type(p.k);
+  const ks = S.words.map((o, k) => k).filter(k => cw(S.words[k]).includes(p.i)); let k = ks[0]; if (ks.includes(S.cur)) k = cw(word())[S.at] === p.i && ks.length > 1 ? ks.find(q => q !== S.cur) : S.cur; else k = ks.find(q => !done(S.words[q])) ?? ks[0];
+  go(k, cw(S.words[k]).indexOf(p.i));
+});
+document.addEventListener('pointercancel', () => { d = null; });
+
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} if (S && S.words && S.words.every(o => BANK[o.w])) { build(); keys(); draw(); if (won()) begin(S.l); } else begin(0);
+}
+</script>
+</body>
+</html>

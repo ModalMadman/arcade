@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-freecell">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FreeCell</title>
+<style>
+/* Two looks, made for easy reading: ivory cards with true black and strong red on a deep teal table by day, the same cards slightly dimmed on dark navy at night. Auto follows the device. */
+:root{color-scheme:light;--page:#1c5753;--paper:#22665f;--ink:#ffffff;--dim:#d5ebe7;--line:rgba(255,255,255,.6);--rule:#ffffff;--acc:#ffcc00;--onacc:#1a1400;--card:#fffdf6;--cedge:#7e7a6c;--cblk:#111111;--cred:#d0021b;--shade:rgba(0,0,0,.28);--sel:#ffcc00;--ui:"Barlow","Helvetica Neue",Arial,sans-serif;--num:"Barlow Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root[data-skin=auto]{color-scheme:dark;--page:#08111a;--paper:#0e1a25;--ink:#eceae3;--dim:#a9b3bd;--line:rgba(255,255,255,.42);--rule:#eceae3;--card:#ebe6d8;--cedge:#5f5c53;--cred:#c4001a;--shade:rgba(0,0,0,.6)}}
+:root[data-skin=night]{color-scheme:dark;--page:#08111a;--paper:#0e1a25;--ink:#eceae3;--dim:#a9b3bd;--line:rgba(255,255,255,.42);--rule:#eceae3;--card:#ebe6d8;--cedge:#5f5c53;--cred:#c4001a;--shade:rgba(0,0,0,.6)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overscroll-behavior:none;background:var(--page);color:var(--ink);font:500 17px/1.45 var(--ui);overflow-x:clip;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .4s,color .4s}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 auto;padding:10px 12px 6px}
+h1{margin:0 6px 0 0;font:700 22px/1 var(--num);letter-spacing:.12em;text-transform:uppercase}
+.deal{background:none;border:0;padding:0;min-height:44px;text-decoration:underline dotted;text-underline-offset:4px}
+.stat{color:var(--dim);font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.btns button{min-height:52px;padding:0 18px;border:2px solid var(--ink);border-radius:8px;background:transparent;font-weight:600;font-size:19px;transition:background .2s,color .2s}
+.btns button:hover:not(:disabled){background:var(--ink);color:var(--page)}
+.btns button:disabled{opacity:.35;cursor:default}
+#undo{min-width:150px;border:0;background:var(--acc);color:var(--onacc);font-weight:700;font-size:21px;border-radius:26px;box-shadow:0 3px 10px var(--shade)}
+#undo:hover:not(:disabled){background:var(--acc);color:var(--onacc);filter:brightness(1.08)}
+/* inside the arcade the buttons are in its rail, so the table takes the whole frame */
+.railed header{display:none}.railed #table{margin:0;border-top:0}
+</style>
+<header>
+  <h1>FreeCell</h1>
+  <button class="stat deal" id="info" title="Choose a deal number">Deal 1</button>
+  <span class="stat" id="stats" data-rail="info">0 moves · 0:00</span>
+  <div class="btns">
+    <button id="restart" data-rail="rare" data-ask>Restart</button>
+    <button id="newg" data-rail="rare">New deal</button>
+    <button id="hint" data-rail="often" data-rail-glow>Hint</button>
+    <button id="undo" data-rail="often" data-rail-main title="Undo (U or Ctrl+Z)">Undo</button>
+    <button id="skin" title="Change the look">Look: Auto</button>
+  </div>
+</header>
+
+<style>
+#table{--gap:clamp(5px,1.4vw,16px);--cw:min(124px,calc((min(100vw,1180px) - 40px - 7*var(--gap))/8));--ch:calc(var(--cw)*1.4);--r:calc(var(--cw)*.075);max-width:none;margin:4px 0 0;padding:14px 12px 22px;touch-action:none;background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line);position:relative;transition:background .4s}
+.top,.cols{display:grid;grid-template-columns:repeat(8,var(--cw));gap:var(--gap);justify-content:center}
+.top{margin-bottom:calc(var(--gap)*1.8);position:relative}
+.slot{width:var(--cw);height:var(--ch);border-radius:var(--r);border:2px solid var(--line);position:relative;display:grid;place-items:center;color:var(--line);font-size:calc(var(--cw)*.46);transition:border-color .2s,box-shadow .2s}
+.slot.found{border-style:solid}
+.col{position:relative;min-height:var(--ch)}
+.col::before{content:"";position:absolute;inset:0 0 auto;height:var(--ch);border-radius:var(--r);border:2px solid var(--line)}
+.card{position:absolute;left:0;top:0;width:var(--cw);height:var(--ch);border-radius:var(--r);background:var(--card);border:1px solid var(--cedge);box-shadow:0 1px 2px var(--shade),0 2px 6px var(--shade);color:var(--cblk);font-family:var(--num);cursor:grab;touch-action:none;transition:box-shadow .25s,transform .25s,background .4s}
+.card.r{color:var(--cred)}
+.slot>.card{top:-2px;left:-2px}
+.card .i{position:absolute;top:4%;left:7%;line-height:1;font-weight:700;font-size:calc(var(--cw)*.38);white-space:nowrap;display:flex;align-items:baseline;gap:.05em}
+.card .i b{font-size:.8em;font-weight:400}
+.card .c{position:absolute;inset:36% 14% 8%;display:grid;place-items:center;font-size:calc(var(--cw)*.58);line-height:1}
+.card .c.f{inset:38% 22% 10%;font-weight:700;font-size:calc(var(--cw)*.52);overflow:hidden;border:1px solid currentColor;border-radius:calc(var(--r)*.7);opacity:.9}
+.card.sel{box-shadow:0 0 0 5px var(--sel),0 8px 18px var(--shade)}
+.card.no{animation:no .5s ease}
+#table.hinting .card:not(.hint){filter:brightness(.6) saturate(.5);transition:filter .3s}
+.hint,.card.hint{box-shadow:0 0 0 8px var(--sel),0 10px 24px var(--shade);z-index:25;animation:throb 1.1s ease-in-out infinite}
+.slot.hint{animation:throb 1.1s ease-in-out infinite;border-color:var(--sel);border-width:4px}
+.col.hint{box-shadow:none;animation:none}.col.hint::before{border:8px solid var(--sel)}
+@keyframes throb{50%{box-shadow:0 0 0 12px var(--sel),0 10px 24px var(--shade)}}
+@keyframes no{25%{translate:-5px 0}75%{translate:5px 0}}
+.drop{box-shadow:0 0 0 3px var(--acc);border-radius:var(--r)}
+.col.drop{box-shadow:none}.col.drop::before{border:3px solid var(--acc)}
+.moving{z-index:30}
+#ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:50}
+#ghost .card{box-shadow:0 14px 30px var(--shade);cursor:grabbing}
+</style>
+<main id="table">
+  <div class="top" id="top"></div>
+  <div class="cols" id="cols"></div>
+</main>
+<div id="ghost"></div>
+
+<style>
+.dlg{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.4);z-index:60;padding:16px}
+.dlg.on{display:grid;animation:fade .35s ease}
+@keyframes fade{from{opacity:0}}
+.box{background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:10px;padding:26px 24px;max-width:380px;width:100%;box-shadow:0 20px 50px var(--shade);text-align:center}
+.box h2{font:700 40px/1.05 var(--num);margin:0 0 8px}
+.box p{margin:0 0 18px;font-size:18px}
+.box input{font:inherit;font-size:19px;width:100%;min-height:48px;padding:0 12px;border:1.5px solid var(--rule);border-radius:6px;margin-bottom:16px;color:var(--ink);background:var(--page);text-align:center}
+.box .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.box button{min-height:48px;padding:0 20px;border-radius:6px;border:1.5px solid var(--ink);background:transparent;font-weight:600;font-size:18px}
+.box button.go{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+</style>
+<div class="dlg" id="stuck"><div class="box"><h2>No moves left</h2><p>There is nothing more to move in this game. Undo a few moves and try another way, or start a new deal.</p><div class="row"><button class="go" id="stuckUndo">&#8630; Undo</button><button id="stuckNew">New deal</button></div></div></div>
+<div class="dlg" id="win"><div class="box"><h2>Solved</h2><p id="winTxt"></p><div class="row"><button class="go" id="winNew">New deal</button><button id="winClose">Close</button></div></div></div>
+<div class="dlg" id="deal"><form class="box" id="dealForm"><h2>Deal number</h2><p>The classic numbered deals, 1 to 1,000,000.</p><input id="dealNum" type="number" min="1" max="1000000" inputmode="numeric" aria-label="Deal number"><div class="row"><button type="submit" class="go">Deal</button><button type="button" id="dealCancel">Cancel</button></div></form></div>
+
+<script>
+{
+const SU = ['\u2663\uFE0E', '\u2666\uFE0E', '\u2665\uFE0E', '\u2660\uFE0E'];   // clubs, diamonds, hearts, spades (the classic deal order)
+const RK = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const RN = ['Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King'], SN = ['clubs', 'diamonds', 'hearts', 'spades'];
+const suit = c => c % 4, rank = c => c >> 2, red = c => suit(c) === 1 || suit(c) === 2;
+const $ = id => document.getElementById(id);
+const GLIDE = 240, AUTO_GAP = 120;   // ms: how long a card takes to glide, and the pause between cards going home by themselves
+const reduced = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+let S, hist = [], sel = null, busy = false, lit = [], litT, quiet = 0;
+
+// looks
+const SKINS = ['auto', 'day', 'night'], SKIN_NAME = { auto: 'Auto', day: 'Day', night: 'Night' };
+let skin = 'auto'; try { skin = localStorage.getItem('freecell-skin') || 'auto'; } catch (e) {}
+function setSkin(s) { skin = SKINS.includes(s) ? s : 'auto'; document.documentElement.dataset.skin = skin; $('skin').textContent = 'Look: ' + SKIN_NAME[skin]; try { localStorage.setItem('freecell-skin', skin); } catch (e) {} }
+setSkin(skin);
+$('skin').onclick = () => setSkin(SKINS[(SKINS.indexOf(skin) + 1) % SKINS.length]);
+
+// the numbered deals of the classic Windows game
+function dealGame(n) {
+  let seed = n; const rnd = () => (seed = (seed * 214013 + 2531011) % 2147483648) >> 16;
+  const deck = [...Array(52).keys()], cols = [[], [], [], [], [], [], [], []];
+  for (let i = 0; i < 52; i++) { const left = 52 - i, j = rnd() % left; cols[i % 8].push(deck[j]); deck[j] = deck[left - 1]; }
+  return { n, cols, cells: [null, null, null, null], found: [0, 0, 0, 0], moves: 0, secs: 0, won: false };
+}
+const clone = s => JSON.parse(JSON.stringify(s));
+
+// a run from index i to the end of a column: alternating colours, falling ranks
+function runOk(col, i) { for (let k = i; k < col.length - 1; k++) { const a = col[k], b = col[k + 1]; if (red(a) === red(b) || rank(a) !== rank(b) + 1) return false; } return true; }
+function maxRun(toEmpty) { const f = S.cells.filter(c => c === null).length, e = S.cols.filter(c => !c.length).length - (toEmpty ? 1 : 0); return (f + 1) * 2 ** Math.max(0, e); }
+
+// a source is {t:'col',i,k} (k = index in the column) or {t:'cell',i}; a target is {t:'col'|'cell'|'found',i}
+function cardsOf(src) { return src.t === 'cell' ? [S.cells[src.i]] : S.cols[src.i].slice(src.k); }
+function canMove(src, dst) {
+  const cs = cardsOf(src), c = cs[0];
+  if (c == null || (src.t === dst.t && src.i === dst.i)) return false;
+  if (src.t === 'col' && !runOk(S.cols[src.i], src.k)) return false;
+  if (dst.t === 'found') return cs.length === 1 && suit(c) === dst.i && S.found[dst.i] === rank(c);
+  if (dst.t === 'cell') return cs.length === 1 && S.cells[dst.i] === null;
+  const col = S.cols[dst.i], top = col[col.length - 1];
+  if (cs.length > maxRun(!col.length)) return false;
+  return !col.length || (red(top) !== red(c) && rank(top) === rank(c) + 1);
+}
+function doMove(src, dst) {
+  const cs = cardsOf(src);
+  if (src.t === 'cell') S.cells[src.i] = null; else S.cols[src.i].splice(src.k);
+  if (dst.t === 'found') S.found[dst.i]++; else if (dst.t === 'cell') S.cells[dst.i] = cs[0]; else S.cols[dst.i].push(...cs);
+}
+function tryMove(src, dst, from) {
+  if (busy || !canMove(src, dst)) return false;
+  hist.push(clone(S)); if (hist.length > 500) hist.shift();
+  lit = cardsOf(src).slice(); clearTimeout(litT); litT = setTimeout(() => { lit = []; document.querySelectorAll('.card.sel').forEach(c => c.classList.remove('sel')); }, 900);
+  doMove(src, dst); S.moves++; sel = null; hintAt = 0; quiet = Date.now() + GLIDE + 150;
+  render(from); save(); autoHome();
+  return true;
+}
+// a card goes home by itself when nothing could still need it: both foundations of the other colour are at least one rank below it
+function safeHome(c) { const r = rank(c); if (S.found[suit(c)] !== r) return false; if (r <= 1) return true; const o = red(c) ? [0, 3] : [1, 2]; return o.every(s => S.found[s] >= r); }
+function nextHome() {
+  for (let i = 0; i < 4; i++) { const c = S.cells[i]; if (c != null && safeHome(c)) return { t: 'cell', i }; }
+  for (let i = 0; i < 8; i++) { const col = S.cols[i], c = col[col.length - 1]; if (c != null && safeHome(c)) return { t: 'col', i, k: col.length - 1 }; }
+  return null;
+}
+// one card at a time, so each can be followed with the eye
+function autoHome(instant) {
+  const src = nextHome();
+  if (!src) { busy = false; checkWin(); return; }
+  doMove(src, { t: 'found', i: suit(cardsOf(src)[0]) });
+  if (instant) return autoHome(true);
+  busy = true;
+  setTimeout(() => { render(); save(); setTimeout(() => autoHome(), AUTO_GAP); }, 60);
+}
+// one tap moves a card (or the run from it) to the best place: home, else onto a matching card, else a free cell, else an empty column; tapping again moves it on
+function sendAway(src) {
+  const cs = cardsOf(src), c = cs[0];
+  if (cs.length === 1 && tryMove(src, { t: 'found', i: suit(c) })) return true;
+  for (let i = 0; i < 8; i++) if (S.cols[i].length && tryMove(src, { t: 'col', i })) return true;
+  if (src.t === 'col' && cs.length === 1) for (let i = 0; i < 4; i++) if (tryMove(src, { t: 'cell', i })) return true;
+  for (let i = 0; i < 8; i++) if (!S.cols[i].length && tryMove(src, { t: 'col', i })) return true;
+  return false;
+}
+
+function cardHTML(c, attrs, extra) {
+  const r = RK[rank(c)], s = SU[suit(c)], face = rank(c) >= 10;
+  return `<div class="card${red(c) ? ' r' : ''}${extra || ''}" data-c="${c}" ${attrs} aria-label="${RN[rank(c)]} of ${SN[suit(c)]}"><span class="i">${r}<b>${s}</b></span><span class="c${face ? ' f' : ''}">${face ? r : s}</span></div>`;
+}
+function selected(t, i, k) { const c = t === 'cell' ? S.cells[i] : S.cols[i][k]; return lit.includes(c); }
+
+// draw the table; cards that changed place glide from where they were (from: positions of dragged cards, by card)
+function render(from) {
+  const old = {};
+  if (!reduced) document.querySelectorAll('#table .card').forEach(el => { old[el.dataset.c] = el.getBoundingClientRect(); });
+  if (from) Object.assign(old, from);
+  // shrink the cards when a long column would not fit the window, so nothing ever goes off screen
+  const longest = Math.max(1, ...S.cols.map(c => c.length));
+  const gap = Math.min(16, Math.max(5, innerWidth * 0.014));
+  const base = Math.min(172, (innerWidth - 40 - 7 * gap) / 8);
+  const room = innerHeight - $('table').getBoundingClientRect().top - 50 - gap * 1.8;
+  const fitW = room / (2.8 + (longest - 1) * 0.47);
+  $('table').style.setProperty('--cw', Math.max(40, Math.min(base, fitW)) + 'px');
+  $('top').innerHTML = S.cells.map((c, i) => `<div class="slot" data-t="cell" data-i="${i}" aria-label="Free cell">${c == null ? '' : cardHTML(c, `data-t="cell" data-i="${i}"`, selected('cell', i) ? ' sel' : '')}</div>`).join('') +
+    S.found.map((n, i) => `<div class="slot found" data-t="found" data-i="${i}" aria-label="Foundation, ${SN[i]}">${n ? cardHTML(i + 4 * (n - 1), `data-t="found" data-i="${i}"`) : SU[i]}</div>`).join('');
+  // squeeze the columns to fit the window height
+  const ch = $('top').firstElementChild.getBoundingClientRect().height;
+  const avail = window.innerHeight - $('cols').getBoundingClientRect().top - 36;
+  const cw = ch / 1.4, off = Math.max(cw * 0.47, Math.min(ch * (innerWidth < innerHeight ? .46 : .36), (avail - ch) / Math.max(1, longest - 1)));
+  $('cols').innerHTML = S.cols.map((col, i) => `<div class="col" data-t="col" data-i="${i}" style="height:${ch + off * Math.max(0, col.length - 1)}px">${col.map((c, k) =>
+    cardHTML(c, `data-t="col" data-i="${i}" data-k="${k}" style="top:${k * off}px"`, selected('col', i, k) ? ' sel' : '')).join('')}</div>`).join('');
+  $('info').textContent = 'Deal ' + S.n.toLocaleString();
+  stats();
+  $('undo').disabled = !hist.length || busy;
+  if (reduced) return;
+  document.querySelectorAll('#table .card').forEach(el => {
+    const o = old[el.dataset.c]; if (!o) return;
+    const n = el.getBoundingClientRect(), dx = o.left - n.left, dy = o.top - n.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    el.classList.add('moving'); el.closest('.slot,.col').style.zIndex = 20;
+    const a = el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: GLIDE, easing: 'cubic-bezier(.25,.8,.25,1)' });
+    a.onfinish = a.oncancel = () => { el.classList.remove('moving'); const p = el.closest('.slot,.col'); if (p) p.style.zIndex = ''; };
+  });
+}
+function stats() { const m = Math.floor(S.secs / 60), s = String(S.secs % 60).padStart(2, '0'); $('stats').textContent = `${S.moves} move${S.moves === 1 ? '' : 's'} · ${m}:${s}`; }
+function checkWin() {
+  $('undo').disabled = !hist.length;
+  if (!S.won && !S.found.every(n => n === 13)) { if (!allMoves().length) setTimeout(() => $('stuck').classList.add('on'), GLIDE + 200); return; }
+  if (S.won) return;
+  S.won = true; save();
+  $('winTxt').textContent = `Deal ${S.n.toLocaleString()} in ${S.moves} moves and ${$('stats').textContent.split('· ')[1]}.`;
+  setTimeout(() => $('win').classList.add('on'), GLIDE);
+}
+// every move worth making, best first: home, then onto another card, then into an empty column, then a free cell.
+// Left out: moving a card off a card it already sits on properly (it would only shuttle), and a whole column into an empty one.
+function allMoves() {
+  const out = [], srcs = [];
+  S.cells.forEach((c, i) => { if (c != null) srcs.push({ t: 'cell', i }); });
+  S.cols.forEach((col, i) => { for (let k = col.length - 1; k >= 0 && runOk(col, k); k--) srcs.push({ t: 'col', i, k }); });
+  const dsts = [0, 1, 2, 3].map(i => ({ t: 'found', i })).concat(S.cols.map((_, i) => ({ t: 'col', i })), S.cells.map((_, i) => ({ t: 'cell', i })));
+  for (const src of srcs) {
+    const col = src.t === 'col' ? S.cols[src.i] : null;
+    const seated = col && src.k > 0 && runOk(col, src.k - 1);
+    let firstEmpty = true, firstCell = true;
+    for (const dst of dsts) {
+      if (!canMove(src, dst)) continue;
+      const toEmpty = dst.t === 'col' && !S.cols[dst.i].length;
+      if (dst.t === 'cell') { if (!firstCell || src.t === 'cell' || seated) continue; firstCell = false; }
+      if (toEmpty) { if (!firstEmpty || (col && src.k === 0) || seated) continue; firstEmpty = false; }
+      if (dst.t === 'col' && !toEmpty && seated) continue;
+      out.push({ src, dst, score: dst.t === 'found' ? 4 : toEmpty ? 2 : dst.t === 'col' ? 3 : 1 });
+    }
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+let hintAt = 0, hintT;
+function showHint() {
+  if (busy || S.won) return;
+  const ms = allMoves();
+  if (!ms.length) { $('stuck').classList.add('on'); return; }
+  const m = ms[hintAt++ % ms.length];   // pressing Hint again shows the next move
+  clearHint();
+  const c = cardsOf(m.src)[0];
+  document.querySelector(`#table .card[data-c="${c}"]`)?.classList.add('hint');
+  const d = m.dst, dcol = d.t === 'col' && S.cols[d.i];
+  const target = dcol && dcol.length ? document.querySelector(`#table .card[data-c="${dcol[dcol.length - 1]}"]`) : document.querySelector(`[data-t="${d.t}"][data-i="${d.i}"]:not(.card)`);
+  target?.classList.add('hint');
+  $('table').classList.add('hinting');
+  hintT = setTimeout(clearHint, 10000);
+}
+function clearHint() { clearTimeout(hintT); $('table').classList.remove('hinting'); document.querySelectorAll('.hint').forEach(e => e.classList.remove('hint')); }
+function save() { try { localStorage.setItem('freecell-game', JSON.stringify(S)); } catch (e) {} }
+function start(n) { S = dealGame(n); hist = []; sel = null; busy = false; autoHome(true); render(); save(); }
+
+// pointer handling: a drag moves cards, a tap selects or moves
+let drag = null;
+function srcFrom(el) { const t = el.dataset.t, i = +el.dataset.i; return t === 'col' ? { t, i, k: +el.dataset.k } : { t, i }; }
+function targetAt(x, y) {
+  for (const el of document.elementsFromPoint(x, y)) { const z = el.closest('[data-t]'); if (z && !$('ghost').contains(z)) return { t: z.dataset.t, i: +z.dataset.i }; }
+  return null;
+}
+const clearDrop = () => document.querySelectorAll('.drop').forEach(d => d.classList.remove('drop'));
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('#hint')) clearHint();
+  if (e.button || S.won || busy) return;
+  const card = e.target.closest('.card'); if (!card || $('ghost').contains(card)) return;
+  const src = srcFrom(card); if (src.t === 'found') return;
+  if (src.t === 'col' && !runOk(S.cols[src.i], src.k)) { nope(card); return; }
+  const r = card.getBoundingClientRect();
+  drag = { src, x0: e.clientX, y0: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, moving: false, card };
+  card.setPointerCapture?.(e.pointerId);
+});
+document.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (!drag.moving && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > (window.KIT?.easy ? 90 : 50)) {
+    drag.moving = true;
+    if (sel) { sel = null; document.querySelectorAll('.card.sel').forEach(c => c.classList.remove('sel')); }
+    drag.els = drag.src.t === 'cell' ? [drag.card] : [...drag.card.parentElement.children].filter(c => +c.dataset.k >= drag.src.k);
+    const top0 = parseFloat(drag.els[0].style.top || 0);
+    const g = $('ghost'); g.style.setProperty('--cw', getComputedStyle($('table')).getPropertyValue('--cw'));
+    g.style.setProperty('--r', getComputedStyle($('table')).getPropertyValue('--r'));
+    g.innerHTML = drag.els.map(c => { const n = c.cloneNode(true); n.classList.remove('sel'); n.style.top = (parseFloat(c.style.top || 0) - top0) + 'px'; return n.outerHTML; }).join('');
+    g.style.width = drag.card.getBoundingClientRect().width + 'px';
+    drag.els.forEach(c => c.style.visibility = 'hidden');
+  }
+  if (drag.moving) {
+    $('ghost').style.transform = `translate(${e.clientX - drag.dx}px,${e.clientY - drag.dy}px)`;
+    clearDrop();
+    const t = targetAt(e.clientX, e.clientY);
+    if (t && canMove(drag.src, t)) document.querySelector(`[data-t="${t.t}"][data-i="${t.i}"]:not(.card)`)?.classList.add('drop');
+  }
+});
+document.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const d = drag; drag = null; clearDrop();
+  if (d.moving) {
+    const from = {}; $('ghost').querySelectorAll('.card').forEach(el => { from[el.dataset.c] = el.getBoundingClientRect(); });
+    $('ghost').innerHTML = '';
+    const t = targetAt(e.clientX, e.clientY);
+    if (!(t && tryMove(d.src, t, from))) render(from);   // a refused drop glides back
+    return;
+  }
+  tap(d.src, d.card);
+});
+document.addEventListener('pointercancel', () => { if (drag) { drag = null; $('ghost').innerHTML = ''; clearDrop(); render(); } });
+// taps on empty slots, columns and foundations
+document.addEventListener('click', e => {
+  const cd = e.target.closest('.card');
+  if (!sel || (cd && cd.dataset.t !== 'found') || e.target.closest('button,.dlg,header')) return;
+  const z = e.target.closest('[data-t]'); if (!z) { sel = null; render(); return; }
+  if (!tryMove(sel, { t: z.dataset.t, i: +z.dataset.i })) { sel = null; render(); }
+});
+function tap(src, card) {
+  if (busy || Date.now() < quiet) return;   // a second tap while a card is still gliding is a slip, not a new move
+  if (!sendAway(src)) nope(document.querySelector(`.card[data-c="${card.dataset.c}"]`));
+}
+function nope(card) { if (!card) return; card.classList.remove('no'); void card.offsetWidth; card.classList.add('no'); }
+
+function undo() { if (!hist.length || busy) return; const secs = S.secs; S = hist.pop(); S.secs = secs; S.won = false; sel = null; render(); save(); }
+$('undo').onclick = undo;
+$('hint').onclick = showHint;
+$('stuckUndo').onclick = () => { $('stuck').classList.remove('on'); undo(); };
+$('stuckNew').onclick = () => { $('stuck').classList.remove('on'); start(randomDeal()); };
+$('restart').onclick = () => { if (!hist.length || busy) return; hist.push(clone(S)); const secs = S.secs; S = dealGame(S.n); S.secs = secs; sel = null; render(); save(); autoHome(); };
+const randomDeal = () => 1 + Math.floor(Math.random() * 32000);
+$('newg').onclick = () => start(randomDeal());
+$('info').onclick = () => { $('dealNum').value = S.n; $('deal').classList.add('on'); $('dealNum').focus(); $('dealNum').select(); };
+$('dealCancel').onclick = () => $('deal').classList.remove('on');
+$('dealForm').onsubmit = e => { e.preventDefault(); const n = Math.round(+$('dealNum').value); if (n >= 1 && n <= 1000000) { $('deal').classList.remove('on'); start(n); } };
+$('winNew').onclick = () => { $('win').classList.remove('on'); start(randomDeal()); };
+$('winClose').onclick = () => $('win').classList.remove('on');
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input')) return;
+  if (e.key === 'Escape') { document.querySelectorAll('.dlg.on').forEach(d => d.classList.remove('on')); if (sel) { sel = null; render(); } }
+  else if ((e.key === 'z' && (e.metaKey || e.ctrlKey)) || e.key === 'u' || e.key === 'U') { e.preventDefault(); undo(); }
+  else if (e.key === 'n' || e.key === 'N') start(randomDeal());
+});
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => S && render(), 80); });
+setInterval(() => { if (S && !S.won && S.moves && !document.hidden) { S.secs++; stats(); } }, 1000);
+
+window.claude?.hot?.snapshot?.(() => ({ S, hist: hist.slice(-100) }));
+function boot(d) {
+  let saved = null; try { saved = JSON.parse(localStorage.getItem('freecell-game')); } catch (e) {}
+  if (d && d.S) { S = d.S; hist = d.hist || []; render(); autoHome(true); render(); }
+  else if (saved && saved.cols && !saved.won) { S = saved; autoHome(true); render(); }
+  else start(randomDeal());
+}
+document.fonts?.ready.then(() => S && render());
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

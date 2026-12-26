@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-dame-de-pique" data-words="own">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dame de pique</title>
+<style>
+/* The FreeCell looks, made for easy reading: ivory cards, true black and strong red, a deep teal table by day and dark navy at night. */
+:root{color-scheme:light;--page:#1c5753;--paper:#22665f;--ink:#fff;--dim:#d5ebe7;--line:rgba(255,255,255,.6);--acc:#ffcc00;--onacc:#1a1400;--card:#fffdf6;--cedge:#7e7a6c;--cblk:#111;--cred:#d0021b;--back:#9c2f2a;--shade:rgba(0,0,0,.28);--sel:#ffcc00;--ui:"Barlow","Helvetica Neue",Arial,sans-serif;--num:"Barlow Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root[data-skin=auto]{color-scheme:dark;--page:#08111a;--paper:#0e1a25;--ink:#eceae3;--dim:#a9b3bd;--line:rgba(255,255,255,.42);--card:#ebe6d8;--cedge:#5f5c53;--cred:#c4001a;--back:#7a2622;--shade:rgba(0,0,0,.6)}}
+:root[data-skin=night]{color-scheme:dark;--page:#08111a;--paper:#0e1a25;--ink:#eceae3;--dim:#a9b3bd;--line:rgba(255,255,255,.42);--card:#ebe6d8;--cedge:#5f5c53;--cred:#c4001a;--back:#7a2622;--shade:rgba(0,0,0,.6)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overscroll-behavior:none;background:var(--page);color:var(--ink);font:500 18px/1.4 var(--ui);overflow-x:clip;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .4s}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+</head>
+<body>
+<style>
+body{display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px 6px;flex:none}
+h1{margin:0 6px 0 0;font:700 22px/1 var(--num);letter-spacing:.12em;text-transform:uppercase}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.btns button{min-height:52px;padding:0 18px;border:2px solid var(--ink);border-radius:8px;background:transparent;font-weight:600;font-size:19px}
+.btns button:hover{background:var(--ink);color:var(--page)}
+#hint{min-width:120px;border:0;background:var(--acc);color:var(--onacc);font-weight:700;font-size:21px;border-radius:26px;box-shadow:0 3px 10px var(--shade)}
+#hint:hover{background:var(--acc);color:var(--onacc);filter:brightness(1.08)}
+</style>
+<header>
+  <h1>Dame de pique</h1>
+  <div class="btns">
+    <button id="hint" data-rail="often" data-rail-glow data-rail-main>Aide-moi</button>
+    <button id="newg" data-rail="rare">Recommence</button>
+    <button id="skin">Apparence : Auto</button>
+    <button id="lang">English</button>
+  </div>
+</header>
+
+<style>
+#table{--hw:clamp(62px,min(12vw,14vh),130px);--cw:var(--hw);--ch:calc(var(--cw)*1.4);--r:calc(var(--cw)*.075);flex:1 0 auto;width:100%;align-content:space-evenly;padding:10px 12px 14px;background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line);touch-action:none;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:". top ." "left mid right" "msg msg msg" "hand hand hand";gap:8px;align-items:center;justify-items:center}
+.seat{min-width:150px;padding:8px 16px;border-radius:12px;border:2px solid var(--line);text-align:center;transition:box-shadow .3s,border-color .3s}
+.seat b{display:block;font:700 24px/1.1 var(--num)}
+.seat span{font-size:17px;color:var(--dim)}
+.seat.turn{border-color:var(--sel);box-shadow:0 0 0 4px var(--sel)}
+.seat.won{animation:won .9s ease}
+@keyframes won{40%{background:var(--sel);color:var(--onacc)}}
+#s1{grid-area:left}#s2{grid-area:top}#s3{grid-area:right}
+.mid{grid-area:mid;position:relative;--cw:calc(var(--hw)*.86);--ch:calc(var(--cw)*1.4);--r:calc(var(--cw)*.075);width:calc(var(--cw)*3.4);height:calc(var(--ch)*2.2)}
+.spot{position:absolute;width:var(--cw);height:var(--ch)}
+.spot[data-p="0"]{left:calc(50% - var(--cw)/2);bottom:0}
+.spot[data-p="2"]{left:calc(50% - var(--cw)/2);top:0}
+.spot[data-p="1"]{left:0;top:calc(50% - var(--ch)/2)}
+.spot[data-p="3"]{right:0;top:calc(50% - var(--ch)/2)}
+#msg{grid-area:msg;min-height:34px;font-weight:700;font-size:22px;text-align:center}
+#msg button{margin-left:10px;min-height:52px;padding:0 24px;border:0;border-radius:26px;background:var(--acc);color:var(--onacc);font-weight:700;font-size:21px;box-shadow:0 3px 10px var(--shade)}
+#msg button:disabled{opacity:.4;cursor:default}
+.hand{grid-area:hand;position:relative;width:100%;height:calc(var(--ch) + 28px)}
+.card{position:absolute;left:0;top:0;width:var(--cw);height:var(--ch);border-radius:var(--r);background:var(--card);border:1px solid var(--cedge);box-shadow:0 1px 2px var(--shade),0 2px 6px var(--shade);color:var(--cblk);font-family:var(--num);transition:transform .25s,filter .3s,box-shadow .3s}
+.card.r{color:var(--cred)}
+.card .i{position:absolute;top:4%;left:7%;line-height:1;font-weight:700;font-size:calc(var(--cw)*.38);white-space:nowrap;display:flex;align-items:baseline;gap:.05em}
+.card .i b{font-size:.8em;font-weight:400}
+.card .c{position:absolute;inset:36% 14% 8%;display:grid;place-items:center;font-size:calc(var(--cw)*.58);line-height:1}
+.card .c.f{inset:38% 22% 10%;font-weight:700;font-size:calc(var(--cw)*.52);border:1px solid currentColor;border-radius:calc(var(--r)*.7);overflow:hidden}
+.hand .card{cursor:pointer;top:24px}
+.hand .card.off{filter:brightness(.62) saturate(.5)}
+.hand .card.up{transform:translateY(-22px);box-shadow:0 0 0 5px var(--sel),0 8px 18px var(--shade)}
+.hand .card.new{box-shadow:0 0 0 5px var(--sel),0 8px 18px var(--shade)}
+.card.hint{box-shadow:0 0 0 8px var(--sel),0 10px 24px var(--shade);animation:throb 1.1s ease-in-out infinite}
+@keyframes throb{50%{box-shadow:0 0 0 12px var(--sel),0 10px 24px var(--shade)}}
+.card.no{animation:no .5s ease}
+@keyframes no{25%{translate:-6px 0}75%{translate:6px 0}}
+.spot .card{animation:in .45s cubic-bezier(.25,.8,.25,1) backwards}
+@keyframes in{from{transform:translate(var(--fx),var(--fy)) scale(.9);opacity:.4}}
+.spot[data-p="0"] .card{--fx:0;--fy:160px}.spot[data-p="2"] .card{--fx:0;--fy:-160px}.spot[data-p="1"] .card{--fx:-200px;--fy:0}.spot[data-p="3"] .card{--fx:200px;--fy:0}
+.mid.sweep .card{transition:transform .5s ease-in,opacity .5s ease-in;opacity:0}
+</style>
+<main id="table">
+  <div class="seat" id="s1"></div>
+  <div class="seat" id="s2"></div>
+  <div class="seat" id="s3"></div>
+  <div class="mid" id="mid"><div class="spot" data-p="0"></div><div class="spot" data-p="1"></div><div class="spot" data-p="2"></div><div class="spot" data-p="3"></div></div>
+  <div id="msg"></div>
+  <div class="hand" id="hand"></div>
+  <div id="probe" style="position:absolute;visibility:hidden;width:var(--hw);height:1px"></div>
+</main>
+<style>
+.me{flex:none;padding:6px 12px 8px;display:flex;justify-content:center}
+#s0{min-width:220px}
+</style>
+<div class="me"><div class="seat" id="s0"></div></div>
+
+<style>
+.dlg{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.45);z-index:60;padding:16px}
+.dlg.on{display:grid;animation:fade .35s ease}
+@keyframes fade{from{opacity:0}}
+.box{background:var(--paper);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:24px;max-width:440px;width:100%;box-shadow:0 20px 50px var(--shade);text-align:center}
+.box h2{font:700 40px/1.05 var(--num);margin:0 0 6px}
+.box p{margin:0 0 14px;font-size:20px}
+.box table{width:100%;border-collapse:collapse;font-size:21px;margin:0 0 18px;font-variant-numeric:tabular-nums}
+.box th,.box td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.box th{font-size:16px;color:var(--dim);font-weight:600}
+.box td:first-child,.box th:first-child{text-align:left}
+.box td{text-align:right}
+.box tr.lead td{font-weight:700}
+.box button{min-height:56px;padding:0 28px;border:0;border-radius:28px;background:var(--acc);color:var(--onacc);font-weight:700;font-size:21px}
+.box .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.box .row button.plain{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+</style>
+<div class="dlg" id="end"><div class="box"><h2 id="endH"></h2><p id="endP"></p><table id="endT"></table><div class="row"><button id="endGo"></button></div></div></div>
+<div class="dlg" id="ask"><div class="box"><h2 id="askH"></h2><p id="askP"></p><div class="row"><button id="askNo"></button><button class="plain" id="askYes"></button></div></div></div>
+
+<style>
+/* inside the arcade: the table and her hand fill the frame */
+html.railed header{display:none}
+html.railed body{overflow:hidden}
+html.railed #table{flex:1 1 0;min-height:0;border-top:0;padding:8px 10px;gap:6px 8px}
+html.railed #table .mid{--cw:var(--mcw);--ch:calc(var(--cw)*1.4);height:calc(var(--ch)*2)}
+html.railed #table .hand .card.up{transform:translateY(-16px)}
+html.railed #msg{min-height:30px;align-self:center}
+html.railed #table.passing #msg{grid-area:mid;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;width:100%;z-index:2;line-height:1.2}
+html.railed #msg button{margin:0;min-height:68px;touch-action:none}
+html.railed .seat span{font-size:19px}
+html.railed #s2{white-space:nowrap;justify-self:center}
+html.railed #s0,html.railed #s2{display:flex;gap:12px;align-items:baseline;justify-content:center;padding-block:6px}
+html.railed .me{padding:5px 6px}
+html.railed .dlg .box button{min-height:68px;min-width:170px;border-radius:34px;font-size:22px;touch-action:none}
+html.railed .dlg .box .row{gap:20px}
+html.railed .dlg .box p{font-size:21px}
+@media(max-width:699px){
+html.railed .seat b{font-size:20px}
+html.railed .seat span{font-size:16px;line-height:1.2;display:block}
+html.railed #msg{font-size:18px}
+html.railed #msg button{padding:0 14px;font-size:21px!important;white-space:nowrap}
+html.railed #s0,html.railed #s2{padding-block:3px;gap:8px}
+html.railed .me{padding:3px 4px}
+html.railed .dlg .box{padding:18px}
+}
+@media(max-height:399px){html.railed body{overflow:auto}html.railed #table{flex:none;padding-block:4px;gap:4px 8px}html.railed .dlg{place-items:start center;overflow:auto}}
+@media(max-width:560px){html.railed #table #s2{width:max-content!important;padding-inline:12px!important}}
+</style>
+<script>
+{
+// cards 0..51: suit = c % 4 (clubs, diamonds, hearts, spades), rank = c >> 2 (0 is a 2, 12 an ace)
+const SU = ['\u2663\uFE0E', '\u2666\uFE0E', '\u2665\uFE0E', '\u2660\uFE0E'];
+const RK = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+const suit = c => c % 4, rank = c => c >> 2, red = c => suit(c) === 1 || suit(c) === 2;
+const QS = 10 * 4 + 3, pts = c => c === QS ? 13 : suit(c) === 2 ? 1 : 0;
+const ORDER = [0, 2, 3, 1];   // the hand is sorted clubs, hearts, spades, diamonds, so black and red alternate
+const sortHand = h => h.sort((a, b) => ORDER.indexOf(suit(a)) - ORDER.indexOf(suit(b)) || rank(a) - rank(b));
+const $ = id => document.getElementById(id);
+const FAST = location.hash === '#fast' ? 0.03 : 1, AI_WAIT = 850 * FAST, TRICK_WAIT = 1500 * FAST;   // #fast is for testing
+
+// words, in French and English
+const L = {
+  fr: { title: 'Dame de pique', hint: 'Aide-moi', newg: 'Recommence', look: 'Apparence', skins: { auto: 'Auto', day: 'Jour', night: 'Nuit' }, other: 'English',
+    names: ['Toi', 'Lise', 'Ginette', 'Réjean'], pts: n => `${n} point${n > 1 ? 's' : ''}`, round: n => `cette manche : ${n}`,
+    pass: 'Choisis 3 cartes à passer à gauche', passBtn: 'Passe à Lise', got: 'T’as reçu ces 3 cartes de Réjean', ok: 'Joue',
+    yours: 'À toi', waits: n => `${n} joue…`, takes: n => n === 'Toi' ? 'Tu ramasses' : `${n} ramasse`,
+    endRound: 'Fin de la manche', moon: n => n === 'Toi' ? 'T’as tout ramassé ! 26 points aux autres.' : `${n} a tout ramassé ! 26 points aux autres.`,
+    head: ['', 'Manche', 'Total'], next: 'Continue', win: n => n === 'Toi' ? 'Tu gagnes !' : `${n} gagne`, again: 'Recommence',
+    gameOver: 'Quelqu’un a atteint 100 points. Le plus petit total gagne.', sure: 'Tu recommences ?', sureP: 'Ta partie va être effacée.', yes: 'Oui, efface', no: 'Non, je continue' },
+  en: { title: 'Queen of Spades', hint: 'Hint', newg: 'New game', look: 'Look', skins: { auto: 'Auto', day: 'Day', night: 'Night' }, other: 'Français',
+    names: ['You', 'Lise', 'Ginette', 'Réjean'], pts: n => `${n} point${n === 1 ? '' : 's'}`, round: n => `this round: ${n}`,
+    pass: 'Choose 3 cards to pass to the left', passBtn: 'Pass to Lise', got: 'You received these 3 cards from Réjean', ok: 'Play',
+    yours: 'Your turn', waits: n => `${n} is playing…`, takes: n => n === 'You' ? 'You take the trick' : `${n} takes the trick`,
+    endRound: 'End of the round', moon: n => n === 'You' ? 'You took every point card! 26 points to the others.' : `${n} took every point card! 26 points to the others.`,
+    head: ['', 'Round', 'Total'], next: 'Next round', win: n => n === 'You' ? 'You win!' : `${n} wins`, again: 'New game',
+    gameOver: 'Someone reached 100 points. The lowest total wins.', sure: 'New game?', sureP: 'The game in progress will be lost.', yes: 'Yes, start over', no: 'No' }
+};
+let lang = 'fr', skin = 'auto';
+try { lang = localStorage.getItem('dame-lang') || 'fr'; skin = localStorage.getItem('freecell-skin') || 'auto'; } catch (e) {}
+const T = () => L[lang];
+
+// game state: phases pass, got (showing received cards), play, roundEnd, gameEnd
+let G = null, timer = null, hintOn = false;
+function shuffled() { const d = [...Array(52).keys()]; for (let i = 51; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d; }
+function newGame() { G = { scores: [0, 0, 0, 0], round: 0 }; newRound(); }
+function newRound() {
+  const d = shuffled();
+  G.hands = [0, 1, 2, 3].map(p => sortHand(d.slice(p * 13, p * 13 + 13)));
+  G.taken = [0, 0, 0, 0]; G.trick = []; G.played = []; G.pick = []; G.got = []; G.gave = []; G.dry = [[], [], [], []]; G.phase = 'pass';
+  G.leader = G.round % 4;   // a new player starts each round, going round clockwise
+  G.turn = G.leader;
+  save(); draw();
+}
+function doPass() {
+  const give = [0, 1, 2, 3].map(p => p === 0 ? G.pick.slice() : aiPass(G.hands[p]));
+  [0, 1, 2, 3].forEach(p => { G.hands[p] = G.hands[p].filter(c => !give[p].includes(c)); });
+  [0, 1, 2, 3].forEach(p => { const to = (p + 1) % 4; G.hands[to].push(...give[p]); sortHand(G.hands[to]); });
+  G.gave = give; G.got = give[3]; G.pick = []; G.phase = 'got';
+  save(); draw();
+}
+function startPlay() { G.phase = 'play'; G.got = []; save(); draw(); step(); }
+
+const ledSuit = () => G.trick.length ? suit(G.trick[0].c) : null;
+function legal(p) { const h = G.hands[p], s = ledSuit(); if (s === null) return h.slice(); const f = h.filter(c => suit(c) === s); return f.length ? f : h.slice(); }
+function winnerOf(trick) { const s = suit(trick[0].c); return trick.filter(t => suit(t.c) === s).sort((a, b) => rank(b.c) - rank(a.c))[0].p; }
+
+function play(p, c) {
+  const led = ledSuit(); if (led !== null && suit(c) !== led) { G.dry = G.dry || [[], [], [], []]; if (!G.dry[p].includes(led)) G.dry[p].push(led); }   // everyone sees who has run out of a suit
+  G.hands[p] = G.hands[p].filter(x => x !== c);
+  G.trick.push({ p, c }); G.played.push(c);
+  G.turn = (p + 1) % 4;   // clockwise: you, then Lise on your left, Ginette across, Réjean on your right
+  save(); draw();
+  if (G.trick.length === 4) { clearTimeout(timer); timer = setTimeout(endTrick, TRICK_WAIT); }
+  else step();
+}
+function endTrick() {
+  const w = winnerOf(G.trick);
+  G.taken[w] += G.trick.reduce((n, t) => n + pts(t.c), 0);
+  $('mid').classList.add('sweep');
+  document.querySelectorAll('#mid .card').forEach(el => { const o = { 0: [0, 260], 1: [-320, 0], 2: [0, -260], 3: [320, 0] }[w]; el.style.transform = `translate(${o[0]}px,${o[1]}px) scale(.6)`; });
+  $('s' + w).classList.remove('won'); void $('s' + w).offsetWidth; $('s' + w).classList.add('won');
+  setTimeout(() => {
+    $('mid').classList.remove('sweep');
+    G.trick = []; G.leader = w; G.turn = w;
+    if (!G.hands[0].length) return endRound();
+    save(); draw(); step();
+  }, 520 * FAST);
+}
+function endRound() {
+  const moon = G.taken.findIndex(n => n === 26);
+  const add = moon >= 0 ? G.taken.map((_, p) => p === moon ? 0 : 26) : G.taken.slice();
+  G.last = { add, moon }; G.scores = G.scores.map((s, p) => s + add[p]);
+  G.phase = Math.max(...G.scores) >= 100 ? 'gameEnd' : 'roundEnd';
+  save(); draw(); showEnd();
+}
+function nextRound() { $('end').classList.remove('on'); if (G.phase === 'gameEnd') return newGame(); G.round++; newRound(); }
+function step() {
+  clearTimeout(timer);
+  if (G.phase !== 'play' || G.trick.length === 4) return;
+  if (G.turn !== 0) timer = setTimeout(() => play(G.turn, aiPlay(G.turn)), AI_WAIT);
+}
+
+// the computer players: careful but plain
+function aiPass(h) {
+  const n = s => h.filter(c => suit(c) === s).length, lowSpades = h.filter(c => suit(c) === 3 && rank(c) < 10).length;
+  const score = c => {
+    if (c === QS) return lowSpades >= 4 ? 5 : 100;
+    if (suit(c) === 3 && rank(c) > 10) return h.includes(QS) && lowSpades >= 4 ? 10 : 80 + rank(c);
+    let v = rank(c) * 3 + (suit(c) === 2 ? 12 : 0);
+    if (n(suit(c)) <= 2 && suit(c) !== 3) v += 14;   // emptying a short suit lets you throw cards away later
+    return v;
+  };
+  return h.slice().sort((a, b) => score(b) - score(a)).slice(0, 3);
+}
+// a quick, sensible choice: used to play out the imagined deals below
+function quick(h, trick, seen) {
+  const s = trick.length ? suit(trick[0].c) : -1, f = s < 0 ? h : h.filter(c => suit(c) === s), opts = f.length ? f : h, qsOut = !seen[QS] && !h.includes(QS);
+  if (opts.length === 1) return opts[0];
+  // how many cards of the same suit are still out below and above this one
+  const out = c => { let b = 0, a = 0; for (let r = 0; r < 13; r++) { const k = r * 4 + suit(c); if (!seen[k] && !h.includes(k)) r < rank(c) ? b++ : a++; } return [b, a]; };
+  const best = v => { let m = opts[0], mv = -1e9; for (const c of opts) { const w = v(c) + Math.random() * .8; if (w > mv) { mv = w; m = c; } } return m; };
+  if (s < 0) return best(c => { const [b, a] = out(c); if (c === QS) return -40; return (a ? 3 * a / (a + b) : a + b ? -4 : -7) - (suit(c) === 3 && rank(c) > 10 && qsOut ? 12 : 0) + (suit(c) === 3 && rank(c) < 10 && qsOut ? 1.5 : 0) - (suit(c) === 2 && b > a ? 3 : 0); });
+  if (f.length) {
+    const top = Math.max(...trick.filter(t => suit(t.c) === s).map(t => rank(t.c))), n = trick.reduce((k, t) => k + pts(t.c), 0), last = trick.length === 3;
+    return best(c => { const r = rank(c); if (r < top) return 30 + r + (c === QS ? 50 : 0); if (c === QS) return -60; if (last) return (n ? 0 : 25) + r; return (s === 3 && r > 10 && qsOut ? -20 : 0) - r; });
+  }
+  return best(c => { if (c === QS) return 99; const [b, a] = out(c); return (suit(c) === 3 && rank(c) > 10 && qsOut ? 20 : 0) + (suit(c) === 2 ? 5 : 0) + (a + b ? 9 * b / (a + b) + rank(c) * .3 : -3); });
+}
+// deals the cards this player cannot see to the three others, respecting what the table has shown: suits they have run out of, and the three cards passed
+function imagine(p) {
+  const mine = G.hands[p], known = (G.gave && G.gave[p] || []).filter(c => !G.played.includes(c)), left = (p + 1) % 4, need = G.hands.map(h => h.length), dry = G.dry || [];
+  const hid = []; for (let c = 0; c < 52; c++) if (!mine.includes(c) && !G.played.includes(c) && !known.includes(c)) hid.push(c);
+  const others = [0, 1, 2, 3].filter(q => q !== p), can = (q, c) => !(dry[q] || []).includes(suit(c));
+  for (let t = 0; t < 12; t++) {
+    const hs = [[], [], [], []]; hs[p] = mine.slice(); hs[left] = known.slice(); let ok = true;
+    const w = {}; for (const c of hid) w[c] = others.filter(q => can(q, c)).length + Math.random() * .9;
+    for (const c of hid.slice().sort((a, b) => w[a] - w[b])) {
+      let q = others.filter(q => hs[q].length < need[q] && (t > 10 || can(q, c))); if (!q.length) { ok = false; break; }
+      let z = Math.random() * q.reduce((n, x) => n + need[x] - hs[x].length, 0), k = q[0]; for (const x of q) { k = x; z -= need[x] - hs[x].length; if (z < 0) break; } hs[k].push(c);
+    }
+    if (ok) return hs;
+  }
+  return null;
+}
+function playOut(p, c, deal) {   // the points this player ends the round with, compared with the others
+  const hs = deal.map(h => h.slice()), got = G.taken.slice(), seen = new Uint8Array(52); G.played.forEach(x => { seen[x] = 1; }); let tr = G.trick.slice(), q = p, next = c;
+  while (true) {
+    const d = next == null ? quick(hs[q], tr, seen) : next; next = null; hs[q].splice(hs[q].indexOf(d), 1); seen[d] = 1; tr.push({ p: q, c: d }); q = (q + 1) % 4;
+    if (tr.length === 4) { q = winnerOf(tr); for (const t of tr) got[q] += pts(t.c); tr = []; if (!hs[q].length) break; }
+  }
+  const moon = got.indexOf(26); if (moon >= 0) return moon === p ? -9 : 26;
+  return got[p] - (got[0] + got[1] + got[2] + got[3] - got[p]) / 9;
+}
+// tries every allowed card in many imagined deals and keeps the one that costs least
+function aiPlay(p, most = 90, ms = 260) {
+  const opts = legal(p); if (opts.length === 1) return opts[0];
+  const sum = opts.map(() => 0), t0 = Date.now(); let n = 0;
+  while (n < most && (n < 6 || Date.now() - t0 < ms)) { const d = imagine(p); if (!d) break; opts.forEach((c, i) => { sum[i] += playOut(p, c, d); }); n++; }
+  if (!n) { const seen = new Uint8Array(52); G.played.forEach(x => { seen[x] = 1; }); return quick(G.hands[p], G.trick, seen); }
+  return opts[sum.indexOf(Math.min(...sum))];
+}
+// drawing
+function cardHTML(c, attrs, extra) {
+  const r = RK[rank(c)], s = SU[suit(c)], face = rank(c) >= 9 && rank(c) <= 11;
+  return `<div class="card${red(c) ? ' r' : ''}${extra || ''}" data-c="${c}" ${attrs || ''}><span class="i">${r}<b>${s}</b></span><span class="c${face ? ' f' : ''}">${face ? r : s}</span></div>`;
+}
+function draw() {
+  const t = T();
+  document.documentElement.lang = lang;
+  document.querySelector('h1').textContent = t.title; $('hint').textContent = t.hint; $('newg').textContent = t.newg;
+  $('skin').textContent = t.look + (lang === 'fr' ? ' : ' : ': ') + t.skins[skin]; $('lang').textContent = t.other;
+  L.fr.names[0] = KIT.name() || 'Toi'; L.en.names[0] = KIT.name() || 'You';
+  [0, 1, 2, 3].forEach(p => {
+    const el = $('s' + p);
+    el.innerHTML = `<b>${t.names[p]}</b><span>${t.pts(G.scores[p])}${G.phase === 'play' || G.taken[p] ? (KIT.railed && p % 2 ? '<br>' : ' · ') + t.round(G.taken[p]) : ''}</span>`;
+    el.classList.toggle('turn', G.phase === 'play' && G.turn === p && G.trick.length < 4);
+  });
+  document.querySelectorAll('.spot').forEach(sp => { const t2 = G.trick.find(x => x.p === +sp.dataset.p); const has = sp.firstElementChild?.dataset.c; if (!t2) sp.innerHTML = ''; else if (+has !== t2.c) sp.innerHTML = cardHTML(t2.c); });
+  // the hand, spread to fit
+  const h = G.hands[0], W = $('hand').clientWidth, easy = window.KIT?.easy, wide = innerWidth >= 700, full = 13;
+  // the largest cards that fit the screen, with the hand in one row or in two; judged on a full hand, so the cards keep their size all round
+  let pos;
+  if (KIT.railed) pos = railedHand(h, W);
+  else {
+    const rest = document.querySelector('header').offsetHeight + $('s2').offsetHeight + document.querySelector('.me').offsetHeight + 150, H = innerHeight - rest;
+    const one = Math.min(W / (1 + (full - 1) * .86), (H - 34) / 4.1), pair = Math.min(W / (1 + 6 * (wide ? 1.05 : .9)), (H - 66) / 5.5), split = (easy || wide) && pair > one;
+    const cwPx = Math.max(wide ? 62 : 46, Math.min(170, split ? pair : easy || wide ? one : Math.max(one, Math.min(W / 6.4, (H - 34) / 4.1)))); $('table').style.setProperty('--hw', cwPx + 'px');
+    const stepX = h.length > 1 ? Math.min(cwPx * 1.06, (W - cwPx) / (h.length - 1)) : 0, x0 = (W - (cwPx + stepX * (h.length - 1))) / 2;
+    // two rows when the cards would overlap too much to aim at
+    const two = split && h.length > 1 && (h.length > 7 || stepX < cwPx * .85), per = two ? Math.ceil(h.length / 2) : h.length, hpx = cwPx * 1.4;
+    pos = i => { if (!two) return `left:${x0 + i * stepX}px`; const r = i < per ? 0 : 1, n = r ? h.length - per : per, s = n > 1 ? Math.min(cwPx * 1.1, (W - cwPx) / (n - 1)) : 0; return `left:${(W - cwPx - s * (n - 1)) / 2 + (i - r * per) * s}px;top:${24 + r * (hpx + 28)}px`; };
+    $('hand').style.height = split ? hpx * 2 + 60 + 'px' : '';
+  }
+  const ok = G.phase === 'play' && G.turn === 0 && G.trick.length < 4 ? legal(0) : null;
+  $('hand').innerHTML = h.map((c, i) => cardHTML(c, `style="${pos(i)}"`,
+    (G.pick.includes(c) ? ' up' : '') + (G.got.includes(c) ? ' new' : '') + (ok && !ok.includes(c) ? ' off' : ''))).join('');
+  // the line under the trick
+  let m = '';
+  if (G.phase === 'pass') m = `${t.pass} <button id="go"${G.pick.length === 3 ? '' : ' disabled'}>${t.passBtn}</button>`;
+  else if (G.phase === 'got') m = `${t.got} <button id="go">${t.ok}</button>`;
+  else if (G.phase === 'play') m = G.trick.length === 4 ? t.takes(t.names[winnerOf(G.trick)]) : G.turn === 0 ? t.yours + (KIT.name() ? ', ' + KIT.name() : '') : t.waits(t.names[G.turn]);
+  $('msg').innerHTML = m;
+  $('table').classList.toggle('passing', G.phase === 'pass' || G.phase === 'got');
+  $('go')?.addEventListener('click', () => G.phase === 'pass' ? doPass() : startPlay());
+  hintOn = false;
+}
+// in the arcade: two rows of at most seven cards, side by side without overlapping, as large as the frame allows
+function railedHand(h, W) {
+  const phone = innerWidth < 700, gap = phone ? 5 : 12, flat = innerHeight < 400;   // flat: a phone on its side, one row only
+  // a very short frame (phone on its side) has one row and scrolls
+  const per = flat ? 13 : 7, cw = flat ? Math.min(70, (W - 24) / 11) : Math.min(150, (W - 6 * gap) / 7, (innerHeight - (phone ? 196 : 232)) / 5.21);
+  const tall = cw * (phone && !flat ? 1.65 : 1.4), rows = h.length > per ? 2 : 1, n = rows > 1 ? Math.ceil(h.length / 2) : h.length, t = $('table').style;
+  t.setProperty('--hw', cw + 'px'); t.setProperty('--mcw', (flat ? cw * .8 : phone ? Math.min(cw * 1.15, 58) : cw * .86) + 'px');
+  $('hand').style.setProperty('--ch', tall + 'px');
+  $('hand').style.height = (flat ? tall + 20 : tall * 2 + 38) + 'px';
+  return i => {
+    const r = i < n ? 0 : 1, m = r ? h.length - n : n, step = m > 1 ? Math.min(cw + gap, (W - cw) / (m - 1)) : 0;
+    return `left:${(W - cw - step * (m - 1)) / 2 + (i - r * n) * step}px;top:${(flat ? 16 : 20) + r * (tall + 16)}px`;
+  };
+}
+function showEnd() {
+  const t = T(), best = Math.min(...G.scores), over = G.phase === 'gameEnd';
+  const winner = G.scores.indexOf(best);
+  $('endH').textContent = over ? t.win(t.names[winner]) : t.endRound;
+  $('endP').textContent = G.last.moon >= 0 ? t.moon(t.names[G.last.moon]) : over ? t.gameOver : '';
+  $('endT').innerHTML = `<tr>${t.head.map(x => `<th>${x}</th>`).join('')}</tr>` + [0, 1, 2, 3].map(p => `<tr${G.scores[p] === best ? ' class="lead"' : ''}><td>${t.names[p]}</td><td>+${G.last.add[p]}</td><td>${G.scores[p]}</td></tr>`).join('');
+  $('endGo').textContent = over ? t.again : t.next;
+  $('end').classList.add('on');
+}
+
+// your taps
+let quiet = 0, lastTap = 0;
+$('hand').addEventListener('pointerdown', e => {
+  const el = e.target.closest('.card'); if (!el) return;
+  const c = +el.dataset.c;
+  if (window.KIT?.easy) { if (Date.now() - lastTap < 350) return; lastTap = Date.now(); }
+  if (G.phase === 'pass') {
+    if (G.pick.includes(c)) G.pick = G.pick.filter(x => x !== c);
+    else if (G.pick.length < 3) G.pick.push(c);
+    else { nope(el); return; }
+    save(); draw(); return;
+  }
+  if (G.phase !== 'play' || G.turn !== 0 || G.trick.length === 4 || Date.now() < quiet) return;
+  if (!legal(0).includes(c)) { nope(el); return; }
+  quiet = Date.now() + 600;
+  play(0, c);
+});
+function nope(el) { el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); }
+$('hint').onclick = () => {
+  document.querySelectorAll('.card.hint').forEach(e => e.classList.remove('hint'));
+  if (G.phase === 'pass') { G.pick = aiPass(G.hands[0]); save(); draw(); return; }
+  if (G.phase !== 'play' || G.turn !== 0 || G.trick.length === 4) return;
+  const c = aiPlay(0);
+  document.querySelector(`#hand .card[data-c="${c}"]`)?.classList.add('hint');
+};
+$('endGo').onclick = nextRound;
+function ask(yes) {
+  const t = T(); $('askH').textContent = t.sure; $('askP').textContent = t.sureP; $('askYes').textContent = t.yes; $('askNo').textContent = t.no;
+  $('askYes').onclick = () => { $('ask').classList.remove('on'); yes(); };
+  $('ask').classList.add('on');
+}
+$('askNo').onclick = () => $('ask').classList.remove('on');
+$('newg').onclick = () => { if (G.round === 0 && G.phase === 'pass') { clearTimeout(timer); newGame(); } else ask(() => { clearTimeout(timer); $('end').classList.remove('on'); newGame(); }); };
+const SKINS = ['auto', 'day', 'night'];
+function setSkin(s) { skin = SKINS.includes(s) ? s : 'auto'; document.documentElement.dataset.skin = skin; try { localStorage.setItem('freecell-skin', skin); } catch (e) {} if (G) draw(); }
+$('skin').onclick = () => setSkin(SKINS[(SKINS.indexOf(skin) + 1) % 3]);
+$('lang').onclick = () => { lang = lang === 'fr' ? 'en' : 'fr'; try { localStorage.setItem('dame-lang', lang); } catch (e) {} draw(); if ($('end').classList.contains('on')) showEnd(); };
+addEventListener('kit-name', () => { if (G) { draw(); if ($('end').classList.contains('on')) showEnd(); } });
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => G && draw(), 80); });
+
+function save() { try { localStorage.setItem('dame-game', JSON.stringify(G)); } catch (e) {} }
+window.claude?.hot?.snapshot?.(() => ({ G }));
+function boot(d) {
+  setSkin(skin);
+  let saved = null; try { saved = JSON.parse(localStorage.getItem('dame-game')); } catch (e) {}
+  G = (d && d.G) || (saved && saved.hands ? saved : null);
+  if (!G) return newGame();
+  if (G.trick.length === 4) { draw(); timer = setTimeout(endTrick, 600); return; }
+  draw();
+  if (G.phase === 'roundEnd' || G.phase === 'gameEnd') showEnd(); else step();
+}
+document.fonts?.ready.then(() => G && draw());
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

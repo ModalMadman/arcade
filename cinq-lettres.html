@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-cinq-lettres" data-words="own">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cinq lettres</title>
+<link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+</head>
+<body>
+<style>
+body{overflow:hidden;display:flex;flex-direction:column}
+header{width:100%;flex:none}.railed header{display:none}
+#g{flex:1;min-height:0;display:flex;gap:16px;padding:8px;align-items:center;--c:90px;--k:64px}
+/* the letters stand between the arcade's buttons and the grid */
+html[data-hand=right] #g{flex-direction:row-reverse}
+#side{flex:none;width:var(--w);display:flex;flex-direction:column;gap:14px}
+#m{margin:0;background:var(--k-well);border-radius:12px;padding:10px 14px;font-size:23px;line-height:1.25;font-weight:600;min-height:3.4em;display:grid;place-items:center;text-align:center}
+#keys{display:grid;gap:8px;touch-action:none}
+.key{height:var(--k);border-radius:10px;background:#fffdf6;color:#111;display:grid;place-items:center;font:700 calc(var(--k)*.62)/1 "Barlow Condensed",sans-serif;box-shadow:0 3px 0 #8b8468;cursor:pointer}
+.key:active{background:#ffe680}
+#b{display:grid;grid-template-columns:repeat(5,var(--c));gap:8px;flex:none}
+.x{height:var(--c);border-radius:10%;border:3px solid var(--k-line);display:grid;place-items:center;font:700 calc(var(--c)*.74)/1 "Barlow Condensed",sans-serif;color:#fff}
+.x.in{background:#fffdf6;color:#111;border-color:#fffdf6}.x.gv{color:#9a8f6a}.x.at{border-color:#ffcc00;border-width:4px}
+.g2{background:#2fa35b!important;color:#fff!important;border-color:#fff!important}.g1{background:#ffcc00!important;color:#111!important;border-color:#ffcc00!important}.g0{background:#3a4a4a!important;color:#cfd8d6!important;border-color:#3a4a4a!important;box-shadow:none}
+.key.g0{opacity:.45}
+.box .lv{display:block;width:100%;min-height:68px;margin-bottom:12px;font-size:24px;touch-action:none}.box .lv small{display:block;font-weight:500;font-size:17px;color:var(--dim)}
+.box .lv.cur,.box .lv.cur small{color:#111}.dlg .box .lv.cur{background:#ffcc00;border-color:#ffcc00}.box .row button{min-height:64px;touch-action:none}
+@media(max-aspect-ratio:1/1){
+#g,html[data-hand=right] #g{flex-direction:column-reverse;justify-content:center;gap:8px;padding:4px}
+#side{width:100%;gap:6px}#m{font-size:17px;min-height:0;height:34px;padding:2px 8px}#keys{gap:5px}#b{gap:5px}
+}
+</style>
+<header><span id="info" data-rail="info"></span><div class="btns"><button id="size" data-rail="rare"></button><button id="newg" data-rail="rare"></button><button id="era" data-rail="often"></button><button id="hint" data-rail="often" data-rail-glow></button><button id="go" class="main" data-rail="often" data-rail-main></button></div></header>
+<main id="g"><div id="side"><p id="m" aria-live="polite"></p><div id="keys"></div></div><div id="b"></div></main>
+<div class="dlg" id="lev"><div class="box"><h2 id="lh"></h2><button class="lv"></button><button class="lv"></button><div class="row"><button id="lx"></button></div></div></div>
+<div class="dlg" id="end"><div class="box"><h2 id="eh"></h2><p id="ep"></p><div class="row"><button class="go" id="e1"></button><button id="e2"></button></div></div></div>
+<script>
+{
+const $ = id => document.getElementById(id), fr = KIT.lang === 'fr', KEY = 'cinq-game', TRY = 6;
+const T = fr ? { size: 'Change le niveau', newg: 'Recommence', era: 'Efface', hint: 'Aide-moi', go: 'Essaye-le', n: k => `Essai ${k} sur 6`, start: 'Trouve le mot de cinq lettres.', full: 'Pèse sur Essaye-le.', short: 'Ça prend cinq lettres.', unk: w => `${w} ? J’connais pas ce mot-là.`, twice: 'Tu l’as déjà essayé.', next: ['Encore un.', 'T’approches.', 'Pas pire !'], help: (c, k) => `La ${k === 1 ? '1re' : k + 'e'} lettre, c’est ${c}.`, pick: 'Choisis ton niveau', lv: [['Facile', 'La première lettre est donnée'], ['Difficile', 'Tu pars de rien']], under: k => `Mot commencé, ${k} essai${k > 1 ? 's' : ''}`, no: 'Laisse faire', won: 'Bravo !', wonP: (w, k) => `C’était ${w}. Trouvé en ${k} essai${k > 1 ? 's' : ''}.`, lost: 'Pas grave !', lostP: w => `C’était ${w}.`, again: 'Un autre mot', close: 'Ferme' }
+  : { size: 'Change level', newg: 'New game', era: 'Erase', hint: 'Help me', go: 'Try it', n: k => `Try ${k} of 6`, start: 'Find the French word of five letters.', full: 'Press Try it.', short: 'It takes five letters.', unk: w => `${w}? I do not know that word.`, twice: 'You tried that one.', next: ['One more.', 'Getting closer.', 'Not bad!'], help: (c, k) => `Letter ${k} is ${c}.`, pick: 'Which level?', lv: [['Easy', 'The first letter is given'], ['Hard', 'You start from nothing']], under: k => `Word under way, ${k} ${k > 1 ? 'tries' : 'try'}`, no: 'Cancel', won: 'Well done!', wonP: (w, k) => `It was ${w}. Found in ${k} ${k > 1 ? 'tries' : 'try'}.`, lost: 'Never mind!', lostP: w => `It was ${w}.`, again: 'Another word', close: 'Close' };
+for (const k of ['size', 'newg', 'era', 'hint', 'go']) $(k).textContent = T[k];
+$('lh').textContent = T.pick; $('lx').textContent = T.no; $('e1').textContent = T.again; $('e2').textContent = T.close;
+const WORDS = 'ACHAT ACIER AGENT AIDER AIMER AINSI ALBUM ALLER ALORS AMOUR ANGLE ANNEE APPEL ARBRE ARMEE ASSEZ ATOUT AUCUN AUSSI AUTRE AVANT AVION AVOIR AVRIL AYANT BAGEL BAGUE BALLE BANAL BANDE BANJO BARON BARRE BETON BIERE BIJOU BILAN BLANC BLUES BOEUF BOIRE BOTTE BOUGE BOULE BRUIT CACAO CACHE CADRE CALME CANAL CANOT CAPOT CARTE CASSE CAUSE CEDER CELLE CELUI CESSE CETTE CHAIR CHAMP CHANT CHAOS CHAUD CHIEN CHIPS CHOIX CHOSE CHOUX CHUTE CIBLE CITER CIVIL CLAIR CLOUS COEUR COLIS COLLE COMME CONGE CONNU CONTE COPIE CORDE CORPS COTON COUPE COURS COURT CREER CREME CREUX CRISE CROIX CUIRE CULTE CYCLE CYGNE DANSE DEBAT DEBUT DECOR DEGRE DELAI DENSE DESIR DIGNE DINDE DOIGT DONNE DOUTE DOUZE DRAME DROIT DUREE DURER ECART ECLAT ECOLE ECRAN ECRIT EFFET EGARD ELEVE ELLES ENFIN ENTRE ENVIE ENVOL EPOUX ESSAI ETAGE ETAPE ETUDE EXACT FAIRE FAITE FAUTE FEMME FERME FIBRE FICHE FILET FILLE FINAL FINIR FIXER FLEUR FOIRE FOLIE FONDS FONDU FORCE FORET FORGE FORME FORTE FOSSE FOUET FOULE FOYER FRAIS FRANC FREIN FRERE FRIGO FRISE FROID FRONT FRUIT FUITE FUMEE FUTUR GAGNE GAMME GARDE GAZON GEANT GENIE GENRE GESTE GIGUE GIVRE GLACE GLOBE GRAIN GRAND GRAVE GUIDE GUISE HARPE HEROS HEURE HIBOU HIVER HOMME HONTE HUARD HUILE IDEAL IMAGE ISSUE JAMBE JAUNE JEANS JETER JEUDI JEUNE JOINT JOUER JOUES JOUET JUGER JUSTE LAINE LAMPE LANCE LAPIN LARGE LAVER LEGAL LEGER LENTE LEVER LIBRE LIGNE LILAS LINGE LISSE LISTE LITRE LIVRE LOCAL LOGER LOUER LOUPE LOURD LOYER LUNDI LUTIN LUTTE MAGIE MAMAN MANGE MARDI MARGE MARIE MARIN MASSE MATCH MATIN MELON MENER MERCI MERLE METAL METRO MIEUX MILLE MINCE MIXTE MOINS MONDE MONTE MOTIF MOUFLE MOULE MOYEN MUSEE MYTHE NAPPE NAVET NEIGE NETTE NOBLE NORME NOTER NOTRE NOYAU NUAGE OBJET ODEUR OFFRE OMBRE ONCLE ONGLE ORDRE ORGUE OURSE OUTIL PALME PANNE PARMI PARTI PASSE PAUSE PAYER PECHE PEINE PELLE PERDU PERLE PESER PETIT PHASE PHOTO PIANO PIQUE PISTE PIZZA PLACE PLAGE PLEIN PLOMB PLUIE PLUME POCHE POELE POIDS POINT POIRE POMME POMPE PORTE POSER POSTE POUCE POULE PRIME PRISE PROIE PRUNE PUREE QUAND QUANT QUART QUASI QUEUE RADIO RADIS RAMER RATER RAYON RECIT RECUL REFUS REGLE REINE RENDU RENTE REPAS REPLI REPOS RESTE REVUE RICHE ROBOT ROCHE ROMAN ROUGE ROULE ROUTE ROYAL SABLE SACRE SAINT SALLE SALON SALUT SANTE SAPIN SATIN SAUCE SAUVE SCORE SEIZE SELON SERIE SIGNE SINON SIROP SOBRE SOEUR SOLDE SOMME SONGE SORTE SOUCI SOUPE SPORT STADE STAGE STAND STOCK STYLE STYLO SUCRE SUITE SUIVI SUJET TABAC TABLE TABOU TACHE TANGO TANTE TAPIS TARIF TARTE TASSE TEMPS TENIR TENTE TENUE TERME TERRE TEXTE TIERS TIGRE TIRER TISSU TITRE TOILE TOMBE TONNE TOTAL TOUTE TRACE TRAIN TRAIT TROIS TRUIE TUILE TUQUE UNION UNITE USAGE USINE UTILE VACHE VAGUE VALET VALSE VASTE VEINE VENDU VENIR VENTE VENUE VERRE VERTU VESTE VIDEO VIEUX VILLA VILLE VINGT VIRUS VISER VITAL VIVRE VOGUE VOICI VOILE VOLER VOLET VOTER VOTRE'.split(' ');
+let W = null; const known = w => { if (!W || WORDS.includes(w)) return true; let at = 1, e = 0; for (const ch of w) { const c = ch.charCodeAt(0) - 65; e = 0; if (!at) return false; for (let i = at; ; i++) { if ((W[i] & 31) === c) { e = W[i]; break; } if (W[i] & 128) break; } if (!e) return false; at = e >>> 8; } return (e >>> 5 & 3) > 0; };
+
+// S: {l, w the word, t tries, c the letters being written (5 places), sure letters known for certain [5], over}
+let S = null; const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+// green 2, yellow 1, grey 0; a letter lights up only as many times as the word holds it
+const marks = (g, w) => { const m = [0, 0, 0, 0, 0], left = {}; for (let i = 0; i < 5; i++) if (g[i] === w[i]) m[i] = 2; else left[w[i]] = (left[w[i]] || 0) + 1; for (let i = 0; i < 5; i++) if (!m[i] && left[g[i]]) { m[i] = 1; left[g[i]]--; } return m; };
+function begin(l) { let seen = []; try { seen = JSON.parse(localStorage.getItem('cinq-seen') || '[]'); } catch (e) {} const pool = WORDS.filter(w => !seen.includes(w)), w = pool[Math.floor(Math.random() * pool.length)]; try { localStorage.setItem('cinq-seen', JSON.stringify([...seen, w].slice(-250))); } catch (e) {} S = { l, w, t: [], c: ['', '', '', '', ''], sure: ['', '', '', '', ''], over: false }; if (l === 0) S.c[0] = S.sure[0] = w[0]; say(T.start); draw(); save(); }
+const say = t => { $('m').textContent = t; }, spot = () => S.c.findIndex(c => !c);
+function type(c) { if (S.over) return; const k = spot(); if (k < 0) return say(T.full); S.c[k] = c; if (spot() < 0) say(T.full); draw(); save(); }
+$('era').onclick = () => { if (S.over) return; for (let k = 4; k >= 0; k--) if (S.c[k] && S.c[k] !== S.sure[k]) { S.c[k] = ''; break; } draw(); save(); };
+$('go').onclick = () => {
+  if (S.over) return; const g = S.c.join(''); if (g.length < 5) return say(T.short); if (S.t.includes(g)) return say(T.twice); if (!known(g)) return say(T.unk(g));
+  S.t.push(g); const m = marks(g, S.w), hot = m.filter(x => x).length; if (S.l === 0) m.forEach((x, i) => { if (x === 2) S.sure[i] = g[i]; });
+  S.c = S.sure.slice(); if (g === S.w || S.t.length === TRY) { S.over = true; S.c = ['', '', '', '', '']; } else say(T.next[hot > 3 ? 2 : hot > 1 ? 1 : 0]); draw(); save(); if (S.over) setTimeout(end, 800);
+};
+function end() { if (!S.over) return; const ok = S.t[S.t.length - 1] === S.w; $('eh').textContent = ok ? T.won : T.lost; $('ep').textContent = ok ? T.wonP(S.w, S.t.length) : T.lostP(S.w); say(ok ? T.won : T.lostP(S.w)); $('end').classList.add('on'); }
+$('hint').onclick = () => { if (S.over) return; const got = new Set(); S.t.forEach(g => marks(g, S.w).forEach((x, i) => { if (x === 2) got.add(i); })); const k = [0, 1, 2, 3, 4].find(i => !S.sure[i] && !got.has(i)) ?? [0, 1, 2, 3, 4].find(i => !S.sure[i]); if (k == null) return; S.sure[k] = S.c[k] = S.w[k]; say(T.help(S.w[k], k + 1)); draw(); save(); };
+$('newg').onclick = () => { $('end').classList.remove('on'); begin(S.l); };
+// each level keeps its own word
+const under = g => !!g && !g.over && g.t.length > 0, kept = l => { try { const g = JSON.parse(localStorage.getItem(KEY + '-' + l)); return under(g) && g.l === l ? g : null; } catch (e) { return null; } };
+$('size').onclick = () => { $('end').classList.remove('on'); document.querySelectorAll('.lv').forEach((b, i) => { const g = S.l === i ? S : kept(i); b.innerHTML = `${T.lv[i][0]}<small>${under(g) ? T.under(g.t.length) : T.lv[i][1]}</small>`; b.classList.toggle('cur', S.l === i); }); $('lev').classList.add('on'); };
+document.querySelectorAll('.lv').forEach((b, l) => { b.onclick = () => { $('lev').classList.remove('on'); if (S.l === l && !S.over) return; try { localStorage.setItem(KEY + '-' + S.l, JSON.stringify(S)); } catch (e) {} const g = kept(l); if (!g) return begin(l); S = g; say(T.start); draw(); save(); }; });
+$('lx').onclick = () => $('lev').classList.remove('on'); $('e1').onclick = () => { $('end').classList.remove('on'); begin(S.l); }; $('e2').onclick = () => $('end').classList.remove('on');
+
+$('b').innerHTML = '<div class="x"></div>'.repeat(5 * TRY); $('keys').innerHTML = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => `<div class="key" data-c="${c}">${c}</div>`).join('');
+function draw() {
+  const best = {}, now = spot(); S.t.forEach(g => marks(g, S.w).forEach((x, i) => { best[g[i]] = Math.max(best[g[i]] ?? 0, x); }));
+  [...$('b').children].forEach((e, q) => { const r = q / 5 | 0, i = q % 5, g = S.t[r], live = r === S.t.length && !S.over; e.textContent = g ? g[i] : live ? S.c[i] : ''; e.className = 'x' + (g ? ' g' + marks(g, S.w)[i] : live && S.c[i] ? ' in' : live && i === now ? ' at' : ''); });
+  [...$('keys').children].forEach(e => { const c = e.dataset.c; e.className = 'key' + (best[c] != null ? ' g' + best[c] : ''); });
+  $('info').textContent = T.n(Math.min(TRY, S.t.length + (S.over ? 0 : 1))); $('era').disabled = S.over || !S.c.some((c, i) => c && c !== S.sure[i]); $('go').disabled = S.over || now >= 0; $('hint').disabled = S.over || S.sure.every(Boolean); $('newg').toggleAttribute('data-ask', under(S));
+}
+function fit() {
+  const w = $('g').clientWidth, h = $('g').clientHeight, st = $('g').style; let c, k, side, cols;
+  if (innerWidth <= innerHeight) { cols = 9; side = w - 8; k = innerWidth > 600 ? 72 : 46; c = Math.min((w - 40) / 5, (h - 34 - 20 - 3 * (k + 5) - 6 * 5 - 8) / 6, 130); }
+  else { cols = 5; side = Math.min(400, Math.max(300, w * .36)); c = Math.min((w - side - 70) / 5, (h - 16 - 42) / 6, 150); k = Math.min(80, (h - 16 - 130 - 40) / 6); }
+  $('keys').style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; st.setProperty('--c', Math.floor(c) + 'px'); st.setProperty('--k', Math.floor(k) + 'px'); st.setProperty('--w', Math.floor(side) + 'px');
+}
+addEventListener('resize', fit); addEventListener('kit-hand', () => setTimeout(fit));
+// a press counts where it began, even if the stick slides
+let d = null, last = 0, lastC = '';
+document.addEventListener('pointerdown', e => { const k = e.target.closest('.key'); if (k && !d && !document.querySelector('.dlg.on')) d = { id: e.pointerId, x: e.clientX, y: e.clientY, c: k.dataset.c }; });
+document.addEventListener('pointerup', e => { if (!d || e.pointerId !== d.id) return; const p = d; d = null; if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > (KIT.easy ? 110 : 30)) return; const t = Date.now(); if (KIT.easy && t - last < 300 && p.c === lastC) return; last = t; lastC = p.c; type(p.c); });
+document.addEventListener('pointercancel', () => { d = null; });
+
+fetch('mots.bin').then(r => r.arrayBuffer()).then(b => { W = new Uint32Array(b); });
+fit(); try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} if (S && S.w && !S.over) { say(S.t.length ? T.next[0] : T.start); draw(); } else begin(S && S.l ? S.l : 0);
+}
+</script>
+</body>
+</html>

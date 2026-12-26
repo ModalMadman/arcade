@@ -1,0 +1,1 @@
+{"name": "Pat's arcade", "short_name": "Pat's arcade", "id": "pat", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#1c5753", "theme_color": "#1c5753", "icons": [{"src": "app-icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "app-icon-512.png", "sizes": "512x512", "type": "image/png"}]}

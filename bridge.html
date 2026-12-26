@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-bridge" data-words="own">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bridge</title>
+<link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+</head>
+<body>
+<style>
+body{overflow:hidden;display:flex;flex-direction:column}
+header{width:100%;flex:none}.railed header{display:none}
+#g{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:8px;--cw:110px;--ch:calc(var(--cw)*1.4);--r:calc(var(--cw)*.075)}
+html[data-hand=right] #g{align-items:flex-end}
+.fan{position:relative;flex:none;touch-action:none}
+#g .card{cursor:pointer;transition:translate .15s,filter .2s}
+#g .card .i{flex-direction:column;align-items:center;gap:0;font-size:calc(var(--cw)*.36)}#g .card .i b{font-size:.86em;line-height:.9}
+#g .card .c{inset:44% 8% 6% 34%;font-size:calc(var(--cw)*.5)}
+.fan .card.off{filter:brightness(.66) saturate(.55)}.fan .card.up{translate:0 -14px}
+.cap{font-size:18px;font-weight:600;color:var(--dim);line-height:1.2}.cap b{color:var(--ink)}
+#top{flex:none;display:flex;flex-direction:column;gap:3px;align-items:inherit}
+#mid{flex:1;min-height:0;width:100%;display:flex;gap:18px;align-items:center;justify-content:flex-start}html[data-hand=right] #mid{flex-direction:row-reverse}
+#tk{position:relative;flex:none;border-radius:18px;background:var(--k-well)}
+#tk .p{position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px}#tk .p .card{position:relative;flex:none}
+#tk .nm{font-size:17px;font-weight:700;color:var(--dim);white-space:nowrap;padding:1px 9px;border-radius:10px;position:absolute}#tk .nm.on{background:var(--acc);color:var(--onacc)}
+#tk .card.win{box-shadow:0 0 0 4px var(--sel)}
+#inf{display:grid;gap:8px;font-size:21px;line-height:1.25;font-weight:600}#inf .big{font:700 40px/1 var(--num)}#inf small{font-size:17px;color:var(--dim);font-weight:500}
+#inf div{background:var(--k-well);border-radius:12px;padding:8px 14px}
+#m{flex:none;margin:0;font-size:22px;line-height:1.2;font-weight:600;min-height:2.4em;display:flex;align-items:flex-end;max-width:100%}html[data-hand=right] #m{text-align:right}
+/* the bidding */
+#bd{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;justify-content:flex-end;align-items:inherit}
+#au{display:grid;grid-template-columns:repeat(4,minmax(0,132px));gap:4px;font-size:21px;font-weight:700;text-align:center;width:min(100%,540px)}
+#au>span{font-size:18px;color:var(--dim);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#au b{min-height:40px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--k-well);font-family:var(--num);font-size:27px;cursor:pointer;touch-action:none}#au b.no{background:none}#au b.see{outline:3px solid var(--acc)}#au b.ps{font-size:19px;color:var(--dim)}
+#bx{display:grid;gap:12px;width:min(100%,720px)}#bx div{display:grid;gap:12px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.bb{height:var(--bh);border-radius:12px;background:var(--card);color:#111;display:grid;place-items:center;font:700 calc(var(--bh)*.56)/1 var(--num);cursor:pointer;touch-action:none;box-shadow:0 3px 0 #8b8468}
+.bb.r{color:#c8102e}.bb.on{background:#ffcc00}.bb.off{opacity:.25;box-shadow:none}.bb.w{font-size:calc(var(--bh)*.36)}
+.red{color:#ff8d85}.bb .red,.card .red{color:#c8102e}
+.box .row button{min-height:64px;touch-action:none}.box #eq{font-size:20px;margin:0 0 14px}#eq table{border-spacing:14px 4px;margin:0 -14px}#eq td:last-child,#eq th:last-child,#eq td:nth-child(2),#eq th:nth-child(2){text-align:right;font-variant-numeric:tabular-nums}#eq th{font-weight:600;font-size:17px;text-align:left}
+@media(max-width:700px){
+#g{gap:3px;padding:3px 4px;align-items:center!important}#m{font-size:15.5px;min-height:2.4em;text-align:center!important;justify-content:center}.cap{font-size:14px}
+#mid{gap:8px;justify-content:center!important}#inf{font-size:14px;gap:4px}#inf .big{font-size:24px}#inf small{font-size:13px}#inf div{padding:4px 8px}#tk .nm{font-size:13px;padding:0 5px}
+#au{font-size:16px;gap:2px}#au>span{font-size:13px}#au b{font-size:19px;min-height:24px}#au b.ps{font-size:14px}#bd{gap:5px}#bx,#bx div{gap:6px}
+}
+</style>
+<header><span id="info" data-rail="info"></span><div class="btns"><button id="newg" data-rail="rare"></button><button id="undo" data-rail="often"></button><button id="hint" data-rail="often" data-rail-glow></button><button id="go" class="main" data-rail="often" data-rail-main></button></div></header>
+<main id="g"><div id="top"><div class="cap" id="tc"></div><div class="fan" id="dh"></div></div><div id="mid"><div id="tk"></div><div id="inf"></div></div><div id="bd"><div id="au"></div><div id="bx"></div></div><p id="m" aria-live="polite"></p><div class="fan" id="hh"></div></main>
+<div class="dlg" id="d"><div class="box"><h2 id="dt"></h2><p id="dp"></p><div id="eq"></div><div class="row"><button class="go" id="e1"></button><button id="e2"></button></div></div></div>
+<script>
+// ---------- the bridge brain: bids and cards. Seats 0 her, 1 left, 2 partner, 3 right. Card = suit*13 + rank (0 is the two, 12 the ace); suits clubs, diamonds, hearts, spades; 4 is no trump ----------
+// Calls: 0 pass, 1 to 35 the bids from one club to seven no trump, 36 double, 37 redouble.
+function BRIDGE() {
+  const lev = b => Math.floor((b - 1) / 5) + 1, str = b => (b - 1) % 5, bid = (l, s) => (l - 1) * 5 + s + 1, isBid = c => c > 0 && c < 36, us = (a, b) => (a & 1) === (b & 1);
+  function look(cards) {
+    const r = [[], [], [], []]; cards.forEach(c => r[c / 13 | 0].push(c % 13)); r.forEach(a => a.sort((x, y) => y - x));
+    const len = r.map(a => a.length), hcp = cards.reduce((t, c) => t + Math.max(0, c % 13 - 8), 0), long = len.reduce((t, l) => t + Math.max(0, l - 4), 0), so = [...len].sort((a, b) => b - a);
+    const has = (s, k) => r[s].includes(k), top = s => r[s].filter(k => k >= 8).length;
+    return { r, len, hcp, t: hcp + long, bal: so[3] >= 2 && so[2] >= 2 && so[0] <= 5 && !(so[0] === 5 && so[1] === 4), aces: r.filter(a => a[0] === 12).length, top,
+      stop: s => has(s, 12) || (has(s, 11) && len[s] > 1) || (has(s, 10) && len[s] > 2) || (has(s, 9) && len[s] > 3), good: s => r[s].filter(k => k >= 10).length >= 2 || top(s) >= 3,
+      fit: s => hcp + len.reduce((t, l, q) => t + (q === s ? 0 : l === 0 ? 5 : l === 1 ? 3 : l === 2 ? 1 : 0), 0) + Math.max(0, len[s] - 4) };
+  }
+  // the auction so far as each seat sees it: what every call has promised
+  const blank = () => ({ lo: 0, hi: 37, min: [0, 0, 0, 0], max: [13, 13, 13, 13], calls: [] });
+  function read(calls, dealer) {
+    const x = { info: [blank(), blank(), blank(), blank()], last: 0, by: -1, dbl: 0, first: -1, n: 0, said: [], open: 0, dealer };
+    calls.forEach(c => step(x, c)); return x;
+  }
+  function step(x, c) {
+    const seat = (x.dealer + x.n) % 4, o = options(x, seat).find(q => q.call === c) || natural(x, seat, c), I = x.info[seat];
+    I.lo = Math.max(I.lo, o.lo ?? 0); I.hi = Math.max(I.lo, Math.min(I.hi, o.hi ?? 37)); for (let s = 0; s < 4; s++) { I.min[s] = Math.max(I.min[s], o.min?.[s] ?? 0); I.max[s] = Math.max(I.min[s], Math.min(I.max[s], o.max?.[s] ?? 13)); }
+    I.calls.push({ c, o }); x.said.push({ seat, c, o }); if (isBid(c)) { if (!x.last) { x.open = c; x.first = seat; } x.last = c; x.by = seat; x.dbl = 0; } else if (c === 36) x.dbl = 1; else if (c === 37) x.dbl = 2; x.n++;
+  }
+  const over = calls => calls.length > 3 && calls.slice(-3).every(c => c === 0);
+  function legal(x, seat, c) { if (c === 0) return true; if (isBid(c)) return c > x.last; if (c === 36) return !!x.last && !x.dbl && !us(x.by, seat); return x.dbl === 1 && us(x.by, seat); }
+  function natural(x, seat, c) {   // a call that no rule foresaw: taken at face value
+    if (!isBid(c)) return { call: c, tag: c === 36 ? 'pen' : '' }; const s = str(c), l = lev(c), m = [0, 0, 0, 0]; if (s < 4) m[s] = x.info[seat].min[s] ? x.info[seat].min[s] + (x.info[seat].min[s] < 6 ? 1 : 0) : l > 2 ? 5 : 4; return { call: c, lo: Math.max(x.info[seat].lo, l > 2 ? 10 : 6), min: m };
+  }
+  const M = (s, k) => { const m = [0, 0, 0, 0]; if (s < 4) m[s] = k; return m; }, X = (o) => { const m = [13, 13, 13, 13]; for (const s in o) m[s] = o[s]; return m; };
+
+  // ---------- the bids: a list for each moment, the best first. lo to hi points, min and max cards; k says how points are counted (h high cards, t with length, a number: support for that suit) ----------
+  function options(x, seat) {
+    const me = x.info[seat], pa = x.info[(seat + 2) % 4], L = x.info[(seat + 1) % 4], R = x.info[(seat + 3) % 4];
+    const bids = i => i.calls.filter(q => isBid(q.c)), mine = bids(me), his = bids(pa), foes = [...bids(L), ...bids(R)], out = [], add = (call, o) => { if (legal(x, seat, call)) out.push({ call, ...o }); };
+    const pass = (hi, o) => out.push({ call: 0, lo: 0, hi: hi ?? 37, ...o, last: 1 }), theirs = [...new Set(foes.filter(q => str(q.c) < 4 && !q.o.art).map(q => str(q.c)))], low = s => { for (let l = 1; l < 8; l++) if (bid(l, s) > x.last) return bid(l, s); return 99; };
+    const pc = pa.calls[pa.calls.length - 1], paNT = pa.calls.some(q => isBid(q.c) && str(q.c) === 4 && !q.o.art), stops = h => paNT || theirs.every(s => h.stop(s)), longest = (s, k = 0) => h => h.len.every((l, q) => q === s || l < h.len[s] || (l === h.len[s] && (k ? s < q : s > q)));
+
+    if (!x.last) {   // nobody has opened
+      const third = x.n >= 2; add(bid(2, 0), { lo: 22, tag: 'fort', art: 1, force: 1 }); add(bid(2, 4), { lo: 20, hi: 21, k: 'h', bal: 1, min: [2, 2, 2, 2], max: X({ 2: 5, 3: 5 }) }); add(bid(1, 4), { lo: 15, hi: 17, k: 'h', bal: 1, min: [2, 2, 2, 2], max: X({ 2: 5, 3: 5 }) });
+      const ok = h => h.hcp >= 12 || (h.hcp >= 10 && h.t >= 13); for (const s of [3, 2]) add(bid(1, s), { lo: 12, hi: 21, k: 't', min: M(s, 5), test: h => ok(h) && h.len[5 - s] < h.len[s] + (s === 3 ? 1 : 0) && Math.max(h.len[0], h.len[1]) <= h.len[s] });
+      add(bid(1, 1), { lo: 12, hi: 21, k: 't', min: M(1, 4), test: h => ok(h) && h.len[1] >= h.len[0] }); add(bid(1, 0), { lo: 12, hi: 21, k: 't', min: M(0, 3), test: ok }); add(bid(1, 1), { lo: 12, hi: 21, k: 't', min: M(1, 3), test: ok });
+      if (x.n < 3) { for (const s of [3, 2, 1, 0]) add(bid(3, s), { lo: 5, hi: 10, k: 'h', min: M(s, 7), tag: 'faible' }); for (const s of [3, 2, 1]) add(bid(2, s), { lo: 5, hi: 10, k: 'h', min: M(s, 6), max: X({ [s]: 6 }), tag: 'faible', test: h => h.top(s) >= 2 }); }
+      pass(12, { k: 't' }); return out;
+    }
+    const mineSide = his.length || mine.length, ask = pc && pc.o.tag === 'as?' && !foes.some(q => q.c > pc.c);
+    if (ask) { const a = pc.c; for (const [n, s] of [[0, 0], [4, 0], [1, 1], [2, 2], [3, 3]]) add(bid(5, s), { tag: 'as' + n, art: 1, ace: n, test: h => h.aces === n }); pass(); return out; }
+    const myAsk = me.calls.length && me.calls[me.calls.length - 1].o.tag === 'as?' ? me.calls[me.calls.length - 1].o : null;
+    if (myAsk && pc && pc.o.ace != null) { const s = myAsk.suit, n = pc.o.ace; if (n !== 4 && n !== 0) add(bid(7, s), { test: h => h.aces + n === 4 && h.fit(s) + pa.lo >= 37 }); add(bid(6, s), { test: h => h.aces + n >= 3 || (n === 0 && h.aces === 0 && pa.lo > 11) }); if (x.last !== bid(5, s)) add(bid(5, s), {}); if (x.last > bid(5, s)) add(bid(6, s), {}); pass(); return out; }
+
+    if (!mineSide && !me.calls.some(q => q.c === 36) && !(pc && pc.c === 36)) return defend(); if (!his.length && pc && pc.c === 36 && pc.o.tag === 'appel' && !mine.length) return answerDouble();
+    if (his.length === 1 && !mine.length && x.first === (seat + 2) % 4) return respond(his[0]); if (mine.length === 1 && his.length === 1 && x.first === seat && !me.calls.some((q, i) => i && q.c)) return rebid(mine[0], his[0]);
+    if (his.length === 1 && !mine.length && x.first !== seat && !(pc && pc.o.tag === 'pen')) return advance(his[0]);
+    return onward();
+
+    function advance({ c, o }) {
+      const s = str(c); if (o.tag === 'faible' || lev(c) > 2) { if (s > 1) add(bid(4, s), { lo: 14, k: s, min: M(s, 2) }); if (o.tag !== 'faible') add(bid(3, 4), { lo: 10, k: 'h', test: h => theirs.every(q => h.stop(q)) }); if (s < 4) add(low(s), { lo: 6, hi: 13, k: s, min: M(s, 3), tag: 'barrage', test: () => lev(low(s)) < 4 }); pass(); return out; }
+      if (s === 4) { for (const q of [3, 2]) if (!theirs.includes(q)) { add(bid(4, q), { lo: 9, k: 't', min: M(q, 6) }); add(low(q), { lo: 0, hi: 7, k: 'h', min: M(q, 5), test: () => lev(low(q)) < 3 }); } add(bid(3, 4), { lo: 9, k: 'h' }); add(bid(2, 4), { lo: 7, hi: 8, k: 'h', tag: 'invite' }); pass(8); return out; }
+      if (s > 1) add(bid(4, s), { lo: 14, k: s, min: M(s, 3) }); add(bid(3, 4), { lo: 15, k: 'h', test: stops }); add(low(s) + 5, { lo: 11, hi: 13, k: s, min: M(s, 3), tag: 'invite', test: () => lev(low(s) + 5) < 4 }); add(low(s), { lo: 6, hi: s > 1 ? 10 : 14, k: s, min: M(s, 3), test: () => lev(low(s)) < 4 });
+      for (const q of [3, 2, 1, 0]) if (q !== s && !theirs.includes(q)) add(low(q), { lo: lev(low(q)) > 1 ? 11 : 9, k: 'h', min: M(q, 5), test: h => lev(low(q)) < 4 && longest(q)(h) }); add(low(4), { lo: lev(low(4)) > 1 ? 11 : 8, hi: lev(low(4)) > 1 ? 14 : 12, k: 'h', test: h => stops(h) && lev(low(4)) < 3 }); add(low(s), { lo: 10, hi: 14, k: 'h', min: M(s, 2), test: () => lev(low(s)) < 3 }); pass(12); return out;
+    }
+    function defend() {   // the other side opened
+      const s0 = str(x.last), l0 = lev(x.last); if (l0 <= 1 && s0 < 4) add(bid(1, 4), { lo: 15, hi: 18, k: 'h', bal: 1, min: [2, 2, 2, 2], test: stops });
+      for (const s of [3, 2, 1, 0]) if (!theirs.includes(s)) { const c = low(s), l = lev(c); if (l === 1) add(c, { lo: 8, hi: 16, k: 'h', min: M(s, 5), test: h => longest(s)(h) && (h.hcp > 9 || h.good(s)) }); else if (l === 2) add(c, { lo: 11, hi: 16, k: 'h', min: M(s, 5), test: h => longest(s)(h) && (h.len[s] > 5 || h.good(s)) }); else if (l === 3) add(c, { lo: 13, hi: 17, k: 'h', min: M(s, 6), test: longest(s) }); else if (l === 4 && s > 1) add(c, { lo: 14, hi: 18, k: 'h', min: M(s, 6) }); if (l < 3 && l0 < 3) add(c + 5, { lo: 5, hi: 9, k: 'h', min: M(s, 6), tag: 'faible', test: h => h.top(s) >= 2 }); }
+      if (s0 < 4 && l0 < 5 && theirs.length) { const m = [0, 0, 0, 0]; for (const q of [2, 3]) if (!theirs.includes(q)) m[q] = 3; add(36, { lo: 12 + (l0 > 2 ? 2 : 0), k: 'h', min: m, max: X(Object.fromEntries(theirs.map(q => [q, 2]))), tag: 'appel', force: 1, test: h => h.len.every((l, q) => theirs.includes(q) || l >= 3) }); add(36, { lo: 17, k: 'h', tag: 'appel', force: 1 }); }
+      if (s0 === 4 && l0 === 1) add(36, { lo: 16, k: 'h', tag: 'pen' }); pass(16); return out;
+    }
+    function answerDouble() {   // partner doubled for takeout
+      const un = [3, 2, 1, 0].filter(s => !theirs.includes(s)), pick = s => h => un.every(q => q === s || h.len[q] < h.len[s] || (h.len[q] === h.len[s] && q < s)), free = x.last !== x.said.filter(q => q.c === 36).length && x.by === (seat + 3) % 4 && x.said[x.said.length - 1].c !== 0;
+      for (const s of [3, 2]) if (un.includes(s)) add(bid(4, s), { lo: 12, k: 't', min: M(s, 4), test: pick(s) }); add(bid(3, 4), { lo: 13, k: 'h', test: stops });
+      for (const s of un) add(low(s) + 5, { lo: 9, hi: 11, k: 't', min: M(s, 4), test: h => pick(s)(h) && lev(low(s) + 5) < 4 }); add(low(4), { lo: 6, hi: 10, k: 'h', test: h => stops(h) && !(un.includes(3) && h.len[3] > 3) && !(un.includes(2) && h.len[2] > 3) && lev(low(4)) < 3 }); 
+      if (x.said[x.said.length - 1].c !== 0) { for (const s of un) add(low(s), { lo: 6, hi: 10, k: 't', min: M(s, 4), test: h => pick(s)(h) && lev(low(s)) < 4 }); pass(8); } else { for (const s of un) add(low(s), { lo: 0, hi: 11, k: 't', min: M(s, 3), test: pick(s) }); pass(); } return out;
+    }
+    function respond({ c, o }) {   // partner opened
+      const s = str(c), l = lev(c), room = foes.length > 0;
+      if (o.tag === 'fort') { if (!room) { for (const q of [3, 2]) add(bid(2, q), { lo: 8, k: 'h', min: M(q, 5), force: 1 }); add(bid(2, 4), { lo: 8, k: 'h', bal: 1, force: 1 }); for (const q of [1, 0]) add(bid(3, q), { lo: 8, k: 'h', min: M(q, 5), force: 1 }); add(bid(2, 1), { lo: 0, hi: 12, tag: 'attente', art: 1, force: 1 }); } return onward(); }
+      if (s === 4 && l < 3 && !room) {   // over one or two no trump: Stayman and transfers
+        const g = l === 1 ? 10 : 5, T = (q, to) => add(bid(l + 1, q), { lo: 0, min: M(to, 5), tag: 'transfert', art: 1, to, force: 1, test: h => h.len[to] >= h.len[5 - to] }); T(1, 2); T(2, 3); add(bid(l + 1, 0), { lo: g - 2, k: 'h', tag: 'stayman', art: 1, force: 1, test: h => h.len[2] === 4 || h.len[3] === 4 });
+        add(bid(6, 4), { lo: l === 1 ? 18 : 13, hi: 21, k: 'h' }); add(bid(4, 4), { lo: l === 1 ? 16 : 11, hi: l === 1 ? 17 : 12, k: 'h', tag: 'invite' }); add(bid(3, 4), { lo: g, hi: l === 1 ? 15 : 10, k: 'h' }); if (l === 1) add(bid(2, 4), { lo: 8, hi: 9, k: 'h', tag: 'invite' }); pass(l === 1 ? 7 : 4, { k: 'h' }); return out; }
+      if (s === 4) return onward();
+      if (l > 1) { if (s > 1) { add(bid(4, s), { lo: 14, k: s, min: M(s, l === 2 ? 2 : 1) }); add(bid(4, s), { lo: 17, k: 'h', min: M(s, 1) }); } add(bid(3, 4), { lo: 16, k: 'h', bal: 1 }); if (s < 2) add(bid(5, s), { lo: 16, k: s, min: M(s, 3) }); if (l === 2) add(bid(3, s), { lo: 3, hi: 13, k: s, min: M(s, 3), tag: 'barrage' }); pass(15); return out; }
+      const maj = s > 1, minR = low(s);
+      if (maj) { add(bid(4, 4), { lo: 19, k: s, min: M(s, 4), tag: 'as?', art: 1, suit: s, force: 1, test: h => h.hcp > 14 }); add(bid(4, s), { lo: 13, hi: 18, k: s, min: M(s, 4), test: h => h.hcp < 16 }); add(bid(4, s), { lo: 5, hi: 9, k: 'h', min: M(s, 5), tag: 'barrage' }); add(bid(3, s), { lo: 10, hi: 12, k: s, min: M(s, 3), tag: 'invite' }); add(bid(2, s), { lo: 6, hi: 9, k: s, min: M(s, 3) }); }
+      for (const q of [3, 2, 1]) if (q > s && q !== s && !theirs.includes(q)) add(bid(1, q), { lo: 6, k: 't', min: M(q, 4), force: 1, test: h => { const l5 = Math.max(...h.len); if (h.len[q] === l5 && l5 > 4) return true; if (l5 > 4 && h.t > 11 && h.len.some((v, z) => v === l5 && z !== q)) return false; if (q === 3) return !(h.len[2] === 4 && h.len[3] === 4) || s === 2; if (q === 2) return h.len[3] < 5; return h.len[2] < 4 && h.len[3] < 4; } });
+      if (maj) add(bid(4, s), { lo: 13, hi: 18, k: s, min: M(s, 3) });
+      for (const q of [3, 2, 1, 0]) if (q !== s && low(q) > 5 && low(q) < 11 && !theirs.includes(q)) add(low(q), { lo: 11, k: 'h', min: M(q, q === 2 ? 5 : 4), force: 1, test: longest(q) });
+      if (!maj) { add(bid(3, s), { lo: 10, hi: 12, k: 't', min: M(s, 5), tag: 'invite' }); add(bid(2, s), { lo: 6, hi: 9, k: 't', min: M(s, s ? 4 : 5), test: h => !h.bal || !stops(h) || h.len[s] > 4 }); }
+      add(bid(3, 4), { lo: 13, hi: 17, k: 'h', test: h => stops(h) && (h.bal || h.len[s] < 3) }); add(bid(2, 4), { lo: 11, hi: 12, k: 'h', tag: 'invite', test: h => stops(h) && (h.bal || h.len[s] < 3) }); add(bid(1, 4), { lo: 6, hi: 10, k: 'h', max: X({ 3: s === 3 ? 13 : s < 3 ? 3 : 13 }), test: stops });
+      if (room && theirs.length && lev(x.last) < 3) { const m = [0, 0, 0, 0]; for (const q of [2, 3]) if (!theirs.includes(q) && q !== s) m[q] = 4; if (m[2] || m[3]) add(36, { lo: 8, k: 'h', min: m, tag: 'appel', force: 1 }); }
+      if (room && maj && minR < 16) add(minR, { lo: 6, hi: 11, k: s, min: M(s, 3) }); if (!room) add(low(4), { lo: 6, hi: 10, k: 'h' }); pass(room ? 10 : 5, { k: 'h' }); return out;
+    }
+    function rebid(a, b) {   // I opened, partner answered
+      const s = str(a.c), t = str(b.c), c = b.c, l = lev(c); if (a.o.tag || foes.some(q => q.c > c)) return onward();
+      if (s === 4) {
+        const n = lev(a.c); if (b.o.tag === 'stayman') { add(bid(n + 1, 2), { min: M(2, 4) }); add(bid(n + 1, 3), { min: M(3, 4), max: X({ 2: 3 }) }); add(bid(n + 1, 1), { tag: 'non', art: 1, max: X({ 2: 3, 3: 3 }) }); return out; } if (b.o.tag === 'transfert') { add(bid(n + 1, b.o.to), { tag: 'accepte', art: 1 }); return out; } return onward(); }
+      if (t === s) { if (s > 1) { if (l === 2) { add(bid(4, s), { lo: 19, k: s }); add(bid(3, s), { lo: 16, hi: 18, k: s, tag: 'invite' }); pass(16); return out; } if (l === 3) { add(bid(4, s), { lo: 14, k: s }); pass(14); return out; } } else { add(bid(3, 4), { lo: l === 2 ? 18 : 15, k: 'h', bal: 1 }); if (l === 2) add(bid(2, 4), { lo: 16, hi: 17, k: 'h', bal: 1, tag: 'invite' }); if (l === 2) add(bid(3, s), { lo: 16, hi: 18, k: 't', min: M(s, 5), tag: 'invite' }); pass(17); return out; } return onward(); }
+      if (t === 4) { if (l === 1) { add(bid(3, 4), { lo: 19, k: 'h', bal: 1 }); add(bid(2, 4), { lo: 18, hi: 18, k: 'h', bal: 1, tag: 'invite' }); if (s > 1) add(bid(4, s), { lo: 18, k: 'h', min: M(s, 6) }); add(bid(3, s), { lo: 16, hi: 18, k: 't', min: M(s, 6), tag: 'invite' }); for (const q of [3, 2, 1, 0]) if (q > s) add(bid(2, q), { lo: 17, k: 'h', min: M(q, 4), force: 1 }); for (const q of [2, 1, 0]) if (q < s) { add(bid(3, q), { lo: 19, k: 't', min: M(q, 4), force: 1, test: h => !h.bal }); add(bid(2, q), { lo: 12, hi: 18, k: 't', min: M(q, 4), test: h => !h.bal }); } add(bid(2, s), { lo: 12, hi: 15, k: 't', min: M(s, 6) }); pass(17); return out; } return onward(); }
+      // partner named a new suit: I must bid again
+      if (l === 1 || (l === 2 && c < bid(2, s))) {
+        const two = l === 2; add(bid(4, t), { lo: 19, k: t, min: M(t, 4), test: () => t > 1 }); add(bid(3, t), { lo: two ? 12 : 16, hi: 18, k: t, min: M(t, 4), tag: 'invite' }); if (!two) add(bid(2, t), { lo: 12, hi: 15, k: t, min: M(t, 4) });
+        for (const q of [3, 2, 1]) if (q > t && l === 1 && q !== s) add(bid(1, q), { lo: 12, hi: 20, k: 't', min: M(q, 4) }); add(bid(two ? 3 : 2, 4), { lo: 18, hi: 19, k: 'h', bal: 1 }); add(bid(two ? 2 : 1, 4), { lo: 12, hi: 14, k: 'h', bal: 1, max: X({ [t]: 3 }) });
+        add(bid(3, s), { lo: 16, hi: s < 2 ? 22 : 18, k: 't', min: M(s, 6), tag: 'invite' }); for (const q of [3, 2, 1, 0]) if (q !== s && q !== t && low(q) > bid(2, s)) add(low(q), { lo: 17, k: 'h', min: M(q, 4), force: 1, test: () => lev(low(q)) < 4 }); for (const q of [2, 1, 0]) if (q !== t && q < s && low(q) < bid(2, s)) add(low(q), { lo: 12, hi: 18, k: 't', min: M(q, 4) });
+        for (const q of [2, 1, 0]) if (q !== t && q < s && l === 1) add(low(q) + (low(q) < bid(2, s) ? 5 : 0), { lo: 19, k: 't', min: M(q, 4), force: 1 }); if (two) for (const q of [2, 1, 0]) if (q !== t && low(q) > bid(2, s) && lev(low(q)) < 4) add(low(q), { lo: 14, k: 'h', min: M(q, 4), force: 1 });
+        if (s > 1) add(bid(4, s), { lo: 19, k: 't', min: M(s, 6) }); add(bid(3, 4), { lo: 19, k: 'h', test: stops });
+        add(bid(2, s), { lo: 12, hi: two ? 40 : 15, k: 't', min: M(s, 5), test: h => h.len[s] > 5 || !h.bal }); add(low(4), { lo: 12, hi: two ? 40 : 15, k: 'h' }); add(bid(2, s), { lo: 12 }); add(low(4), { lo: 12 }); add(bid(3, s), { lo: 12 }); if (t > 1) add(low(t), { min: M(t, 3) }); return out; }
+      return onward();
+    }
+    function onward() {   // anything later: how much have we together, and in which suit
+      const forced = pc && pc.o.force && pc.c && x.said[x.said.length - 1].c === 0, ours = x.last && us(x.by, seat), lv = lev(x.last || 1), st = str(x.last || 1), P = pa.lo, pmax = pa.hi, last = x.last;
+      const inGame = ours && (last >= bid(4, 2) || last === bid(3, 4)), asked = pc && pc.o.tag === 'invite';
+      const suits = [3, 2, 1, 0].filter(s => pa.min[s] + 0 >= 3 || me.min[s] >= 5), need = s => Math.max(0, 8 - pa.min[s]), F = s => ({ k: s, min: M(s, Math.max(me.min[s], need(s))) });
+      if (last < bid(4, 4) && !(ours && st === 4 && lv > 3)) for (const s of suits) if (need(s) < 7 && pa.min[s] >= 3) add(bid(4, 4), { ...F(s), lo: Math.max(12, 33 - P), tag: 'as?', art: 1, suit: s, force: 1, test: h => h.hcp + P > 28 && (s > 1 || h.fit(s) + P > 34) });
+      if (last < bid(6, 4) && !suits.some(s => pa.min[s] >= 5 && me.min[s] >= 3)) add(bid(6, 4), { lo: Math.max(10, 33 - P), k: 'h', bal: 1, test: stops });
+      if (!inGame) {
+        for (const s of suits) if (s > 1) add(bid(4, s), { ...F(s), lo: Math.max(me.lo, 25 - P) }); add(bid(3, 4), { lo: Math.max(me.lo, 25 - P), k: 'h', test: h => stops(h) && !suits.some(s => s > 1 && h.len[s] + pa.min[s] > 7) && (paNT || h.len.every((l, q) => l > 1 || pa.min[q] > 3)) });
+        for (const s of suits) if (s < 2) add(bid(5, s), { ...F(s), lo: Math.max(me.lo, 28 - P), test: h => h.len[s] + pa.min[s] > 7 }); add(bid(3, 4), { lo: Math.max(me.lo, 26 - P), k: 'h', test: stops });
+        if (!asked) { for (const s of suits) if (lev(low(s)) < 4 && (s > 1 || lv < 3)) add(bid(3, s), { ...F(s), lo: Math.max(me.lo, 25 - pmax, 23 - P), hi: 24 - P, tag: 'invite', test: h => !(ours && st === s && lv > 2) }); add(bid(2, 4), { lo: Math.max(me.lo, 23 - P), hi: 24 - P, k: 'h', tag: 'invite', test: stops }); }
+        // a new suit of five while partner waits for a word
+        if (forced || pc?.o.tag === 'accepte') for (const s of [3, 2, 1, 0]) if (!me.min[s] && !theirs.includes(s) && lev(low(s)) < 4) add(low(s), { lo: me.lo, min: M(s, 5), test: longest(s) });
+        if (forced && me.calls[0]?.o.tag === 'fort') add(low(4), { lo: 22, hi: 24, k: 'h', bal: 1 });
+        if (ours && !(st < 4 && (pa.min[st] + me.min[st] > 7 && me.min[st]))) { for (const s of suits) if (s !== st && lev(low(s)) < 4) add(low(s), { ...F(s), lo: 0, hi: 24 - P, k: 'h', test: h => st === 4 ? s > 1 && !h.bal || h.len[s] + pa.min[s] > 8 : h.len[s] + pa.min[s] > h.len[st] + pa.min[st] }); }
+        // the other side has the bid: we go as high as our cards together allow
+        if (!ours && lv < 4) { for (const s of suits) { const c = low(s); if (lev(c) < 4) add(c, { ...F(s), lo: Math.max(me.lo, 19 - P), k: s, test: h => h.len[s] + pa.min[s] >= lev(c) + 6 }); } for (const s of [3, 2, 1, 0]) if (me.min[s] >= 5 && lev(low(s)) < 4) add(low(s), { lo: 14, k: 'h', min: M(s, 6) }); }
+      }
+      if (!ours && lv > 2) add(36, { lo: Math.max(me.lo, 25 - P, 9), k: 'h', tag: 'pen', test: h => st === 4 || h.len[st] > 1 }); if (!ours && lv > 3 && st < 4) add(36, { lo: Math.max(0, 14 - P), k: 'h', min: M(st, 4), tag: 'pen' });
+      if (forced && !inGame) { for (const q of [3, 2, 1, 0]) if (me.min[q] >= 3 && lev(low(q)) < 4) add(low(q), { min: M(q, me.min[q] + 1) }); for (const q of [3, 2, 1, 0]) if (pa.min[q] >= 4 && lev(low(q)) < 5) add(low(q), { min: M(q, pa.min[q] > 4 ? 2 : 3) }); add(low(4), { test: () => lev(low(4)) < 4 }); for (const q of [3, 2, 1, 0]) if (me.min[q] >= 3 || pa.min[q] >= 3) add(low(q), {}); add(low(4), {}); }
+      pass(); return out;
+    }
+  }
+  const fits = (h, o) => { const p = typeof o.k === 'number' ? h.fit(o.k) : o.k === 't' ? h.t : h.hcp; return p >= (o.lo ?? 0) && p <= (o.hi ?? 40) && (!o.min || o.min.every((m, s) => h.len[s] >= m)) && (!o.max || o.max.every((m, s) => h.len[s] <= m)) && (!o.bal || h.bal) && (!o.test || o.test(h)); };
+  function call(cards, calls, dealer) { const x = read(calls, dealer), seat = (dealer + calls.length) % 4, h = look(cards), l = options(x, seat); const o = l.find(q => !q.last && fits(h, q)) || { call: 0 }; return { call: o.call, o }; }
+
+  // ---------- the cards ----------
+  const beats = (a, b, T) => (a / 13 | 0) === (b / 13 | 0) ? a > b : (a / 13 | 0) === T;
+  const follow = (hand, led) => { if (led < 0) return hand; const f = hand.filter(c => (c / 13 | 0) === led); return f.length ? f : hand; };
+  // the exact end of a hand, every card known: the tricks our side (seats 0 and 2) still takes
+  let memo = new Map();
+  function solve(H, lead, T, a, b) {
+    const n = pop(H[0]); if (!n) return 0; const key = H[0].join() + '|' + H[1].join() + '|' + H[2].join() + '|' + H[3].join() + lead; const m = memo.get(key); if (m) { if (m[0] >= b) return m[0]; if (m[1] <= a) return m[1]; a = Math.max(a, m[0]); b = Math.min(b, m[1]); if (a >= b) return a; }
+    const v = trick(H, lead, T, [], a, b, n), e = memo.get(key) || [0, n]; if (v <= a) e[1] = Math.min(e[1], v); else if (v >= b) e[0] = Math.max(e[0], v); else e[0] = e[1] = v; if (memo.size > 150000) memo.clear(); memo.set(key, e); return v;
+  }
+  const bits = x => { let n = 0; while (x) { x &= x - 1; n++; } return n; }, pop = h => bits(h[0]) + bits(h[1]) + bits(h[2]) + bits(h[3]);
+  function winner(tk, T) { let w = 0; for (let i = 1; i < tk.length; i++) if (beats(tk[i], tk[w], T)) w = i; return w; }
+  function trick(H, lead, T, tk, a, b, n) {
+    if (tk.length === 4) { const w = (lead + winner(tk, T)) % 4, g = us(w, 0) ? 1 : 0; return g + solve(H, w, T, a - g, b - g); }
+    const p = (lead + tk.length) % 4, max = us(p, 0), h = H[p]; let mv = gen(h, tk.length ? tk[0] / 13 | 0 : -1, H); if (mv.length > 1) order(mv, tk, T, p, lead, H);
+    let v = max ? -1 : 99; for (const c of mv) { const s = c / 13 | 0, bit = 1 << c % 13; h[s] ^= bit; tk.push(c); const r = trick(H, lead, T, tk, a, b, n); tk.pop(); h[s] ^= bit; if (max) { if (r > v) v = r; if (v > a) a = v; } else { if (r < v) v = r; if (v < b) b = v; } if (a >= b) break; } return v;
+  }
+  function gen(h, led, H) {   // of touching cards, only the lowest is tried
+    const out = [], one = s => { const all = H ? H[0][s] | H[1][s] | H[2][s] | H[3][s] : h[s]; let prev = false; for (let k = 0; k < 13; k++) { const b = 1 << k; if (h[s] & b) { if (!prev) out.push(s * 13 + k); prev = true; } else if (all & b) prev = false; } }; if (led >= 0 && h[led]) one(led); else for (let s = 0; s < 4; s++) if (h[s]) one(s); return out;
+  }
+  function order(mv, tk, T, p, lead, H) { const w = tk.length ? winner(tk, T) : -1, pw = w >= 0 && us(lead + w, p); mv.sort((x, y) => sc(y) - sc(x)); function sc(c) { if (w < 0) { const s = c / 13 | 0, all = H[0][s] | H[1][s] | H[2][s] | H[3][s]; return (all >> (c % 13 + 1)) === 0 ? 40 + bits(H[p][s]) : c % 13 ? 13 - c % 13 : 5; } const win = beats(c, tk[w], T); return pw ? -(c % 13) : win ? 30 - c % 13 : -(c % 13); } }
+  const mask = cards => { const h = [0, 0, 0, 0]; cards.forEach(c => { h[c / 13 | 0] |= 1 << c % 13; }); return h; };
+
+  // a sensible card with every hand in view, to play the early tricks of an imagined deal
+  function plain(H, p, tk, T, lead) {
+    const hs = H[p], hi = x => 31 - Math.clz32(x), lo = x => 31 - Math.clz32(x & -x), L = (p + 1) % 4, R = (p + 3) % 4, Q = (p + 2) % 4, top = (s, q) => H[q][s] ? hi(H[q][s]) : -1;
+    if (!tk.length) {
+      const tr = T < 4, foeT = tr ? bits(H[L][T]) + bits(H[R][T]) : 0, ourT = tr ? bits(H[p][T]) + bits(H[Q][T]) : 0; if (tr && foeT && ourT > foeT && hs[T]) { if (top(T, p) > Math.max(top(T, L), top(T, R))) return T * 13 + top(T, p); if (top(T, Q) > Math.max(top(T, L), top(T, R))) return T * 13 + lo(hs[T]); }
+      let b = -1, v = -99; for (let s = 0; s < 4; s++) if (hs[s]) { const m = top(s, p), q = top(s, Q), f = Math.max(top(s, L), top(s, R)), ruff = tr && s !== T && ((!H[L][s] && H[L][T]) || (!H[R][s] && H[R][T])); let c, w; if (m > f && !ruff) { c = m; w = 20 + bits(hs[s]); } else if (q > f && !ruff) { c = lo(hs[s]); w = 16 + bits(hs[s]); } else if (tr && s !== T && !H[Q][s] && H[Q][T]) { c = lo(hs[s]); w = 12; } else { c = lo(hs[s]); w = bits(hs[s]) + bits(H[Q][s]) - (s === T ? 6 : 0) - bits(hs[s] >> 9); } if (w > v) { v = w; b = s * 13 + c; } } return b; }
+    const led = tk[0] / 13 | 0, w = winner(tk, T), best = tk[w], mineW = us(lead + w, p), later = []; for (let i = tk.length + 1; i < 4; i++) later.push((lead + i) % 4); const foe = later.filter(q => !us(q, p));
+    const threat = c => foe.some(q => H[q][led] ? (c / 13 | 0) === led && top(led, q) > c % 13 && !(best / 13 | 0 === T && led !== T) : T < 4 && led !== T && H[q][T] && ((c / 13 | 0) !== T || top(T, q) > c % 13));
+    if (hs[led]) { const low = led * 13 + lo(hs[led]); if (mineW && !threat(best)) return low; let x = hs[led], pick = -1; while (x) { const k = lo(x); x &= x - 1; const c = led * 13 + k; if (beats(c, best, T)) { if (!threat(c)) return c; pick = c; } } return tk.length === 2 && pick >= 0 && !mineW ? pick : low; }
+    if (T < 4 && hs[T] && !(mineW && !threat(best))) { let x = hs[T], f = -1; while (x) { const c = T * 13 + lo(x); x &= x - 1; if (beats(c, best, T)) { if (!threat(c)) return c; if (f < 0) f = c; } } if (f >= 0) return f; }
+    let b = -1, v = 99; for (let s = 0; s < 4; s++) if (hs[s] && s !== T) { const k = lo(hs[s]), f = Math.max(top(s, L), top(s, R)), w2 = k - bits(hs[s]) + (hi(hs[s]) > f && bits(hs[s]) === 1 ? 20 : 0); if (w2 < v) { v = w2; b = s * 13 + k; } } return b >= 0 ? b : T * 13 + lo(hs[T]);
+  }
+  function rollout(H, lead, T, tk, exact) { let got = 0; tk = tk.slice(); for (;;) { if (!tk.length) { const n = pop(H[lead]); if (!n) return got; if (n <= exact) return got + solve(H, lead, T, 0, n); } const p = (lead + tk.length) % 4, c = plain(H, p, tk, T, lead); H[p][c / 13 | 0] ^= 1 << c % 13; tk.push(c); if (tk.length === 4) { lead = (lead + winner(tk, T)) % 4; if (us(lead, 0)) got++; tk = []; } } }
+
+  // v: {seat who plays, hands [cards or null when hidden], left cards still to place, count per seat, voids, tk trick so far, lead, T, info promised in the bids, gone cards played by seat, need tricks our side needs, won by our side, decl}
+  function deal(v) {
+    let best = null, bv = 1e9; const hid = [0, 1, 2, 3].filter(q => !v.hands[q]); if (!hid.length) return v.hands.map(h => mask(h));
+    for (let t = 0; t < 30 && bv > 0; t++) {
+      const room = v.count.slice(), got = [[], [], [], []], cs = v.left.slice(); for (let i = cs.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cs[i], cs[j]] = [cs[j], cs[i]]; }
+      const can = c => hid.filter(q => !v.voids[q][c / 13 | 0]); cs.sort((a, b) => can(a).length - can(b).length); let ok = true;
+      for (const c of cs) { let z = can(c).filter(q => room[q] > 0); if (!z.length) { ok = false; z = hid.filter(q => room[q] > 0); } let r = Math.random() * z.reduce((a, q) => a + room[q], 0), q = z[0]; for (const y of z) { q = y; r -= room[y]; if (r <= 0) break; } got[q].push(c); room[q]--; }
+      let bad = ok ? 0 : 50; if (v.info) for (const q of hid) { const all = got[q].concat(v.gone[q]), I = v.info[q]; let hp = 0; const len = [0, 0, 0, 0]; all.forEach(c => { len[c / 13 | 0]++; hp += Math.max(0, c % 13 - 8); }); for (let s = 0; s < 4; s++) bad += Math.max(0, I.min[s] - len[s]) * 2 + Math.max(0, len[s] - I.max[s]); bad += Math.max(0, I.lo - 2 - hp) + Math.max(0, hp - I.hi - 1); }
+      if (bad < bv) { bv = bad; best = got; }
+    }
+    return v.hands.map((h, q) => mask(h || best[q]));
+  }
+  function same(list, v) {   // touching cards are one choice, and the lowest stands for them
+    const seen = new Set(v.left); [0, 1, 2, 3].forEach(q => { if (q !== v.seat && v.hands[q]) v.hands[q].forEach(c => seen.add(c)); }); v.tk.forEach(c => seen.add(c)); const out = []; list.slice().sort((a, b) => a - b).forEach(c => { const l = out[out.length - 1]; if (l != null && (l / 13 | 0) === (c / 13 | 0)) { let gap = false; for (let k = prev + 1; k < c; k++) if (seen.has(k)) gap = true; if (!gap) { prev = c; return; } } out.push(c); prev = c; }); return out; var prev;
+  }
+  function lead1(hand, T, info, seat) {   // the first card of the deal, by the book
+    const h = look(hand), pa = info[(seat + 2) % 4], de = [0, 1, 2, 3].map(s => Math.max(info[(seat + 1) % 4].min[s], info[(seat + 3) % 4].min[s])); let b = -1, v = -99;
+    for (let s = 0; s < 4; s++) if (h.len[s]) { const r = h.r[s], seq = r.length > 1 && r[0] >= 9 && r[0] - r[1] === 1, seq3 = seq && r.length > 2 && r[1] - r[2] <= 2; let w = 0; if (T === 4) w = h.len[s] * 3 + r.filter(k => k > 8).length + (seq3 ? 4 : 0); else { if (s === T) w = -4; else { w = h.len[s] === 1 ? 7 : h.len[s] === 2 ? 3 : 4; if (r[0] === 12 && r[1] === 11) w += 7; else if (r[0] === 12) w -= 5; else if (seq) w += 5; else if (r[0] === 11) w -= 2; } } if (pa.min[s] > 3) w += 7; if (de[s] > 3) w -= 5; w += Math.random() * .5; if (w > v) { v = w; b = s; } }
+    const r = h.r[b], n = r.length; if (T < 4 && r[0] === 12) return b * 13 + 12; if (n > 1 && r[0] >= 9 && r[0] - r[1] === 1 && (T < 4 || (n > 2 && r[1] - r[2] <= 2))) return b * 13 + r[0]; if (n < 3) return b * 13 + r[0]; return b * 13 + r[Math.min(3, n - 1)];
+  }
+  function play(v, ms) {
+    const list = follow(v.hands[v.seat], v.tk.length ? v.tk[0] / 13 | 0 : -1); if (list.length === 1) return { c: list[0] }; if (v.opening) return { c: lead1(v.hands[v.seat], v.T, v.info, v.seat) };
+    const cand = same(list, v); if (cand.length === 1) return { c: cand[0] }; const n = v.hands[v.seat].length, sum = cand.map(() => 0), side = us(v.seat, 0) ? 1 : -1, t0 = now(); let N = 0;
+    const exact = n <= 6 ? n : n <= 8 ? 5 : 4; while (N < 4 || (now() - t0 < ms && N < 160)) {
+      const H = deal(v); memo.clear(); cand.forEach((c, i) => { const G = H.map(h => h.slice()); G[v.seat][c / 13 | 0] ^= 1 << c % 13; let tk = v.tk.concat(c), lead = v.lead, got = v.won; if (tk.length === 4) { lead = (lead + winner(tk, v.T)) % 4; if (us(lead, 0)) got++; tk = []; } got += rollout(G, lead, v.T, tk, exact); sum[i] += got + (got >= v.need ? 3 : 0); }); N++; if (!v.left.length || (N > 3 && now() - t0 > ms * 3)) break; }
+    let b = 0; for (let i = 1; i < cand.length; i++) { const d = (sum[i] - sum[b]) * side / N; if (d > .06 || (d > -.06 && cand[i] % 13 < cand[b] % 13 && Math.abs(d) <= .06)) b = i; } return { c: cand[b], N, v: sum.map(s => s / N), cand };
+  }
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  return { lev, str, bid, isBid, look, read, step, options, legal, over, call, fits, natural, play, follow, beats, winner, us, solve, mask, pop, deal };
+}
+
+{
+const B = BRIDGE(), $ = id => document.getElementById(id), fr = KIT.lang === 'fr', KEY = 'bridge-game', pl = (n, a) => `${n} ${a}${n > 1 ? 's' : ''}`;
+const RK = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'], SU = ['♣', '♦', '♥', '♠'].map(s => s + '\uFE0E');
+const T = fr ? { newg: 'Recommence', undo: 'Annule', hint: 'Aide-moi', go: 'Continue', pass: 'Passe', x: 'Contre', xx: 'Surcontre', nt: 'SA', ntl: 'sans atout', say: 'Dis', who: ['Toi', 'Réjean', 'Lise', 'Ginette'], su: ['trèfle', 'carreau', 'cœur', 'pique'], us: 'Nous', them: 'Eux',
+    bidNow: 'À toi. Choisis un chiffre pis une sorte, ou passe.', open: 'T’es la première à parler. ', short: 'Choisis aussi la sorte.', low: 'Faut dire plus haut que ça.', play: (d, t) => d ? 'Joue une carte de Lise, en haut.' : t ? 'À toi de jouer.' : 'Commence le tour. Joue une carte.', wait: w => `${w} réfléchit…`, take: w => w === 'Toi' ? 'Tu ramasses.' : `${w} ramasse.`,
+    advise: (c, t) => `J’dirais ${c}. ${t}`, card: c => `J’jouerais ${c}.`, dead: w => `Le mort : ${w}`, part: 'Le jeu de Lise, ta partenaire. Joue-le aussi.', con: 'Contrat', by: w => w === 'Toi' ? 'par toi' : `par ${w}`, trk: 'Levées', need: n => `faut ${n}`, deal: n => `Donne ${n} sur 4`, vul: ['Personne vulnérable', 'Nous vulnérables', 'Eux vulnérables', 'Tout le monde vulnérable'],
+    allpass: 'Tout le monde passe. On redonne.', made: (c, o) => `${c}, réussi${o ? `, plus ${o}` : ' juste'}.`, down: (c, k) => `${c}, chute de ${k}.`, bravo: 'Bravo !', ouch: 'Ouf !', well: 'Bien défendu !', their: 'Ils l’ont eu.', cont: 'Continue', see: 'Regarde le jeu', win: 'Bravo ! Vous gagnez, toi pis Lise.', lose: 'Réjean pis Ginette gagnent.', tie: 'Égalité !', again: 'Une autre partie', close: 'Ferme', tot: 'Total', ptsUs: p => `${p} points pour nous.`, ptsThem: p => `${p} points pour eux.`,
+    first: 'Lise joue avec toi. Réjean pis Ginette jouent contre vous deux.' }
+  : { newg: 'New game', undo: 'Undo', hint: 'Help me', go: 'Continue', pass: 'Pass', x: 'Double', xx: 'Redouble', nt: 'NT', ntl: 'no trump', say: 'Bid', who: ['You', 'Réjean', 'Lise', 'Ginette'], su: ['club', 'diamond', 'heart', 'spade'], us: 'Us', them: 'Them',
+    bidNow: 'Your turn. Choose a number and a suit, or pass.', open: 'You speak first. ', short: 'Choose the suit too.', low: 'You must bid higher than that.', play: (d, t) => d ? 'Play one of Lise’s cards, at the top.' : t ? 'Your turn to play.' : 'You lead. Play a card.', wait: w => `${w} is thinking…`, take: w => w === 'You' ? 'You take it.' : `${w} takes it.`,
+    advise: (c, t) => `I would say ${c}. ${t}`, card: c => `I would play ${c}.`, dead: w => `Dummy: ${w}`, part: 'Lise’s hand, your partner. You play it too.', con: 'Contract', by: w => w === 'You' ? 'by you' : `by ${w}`, trk: 'Tricks', need: n => `need ${n}`, deal: n => `Deal ${n} of 4`, vul: ['Nobody vulnerable', 'We are vulnerable', 'They are vulnerable', 'All vulnerable'],
+    allpass: 'Everybody passes. New deal.', made: (c, o) => `${c}, made${o ? `, plus ${o}` : ' exactly'}.`, down: (c, k) => `${c}, down ${k}.`, bravo: 'Well done!', ouch: 'Ouch!', well: 'Well defended!', their: 'They made it.', cont: 'Continue', see: 'Look at the table', win: 'Well done! You and Lise win.', lose: 'Réjean and Ginette win.', tie: 'A draw!', again: 'Another game', close: 'Close', tot: 'Total', ptsUs: p => `${p} points for us.`, ptsThem: p => `${p} points for them.`,
+    first: 'Lise plays with you. Réjean and Ginette play against you both.' };
+const name = q => q ? T.who[q] : KIT.name() || T.who[0], suS = s => s === 4 ? T.nt : `<span class="${s === 1 || s === 2 ? 'red' : ''}">${SU[s]}</span>`, callS = c => c === 0 ? T.pass : c === 36 ? T.x : c === 37 ? T.xx : B.lev(c) + suS(B.str(c)), callT = c => callS(c).replace(/<[^>]*>/g, ''), cardT = c => RK[c % 13] + SU[c / 13 | 0];
+// what a bid tells the others, in plain words
+function means(c, o) {
+  const s = B.isBid(c) ? B.str(c) : -1, P = [], p = fr ? 'points' : 'points', su = (n, q) => fr ? `${n} ${T.su[q]}s ou plus` : `${n} or more ${T.su[q]}s`, tg = o.tag || '';
+  if (tg === 'as?') return fr ? 'Ça demande combien t’as d’as.' : 'It asks how many aces.'; if (/^as\d/.test(tg)) return tg === 'as0' ? (fr ? 'Aucun as.' : 'No ace.') : fr ? `${tg[2]} as.` : pl(+tg[2], 'ace') + '.';
+  if (tg === 'stayman') return fr ? 'Ça demande si l’autre a 4 cœurs ou 4 piques.' : 'It asks for four hearts or four spades.'; if (tg === 'transfert') return fr ? `Ça veut dire ${su(5, o.to)}, pis ça demande à l’autre de le dire.` : `It means ${su(5, o.to)}, and asks partner to say it.`; if (tg === 'accepte') return fr ? 'C’est ce que l’autre a demandé.' : 'As partner asked.'; if (tg === 'attente') return fr ? 'Ça attend la suite, sans rien promettre.' : 'Waiting, promising nothing.'; if (tg === 'non') return fr ? 'Pas de 4 cœurs ni de 4 piques.' : 'No four hearts or spades.';
+  if (c === 0) return o.hi != null && o.hi < 17 ? (fr ? `Pas assez de jeu pour parler.` : 'Not enough to bid.') : fr ? 'Ça suffit.' : 'Enough.'; if (tg === 'appel') return fr ? `${o.lo} points ou plus. Ça demande à l’autre de nommer sa meilleure sorte.` : `${o.lo} points or more. It asks partner for the best suit.`; if (c === 36) return fr ? 'Ça pense que le contrat va chuter.' : 'Expecting the contract to fail.'; if (c === 37) return fr ? 'Sûre de son coup.' : 'Sure of it.';
+  if (o.lo && o.hi && o.hi < 30 && o.lo !== o.hi) P.push(fr ? `${o.lo} à ${o.hi} ${p}` : `${o.lo} to ${o.hi} points`); else if (o.lo) P.push(fr ? `${o.lo} ${p}${o.hi === o.lo ? '' : ' ou plus'}` : `${o.lo} points${o.hi === o.lo ? '' : ' or more'}`); if (o.min && !o.bal) o.min.forEach((n, q) => { if (n > 2 || (n && q === s)) P.push(su(n, q)); }); if (o.bal) P.push(fr ? 'une main égale' : 'a balanced hand');
+  let t = P.length ? P.join(', ') + '.' : fr ? 'La meilleure place, à son avis.' : 'The best spot, it seems.'; if (tg === 'invite') t += fr ? ' Ça invite à monter.' : ' It invites partner on.'; if (tg === 'faible' || tg === 'barrage') t += fr ? ' Ça bloque les autres.' : ' It gets in their way.'; if (tg === 'fort') t += fr ? ' Très gros jeu.' : ' Very strong.'; return t[0].toUpperCase() + t.slice(1);
+}
+
+for (const k of ['newg', 'undo', 'hint']) $(k).textContent = T[k];
+let S = null, sel = [0, -1], aid = -1, busy = 0, see = -1, said = '';   // sel: the bid she is putting together [level, strain], or [36] and [37]
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }, X = () => B.read(S.calls, S.dealer), turn = () => S.ph === 'bid' ? (S.dealer + S.calls.length) % 4 : (S.lead + S.tk.length) % 4, dummy = () => (S.decl + 2) % 4, hers = q => q === 0 || (q === 2 && !(S.decl & 1)), started = () => S.ph !== 'bid' && (S.gone.some(a => a.length) || S.tk.length > 0);
+const vulOf = d => d === 0 ? 0 : d === 3 ? 3 : ((S ? S.dealer : 0) & 1) ? 2 : 1;   // four deals: nobody, the dealer's side twice, then everybody
+function fresh() { S = { d: 0, dealer: Math.floor(Math.random() * 4), sc: [0, 0], hist: [], U: [] }; give(); }
+function give() {
+  const k = [...Array(52).keys()]; for (let i = 51; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [k[i], k[j]] = [k[j], k[i]]; }
+  Object.assign(S, { H: [0, 1, 2, 3].map(q => k.slice(q * 13, q * 13 + 13).sort((a, b) => a - b)), calls: [], ph: 'bid', tk: [], won: [0, 0], voids: [0, 1, 2, 3].map(() => [0, 0, 0, 0]), gone: [[], [], [], []], decl: -1, T: -1, L: 0, dbl: 0, lead: 0, U: [] }); sel = [0, -1]; aid = see = -1; said = ''; save(); draw(); next();
+}
+const keep = () => { const { U, ...r } = S; S.U.push(JSON.stringify(r)); if (S.U.length > 14) S.U.shift(); };
+const say = t => { $('m').innerHTML = `<span>${t}</span>`; };
+
+// ---------- whose turn it is, and what the others do ----------
+let clock = 0; const later = (f, ms) => { clearTimeout(clock); clock = setTimeout(f, ms); };
+function next() {
+  busy = 0; if (S.ph === 'end') return; const q = turn();
+  if (S.ph === 'bid') { if (q === 0) { if (!said) say((S.calls.length ? '' : T.open) + T.bidNow); return draw(); } busy = 1; draw(); return later(() => { const r = B.call(S.H[q], S.calls, S.dealer); speak(q, r.call); }, 850); }
+  if (hers(q)) { say((said ? said + ' ' : '') + T.play(q === 2, S.tk.length)); said = ''; draw(); return; }
+  busy = 1; draw(); const s0 = S, n = S.gone.reduce((a, b) => a + b.length, 0), t0 = Date.now(); think(view(q), 650).then(c => { const go = () => { if (S === s0 && S.ph === 'play' && turn() === q && n === S.gone.reduce((a, b) => a + b.length, 0)) put(q, c); }; later(go, Math.max(0, 800 - (Date.now() - t0))); });
+}
+function speak(q, c) {
+  const x = X(), o = B.options(x, q).find(p => p.call === c) || B.natural(x, q, c); S.calls.push(c); see = S.calls.length - 1; sel = [0, -1]; said = q ? `<b>${name(q)}</b> : ${callS(c)}. ${c ? means(c, o) : ''}` : ''; if (said) say(said);
+  if (B.over(S.calls)) return settle(); save(); draw(); next();
+}
+function settle() {
+  const x = X(); if (!x.last) { say(T.allpass); busy = 1; draw(); save(); return later(give, 2200); }
+  S.T = B.str(x.last); S.L = B.lev(x.last); S.dbl = x.dbl; S.decl = x.by; for (const p of x.said) if (B.isBid(p.c) && B.str(p.c) === S.T && B.us(p.seat, x.by)) { S.decl = p.seat; break; }
+  S.lead = (S.decl + 1) % 4; S.ph = 'play'; see = -1; said = `${T.con} : <b>${callS(x.last)}${x.dbl ? ' ' + (x.dbl === 1 ? T.x : T.xx) : ''}</b>, ${T.by(name(S.decl))}.`; busy = 1; save(); draw(); say(said); later(next, 1700);
+}
+function view(q) {
+  const dm = dummy(), open = !started(), sees = p => p === q || (!open && p === dm) || (q === dm && p === S.decl), x = X();
+  return { seat: q, hands: S.H.map((h, p) => sees(p) ? h : null), left: [].concat(...S.H.filter((h, p) => !sees(p))), count: S.H.map((h, p) => sees(p) ? 0 : h.length), voids: S.voids, gone: S.gone, tk: S.tk, lead: S.lead, T: S.T, info: x.info.map(({ lo, hi, min, max }) => ({ lo, hi, min, max })), won: S.won[0], need: S.decl & 1 ? 8 - S.L : S.L + 6, opening: open };
+}
+let wk = null, wid = 0; const jobs = {}; try { wk = new Worker(URL.createObjectURL(new Blob([BRIDGE.toString() + ';const B=BRIDGE();onmessage=e=>postMessage({id:e.data.id,c:B.play(e.data.v,e.data.ms).c})']))); wk.onmessage = e => { jobs[e.data.id]?.(e.data.c); delete jobs[e.data.id]; }; wk.onerror = () => { wk = null; for (const k in jobs) { jobs[k](null); delete jobs[k]; } }; } catch (e) { wk = null; }
+const think = (v, ms) => (wk ? new Promise(ok => { jobs[++wid] = ok; wk.postMessage({ id: wid, v, ms }); }) : Promise.resolve(null)).then(c => c == null ? B.play(v, 250).c : c);
+function put(q, c) {
+  if (S.tk.length && (c / 13 | 0) !== (S.tk[0] / 13 | 0)) S.voids[q][S.tk[0] / 13 | 0] = 1; S.H[q].splice(S.H[q].indexOf(c), 1); S.gone[q].push(c); S.tk.push(c); aid = -1; said = '';
+  if (S.tk.length < 4) { save(); draw(); return next(); }
+  const w = (S.lead + B.winner(S.tk, S.T)) % 4; busy = 1; draw(w); say(T.take(name(w) === KIT.name() || !w ? T.who[0] : name(w))); save(); later(() => sweep(), 1500);
+}
+function sweep() { if (S.tk.length < 4) return next(); const w = (S.lead + B.winner(S.tk, S.T)) % 4; S.won[w & 1]++; S.lead = w; S.tk = []; if (!S.H[0].length) return finish(); save(); draw(); if (S.H[0].length === 1 && hers(turn())) { busy = 1; return later(lastOne, 500); } next(); }
+function lastOne() { const q = turn(); if (S.H[q].length === 1) { put(q, S.H[q][0]); if (S.tk.length && S.tk.length < 4 && hers(turn())) { busy = 1; later(lastOne, 500); } } else next(); }
+
+// ---------- points ----------
+function points(L, t, dbl, vul, got) {
+  const ov = got - L - 6; if (ov < 0) { const k = -ov; if (!dbl) return -k * (vul ? 100 : 50); let p = 0; for (let i = 1; i <= k; i++) p += vul ? (i === 1 ? 200 : 300) : i === 1 ? 100 : i < 4 ? 200 : 300; return -p * dbl; }
+  const each = t < 2 ? 20 : 30, base = (each * L + (t === 4 ? 10 : 0)) * (dbl ? dbl * 2 : 1); return base + (base >= 100 ? (vul ? 500 : 300) : 50) + (L === 6 ? (vul ? 750 : 500) : L === 7 ? (vul ? 1500 : 1000) : 0) + (dbl ? 50 * dbl : 0) + ov * (dbl ? (vul ? 200 : 100) * dbl : each);
+}
+function finish() {
+  const side = S.decl & 1, got = S.won[side], v = vulOf(S.d), p = points(S.L, S.T, S.dbl, side ? v & 2 : v & 1, got), to = p > 0 ? side : 1 - side; S.sc[to] += Math.abs(p); S.hist.push({ c: B.bid(S.L, S.T), by: S.decl, ov: got - S.L - 6, to, p: Math.abs(p) }); S.ph = 'end'; S.U = []; save(); draw(); show();
+}
+function show() {
+  const h = S.hist[S.hist.length - 1], c = callS(h.c), fin = S.d === 3, us = h.to === 0, dec = !(h.by & 1); say(''); 
+  $('dt').textContent = fin ? (S.sc[0] > S.sc[1] ? T.win : S.sc[0] < S.sc[1] ? T.lose : T.tie) : us ? (dec ? T.bravo : T.well) : dec ? T.ouch : T.their; $('dp').innerHTML = `${h.ov >= 0 ? T.made(c + ' ' + T.by(name(h.by)), h.ov) : T.down(c + ' ' + T.by(name(h.by)), -h.ov)} ${us ? T.ptsUs(h.p) : T.ptsThem(h.p)}`;
+  $('eq').innerHTML = `<table><tr><th></th><th>${T.us}</th><th>${T.them}</th></tr>${S.hist.map((q, i) => `<tr><td>${i + 1}. ${callS(q.c)} ${name(q.by)}</td><td>${q.to ? '' : q.p}</td><td>${q.to ? q.p : ''}</td></tr>`).join('')}<tr><td><b>${T.tot}</b></td><td><b>${S.sc[0]}</b></td><td><b>${S.sc[1]}</b></td></tr></table>`;
+  $('e1').textContent = fin ? T.again : T.cont; $('e2').textContent = T.close; $('d').classList.add('on');
+}
+function goOn() { $('d').classList.remove('on'); if (S.d === 3) return fresh(); S.d++; S.dealer = (S.dealer + 1) % 4; give(); }
+
+// ---------- her buttons ----------
+const mySel = () => sel[0] > 35 ? sel[0] : sel[0] && sel[1] >= 0 ? B.bid(sel[0], sel[1]) : 0;
+$('go').onclick = () => { if (S.ph === 'end') return goOn(); if (S.ph !== 'bid' || busy || turn()) return; if (sel[0] && sel[0] < 8 && sel[1] < 0) return say(T.short); const c = mySel(); if (!B.legal(X(), 0, c)) return say(T.low); keep(); said = ''; speak(0, c); };
+$('undo').onclick = () => { const u = S.U.pop(); if (!u) return; clearTimeout(clock); const U = S.U; S = Object.assign(JSON.parse(u), { U }); sel = [0, -1]; aid = -1; see = S.calls.length - 1; said = ''; $('d').classList.remove('on'); save(); draw(); next(); };
+$('hint').onclick = () => { if (busy || S.ph === 'end') return; const q = turn(); if (S.ph === 'bid') { const r = B.call(S.H[0], S.calls, S.dealer), c = r.call; sel = c > 35 ? [c, -1] : c ? [B.lev(c), B.str(c)] : [0, -1]; draw(); return say(T.advise(`<b>${callS(c)}</b>`, means(c, r.o))); } busy = 1; draw(); think(view(q), 700).then(c => { busy = 0; if (S.ph !== 'play' || turn() !== q) return; aid = c; draw(); say(T.card(`<b>${RK[c % 13]}${suS(c / 13 | 0)}</b>`)); }); };
+$('newg').onclick = () => { clearTimeout(clock); $('d').classList.remove('on'); fresh(); };
+$('e1').onclick = goOn; $('e2').onclick = () => $('d').classList.remove('on');
+
+// ---------- drawing ----------
+const html = (c, st, cls) => { const s = c / 13 | 0, r = c % 13, f = r > 8 && r < 12; return `<div class="card${s === 1 || s === 2 ? ' r' : ''} ${cls || ''}" data-c="${c}" style="${st || ''}"><span class="i">${RK[r]}<b>${SU[s]}</b></span><span class="c">${SU[s]}</span></div>`; };
+let cw = 110, small = false, flat = false, W = 900, Hh = 700;
+// black and red take turns in the hand, trumps first
+const sorted = h => { const o = S.T === 0 ? [0, 2, 3, 1] : S.T === 1 ? [1, 3, 2, 0] : S.T === 2 ? [2, 3, 1, 0] : [3, 2, 0, 1]; return h.slice().sort((a, b) => o.indexOf(a / 13 | 0) - o.indexOf(b / 13 | 0) || b - a); };
+function fan(id, q, on) {
+  const e = $(id), h = sorted(S.H[q]), n = h.length, ok = on ? B.follow(S.H[q], S.tk.length ? S.tk[0] / 13 | 0 : -1) : null, rows = small && !flat && n > 7 ? 2 : 1, per = Math.ceil(n / rows), w = W - 2, st = per > 1 ? Math.min(cw + 6, (w - cw) / (per - 1)) : 0, ch = cw * 1.4, rh = small && !flat ? (id === 'dh' ? ch * .62 : ch * .8) : 0;
+  e.style.width = (n ? st * (per - 1) + cw : 0) + 'px'; e.style.height = ch + (small ? rh : 0) + 'px'; e.innerHTML = h.map((c, i) => html(c, `left:${(i % per) * st}px;top:${(i / per | 0) * rh + (small && rows === 1 ? rh : 0)}px`, (on && !ok.includes(c) ? 'off ' : '') + (c === aid ? 'hint' : ''))).join('');
+}
+function draw(win) {
+  size(); const bidding = S.ph === 'bid', q = S.ph === 'end' ? -1 : turn(), mine = !busy && q >= 0 && hers(q), open = started(), dm = S.decl >= 0 ? dummy() : -1;
+  $('bd').style.display = bidding ? '' : 'none'; $('mid').style.display = $('top').style.display = bidding ? 'none' : ''; fan('hh', 0, !bidding && mine && q === 0);
+  if (bidding) {
+    const cells = []; for (let i = 0; i < (S.dealer + 3) % 4; i++) cells.push('<b class="no"></b>'); S.calls.forEach((c, i) => cells.push(`<b data-a="${i}" class="${c ? '' : 'ps'}${i === see ? ' see' : ''}">${callS(c)}</b>`)); while (cells.length % 4 || !cells.length) cells.push('<b class="no"></b>'); const max = small ? 12 : Hh < 720 ? 16 : 20;
+    $('au').innerHTML = [1, 2, 3, 0].map(p => `<span>${name(p)}</span>`).join('') + cells.slice(-max).join('');
+    const x = X(), can = c => !busy && q === 0 && B.legal(x, 0, c), top = l => [0, 1, 2, 3, 4].some(s => can(B.bid(l, s))); $('bx').innerHTML = `<div>${[1, 2, 3, 4, 5, 6, 7].map(l => `<i class="bb${sel[0] === l ? ' on' : ''}${top(l) ? '' : ' off'}" data-l="${l}" style="font-style:normal">${l}</i>`).join('')}</div><div>${[0, 1, 2, 3, 4].map(s => `<i class="bb${s === 1 || s === 2 ? ' r' : ''}${sel[0] < 8 && sel[1] === s ? ' on' : ''}${!busy && q === 0 && (sel[0] && sel[0] < 8 ? can(B.bid(sel[0], s)) : true) ? '' : ' off'}" data-s="${s}" style="font-style:normal">${s === 4 ? T.nt : SU[s]}</i>`).join('')}<i class="bb w${sel[0] > 35 ? ' on' : ''}${can(36) || can(37) ? '' : ' off'}" data-x="${can(37) ? 37 : 36}" style="font-style:normal">${can(37) ? T.xx : T.x}</i></div>`;
+  } else {
+    const up = open || (S.ph === 'end'); $('tc').innerHTML = dm === 2 || S.decl === 2 ? T.part : T.dead(`<b>${name(dm)}</b>`); const shown = S.decl & 1 ? dm : 2; if (up) fan('dh', shown, mine && q === 2); else { $('dh').innerHTML = ''; $('dh').style.height = cw * 1.4 * (small && !flat ? 1.62 : 1) + 'px'; $('tc').innerHTML = ''; }
+    const tw = Math.floor(flat ? cw * .85 : small ? Math.min(cw, 58) : Math.min(cw * .9, (Hh - cw * 2.8 - 150) / 3.05)), th = tw * 1.4, sx = Math.max(tw + 6, 66), bw = small ? sx * 4 + 10 : tw * 4.3, bh = small ? th + 28 : th * 2 + 58, at = small ? [[3, 1], [0, 1], [1, 1], [2, 1]].map(([k]) => [8 + k * sx, 22]) : [[bw / 2 - tw / 2, bh - th - 10], [26, bh / 2 - th / 2], [bw / 2 - tw / 2, 10], [bw - tw - 26, bh / 2 - th / 2]];
+    const e = $('tk'); e.style.cssText = `width:${bw}px;height:${bh}px;--cw:${tw}px;--ch:${th}px;--r:${tw * .075}px`; const best = S.tk.length ? (S.lead + B.winner(S.tk, S.T)) % 4 : -1;
+    e.innerHTML = [0, 1, 2, 3].map(p => { const i = (p - S.lead + 4) % 4, c = S.tk[i], [x, y] = at[p], nx = small ? x : p === 1 || p === 3 ? x : x + tw + 8, ny = small ? 2 : p === 1 || p === 3 ? y - 26 : p === 0 ? y + th - 26 : y; return `<div class="nm${p === q && S.ph === 'play' ? ' on' : ''}" style="left:${nx}px;top:${ny}px">${name(p)}</div>` + (c != null ? `<div class="p" style="left:${x}px;top:${y}px">${html(c, '', p === best ? 'win' : '')}</div>` : ''); }).join('');
+    const our = !(S.decl & 1), nd = S.L + 6; $('inf').innerHTML = `<div><small>${T.con}</small><br><span class="big">${callS(B.bid(S.L, S.T))}</span>${S.dbl ? ` ${S.dbl === 1 ? T.x : T.xx}` : ''}<br><small>${T.by(name(S.decl))}</small></div><div>${T.us} <b>${S.won[0]}</b>${our ? ` <small>${T.need(nd)}</small>` : ''}<br>${T.them} <b>${S.won[1]}</b>${our ? '' : ` <small>${T.need(nd)}</small>`}</div>`;
+  }
+  const c = mySel(); $('go').textContent = S.ph === 'end' ? T.cont : sel[0] ? (c ? `${c > 35 ? '' : T.say + ' '}${callT(c)}` : `${T.say} ${sel[0]}…`) : T.pass; $('go').hidden = S.ph === 'play'; $('go').disabled = S.ph === 'bid' && (busy || q !== 0); $('undo').disabled = !S.U.length; $('hint').disabled = !!busy || !mine; $('newg').toggleAttribute('data-ask', S.d > 0 || S.calls.length > 0);
+  $('info').textContent = `${T.deal(S.d + 1)} · ${T.us} ${S.sc[0]}, ${T.them} ${S.sc[1]}`;
+}
+function size() { const g = $('g'); flat = innerHeight < 480; small = innerWidth < 700 || flat; W = g.clientWidth - (small ? 8 : 16); Hh = g.clientHeight; cw = Math.floor(flat ? Math.min(74, (Hh - 108) / 4) : small ? Math.min((W - 18) / 7, (Hh - 150) / 6.3, 74) : Math.min(W * .125, Hh * .15, 150)); g.style.setProperty('--cw', cw + 'px'); g.style.setProperty('--bh', Math.floor(small ? Math.min(46, Hh * .09) : Math.min(84, Hh * .1)) + 'px'); }
+addEventListener('resize', () => S && draw()); addEventListener('kit-hand', () => setTimeout(() => draw())); addEventListener('kit-name', () => draw());
+
+// ---------- the hand: a press counts where it began, even if the stick slides ----------
+let d = null, last = 0;
+document.addEventListener('pointerdown', e => { if (d || $('d').classList.contains('on')) return; const t = e.target.closest('.fan .card,.bb,#au b[data-a]'); if (t) d = { id: e.pointerId, x: e.clientX, y: e.clientY, c: t.dataset.c, f: t.parentElement.id, l: t.dataset.l, s: t.dataset.s, k: t.dataset.x, a: t.dataset.a, off: t.classList.contains('off') }; });
+document.addEventListener('pointercancel', () => { d = null; });
+document.addEventListener('pointerup', e => {
+  if (!d || e.pointerId !== d.id) return; const p = d; d = null; if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > (KIT.easy ? 110 : 30)) return; const t = Date.now(); if (KIT.easy && t - last < 300) return; last = t;
+  if (p.a != null) { const i = +p.a, y = B.read(S.calls.slice(0, i), S.dealer), q = (S.dealer + i) % 4, c = S.calls[i], o = B.options(y, q).find(z => z.call === c) || B.natural(y, q, c); see = i; draw(); return say(`<b>${name(q)}</b> : ${callS(c)}. ${means(c, o)}`); }
+  if (busy || p.off) return;
+  if (p.c != null) { const q = p.f === 'dh' ? 2 : 0, c = +p.c; if (S.ph !== 'play' || turn() !== q || !hers(q) || !S.H[q].includes(c)) return; keep(); return put(q, c); }
+  if (S.ph !== 'bid' || turn()) return; if (p.l) sel = [+p.l === sel[0] ? 0 : +p.l, sel[0] > 35 ? -1 : sel[1]]; else if (p.s != null) { sel = [sel[0] > 35 ? 0 : sel[0], sel[1] === +p.s && sel[0] < 8 ? -1 : +p.s]; if (!sel[0]) { const x = X(); for (let l = 1; l < 8; l++) if (B.legal(x, 0, B.bid(l, sel[1]))) { sel[0] = l; break; } } } else sel = sel[0] === +p.k ? [0, -1] : [+p.k, -1];
+  if (sel[0] && sel[0] < 8 && sel[1] >= 0 && !B.legal(X(), 0, mySel())) sel[1] = -1; draw(); const c = mySel(); if (c) { const x = X(), o = B.options(x, 0).find(z => z.call === c) || B.natural(x, 0, c); say(`${callS(c)}. ${means(c, o)}`); } else if (sel[0]) say(T.short); else say(T.bidNow);
+});
+
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} if (!S || !S.H || S.H.length !== 4) S = null;
+if (S) { S.U = S.U || []; draw(); if (S.ph === 'end') show(); else if (S.ph === 'bid' && B.over(S.calls)) { if (X().last) settle(); else give(); } else if (S.tk.length === 4) { busy = 1; later(sweep, 700); } else next(); } else { fresh(); if (turn() === 0) say(T.first + ' ' + T.bidNow); }
+if (fr) setTimeout(() => KIT.pat('Pèse sur ce que les autres ont dit pour savoir ce que ça veut dire.', 'bridge-dit'), 4000);
+}
+</script>
+</body>
+</html>
