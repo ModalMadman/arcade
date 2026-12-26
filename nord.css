@@ -26,3 +26,5 @@ html:root{--x-1a1400:var(--k-onacc);--x-ffcc00aa:var(--k-acc);--x-ffcc0026:var(-
 .g-blockfall .over,.g-2048 .ov{background:var(--n-veil)!important}
 /* light day: the clock of the iPad is always white, so it gets a dark band to stand on */
 body:has(#menu)::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:#4c566a;z-index:8}
+/* Nonograms: the lines every five squares, the shaded blocks, and the numbers of a finished row */
+html:root{--k-five:#4d74a6;--k-block:#d3dbe7}html:root[data-skin]{--n-ok:rgba(46,52,64,.52)}html:root[data-skin=night]{--n-ok:rgba(236,239,244,.5)}@media (prefers-color-scheme:dark){html:root[data-skin=auto]{--n-ok:rgba(236,239,244,.5)}}html:root.g-nonograms{--ok:var(--n-ok)!important}

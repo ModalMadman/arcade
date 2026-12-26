@@ -188,7 +188,7 @@ function build(){
   for(let r=0;r<R;r++){
     h+=`<div class="rc ${r%2?'':'alt'}">${(rowC[r].length?rowC[r]:[0]).map(n=>`<span>${n}</span>`).join('')}</div>`;
     for(let c=0;c<C;c++){
-      const cl=['k'];if(c%5===4&&c<C-1)cl.push('b5');if(r%5===4&&r<R-1)cl.push('d5');if(r===0)cl.push('t0');if(c===0)cl.push('l0');
+      const cl=['k'];if(((r/5|0)+(c/5|0))%2)cl.push('z');if(c%5===4&&c<C-1)cl.push('b5');if(r%5===4&&r<R-1)cl.push('d5');if(r===0)cl.push('t0');if(c===0)cl.push('l0');
       h+=`<div class="${cl.join(' ')}" data-r="${r}" data-c="${c}"></div>`;
     }
   }

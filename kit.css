@@ -20,6 +20,10 @@ html[class*="g-"] h1,.g-freecell #skin,.g-dame-de-pique #skin,.g-dame-de-pique #
 
 .g-nonograms:root{--rule:var(--k-line)!important;--fill:#111!important;--tint:rgba(255,204,0,.28)!important;--tintc:var(--k-lo)!important;--alt:var(--k-soft)!important;--ok:rgba(255,255,255,.38)!important;--cell:var(--k-card)!important}
 .g-nonograms .k{border-color:var(--k-edge)!important}.g-nonograms .k.b5{border-right-color:var(--k-rule)!important}.g-nonograms .k.d5{border-bottom-color:var(--k-rule)!important}.g-nonograms .k.t0{border-top-color:var(--k-rule)!important}.g-nonograms .k.l0{border-left-color:var(--k-rule)!important}
+/* blocks of five, to count at a glance: a thick line that also shows between two black squares, and every second block shaded. A person's own sheet may set --k-five and --k-block */
+.g-nonograms{--fw:3px}@media(max-width:560px){.g-nonograms{--fw:2px}}
+.g-nonograms .grid:not(.won) .k.b5{border-right:var(--fw) solid var(--k-five,#2f8478)!important}.g-nonograms .grid:not(.won) .k.d5{border-bottom:var(--fw) solid var(--k-five,#2f8478)!important}.g-nonograms .grid:not(.won) .k.t0{border-top:var(--fw) solid var(--k-five,#2f8478)!important}.g-nonograms .grid:not(.won) .k.l0{border-left:var(--fw) solid var(--k-five,#2f8478)!important}
+.g-nonograms .grid:not(.won) .k.z:not(.f){background:var(--k-block,#dfe8df)}
 .g-nonograms .k.x::before,.g-nonograms .k.x::after{background:var(--k-red)!important;height:2px!important}
 .g-nonograms .seg button.on{background:var(--k-acc)!important;color:var(--k-onacc)!important;border-color:var(--k-acc)!important}
 .g-nonograms .seg button{font-size:21px!important}.g-nonograms .act button{font-size:18px!important;min-height:46px!important}.g-nonograms #menu,.g-nonograms .picks button{font-size:18px!important}.g-nonograms .picks button small,.g-nonograms .help,.g-nonograms #status{font-size:16px!important}
