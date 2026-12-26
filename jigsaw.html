@@ -327,6 +327,7 @@ function put(i, x, y) {
   fly(i, [{ transform: from, filter: plain, offset: 0 }, { transform: t(0), filter: plain, offset: .24 }, { transform: t(-9), filter: red, offset: .34 }, { transform: t(9), filter: red, offset: .44 }, { transform: t(-7), filter: red, offset: .54 }, { transform: t(5), filter: red, offset: .62 }, { transform: t(0), filter: red, offset: .7 }, { transform: els[i].style.transform, filter: plain, offset: 1 }], { duration: 900, easing: 'ease-out' });
 }
 function won(still) {
+  if (!still) KIT.fin(1);
   $('full').classList.add('on'); els.forEach(e => { e.style.zIndex = 1; }); boardEl.style.zIndex = 5; boardEl.style.background = 'none'; $('ghost').style.display = 'none'; $('bravo').hidden = false; for (const k of ['edges', 'model', 'hint']) $(k).disabled = true;
   if (!still && done[S.id]) pat('Deux fois le même casse-tête. Chapeau, {toi} !');
 }

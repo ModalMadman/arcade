@@ -356,7 +356,7 @@ function railedHand(h, W) {
 }
 function showEnd() {
   const t = T(), best = Math.min(...G.scores), over = G.phase === 'gameEnd';
-  const winner = G.scores.indexOf(best);
+  const winner = G.scores.indexOf(best); if (over) KIT.fin(winner === 0);
   $('endH').textContent = over ? t.win(t.names[winner]) : t.endRound;
   $('endP').textContent = G.last.moon >= 0 ? t.moon(t.names[G.last.moon]) : over ? t.gameOver : '';
   $('endT').innerHTML = `<tr>${t.head.map(x => `<th>${x}</th>`).join('')}</tr>` + [0, 1, 2, 3].map(p => `<tr${G.scores[p] === best ? ' class="lead"' : ''}><td>${t.names[p]}</td><td>+${G.last.add[p]}</td><td>${G.scores[p]}</td></tr>`).join('');

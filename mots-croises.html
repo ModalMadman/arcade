@@ -500,7 +500,7 @@ function settle(o, from) {
   const cs = cw(o);
   // every word that is now full and right becomes sure
   S.words.forEach(w => { const c = cw(w); if (c.every(i => S.v[i] === S.a[i])) c.forEach(i => { S.fix[i] = 1; }); });
-  if (won()) { draw(); save(); return setTimeout(() => $('end').classList.add('on'), 700); }
+  if (won()) { draw(); save(); KIT.fin(1); return setTimeout(() => $('end').classList.add('on'), 700); }
   if (done(o)) { draw(); save(); const was = S.cur, me = S; setTimeout(() => { if (S === me && S.cur === was && done(word())) next(); }, 900); return; }
   const f = free(o, from); if (f >= 0) S.at = f; else { bad = true; const w = cs.findIndex(i => S.v[i] !== S.a[i]); S.at = w < 0 ? 0 : w; }
   draw(); save();

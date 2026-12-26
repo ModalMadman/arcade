@@ -320,7 +320,7 @@ function points(L, t, dbl, vul, got) {
   const each = t < 2 ? 20 : 30, base = (each * L + (t === 4 ? 10 : 0)) * (dbl ? dbl * 2 : 1); return base + (base >= 100 ? (vul ? 500 : 300) : 50) + (L === 6 ? (vul ? 750 : 500) : L === 7 ? (vul ? 1500 : 1000) : 0) + (dbl ? 50 * dbl : 0) + ov * (dbl ? (vul ? 200 : 100) * dbl : each);
 }
 function finish() {
-  const side = S.decl & 1, got = S.won[side], v = vulOf(S.d), p = points(S.L, S.T, S.dbl, side ? v & 2 : v & 1, got), to = p > 0 ? side : 1 - side; S.sc[to] += Math.abs(p); S.hist.push({ c: B.bid(S.L, S.T), by: S.decl, ov: got - S.L - 6, to, p: Math.abs(p) }); S.ph = 'end'; S.U = []; save(); draw(); show();
+  const side = S.decl & 1, got = S.won[side], v = vulOf(S.d), p = points(S.L, S.T, S.dbl, side ? v & 2 : v & 1, got), to = p > 0 ? side : 1 - side; S.sc[to] += Math.abs(p); S.hist.push({ c: B.bid(S.L, S.T), by: S.decl, ov: got - S.L - 6, to, p: Math.abs(p) }); S.ph = 'end'; S.U = []; save(); draw(); show(); if (S.d === 3 && S.sc[0] !== S.sc[1]) KIT.fin(S.sc[0] > S.sc[1]);
 }
 function show() {
   const h = S.hist[S.hist.length - 1], c = callS(h.c), fin = S.d === 3, us = h.to === 0, dec = !(h.by & 1); say(''); 

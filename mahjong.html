@@ -125,7 +125,7 @@ $('felt').addEventListener('pointerdown', e => {
   const now = S; setTimeout(() => S === now && check(), 520);
 });
 function check() {
-  if (!S.on.some(Boolean)) return show(T.won, T.wonP, T.again, T.size, () => start(S.l), sizes);
+  if (!S.on.some(Boolean)) return KIT.fin(1), show(T.won, T.wonP, T.again, T.size, () => start(S.l), sizes);
   if (pairs().length || $('end').classList.contains('on')) return;
   const ids = S.t.map((_, i) => i).filter(isOn), left = {}; ids.forEach(i => { left[S.f[i]] = (left[S.f[i]] || 0) + 1; });
   const o = lay(S.t, ids, Object.entries(left).flatMap(([f, n]) => Array(n / 2).fill(+f)));

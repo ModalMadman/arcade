@@ -110,7 +110,7 @@ function draw() {
 const unflash = () => cells.forEach(e => e.classList.remove('flash'));
 const flash = i => { unflash(); void cells[i].offsetWidth; cells[i].classList.add('flash'); };
 const nudge = () => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) $('grid').animate([{ translate: 0 }, { translate: '-6px' }, { translate: '6px' }, { translate: 0 }], 300); };
-function set(i, d) { S.h.push([i, S.v[i]]); S.v[i] = d; S.sel = i; unflash(); draw(); save(); if (solved()) $('end').classList.add('on'); }
+function set(i, d) { S.h.push([i, S.v[i]]); S.v[i] = d; S.sel = i; unflash(); draw(); save(); if (solved()) { $('end').classList.add('on'); KIT.fin(1); } }
 function put(d) {
   if (!S || making) return; const i = S.sel;
   if (i < 0 || S.p[i] || solved()) return nudge();

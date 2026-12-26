@@ -238,12 +238,12 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   }
 
   function lose(i){
-    S.over = 'lost'; S.boom = i; stopTicker(); buzz([40, 60, 120]);
+    S.over = 'lost'; S.boom = i; stopTicker(); buzz([40, 60, 120]); if (window.KIT) KIT.fin(0);
   }
 
   function checkWin(){
     for (var i = 0; i < S.st.length; i++) if (!S.mine[i] && S.st[i] !== 1) return;
-    S.over = 'won'; stopTicker();
+    S.over = 'won'; stopTicker(); if (window.KIT) KIT.fin(1);
     for (i = 0; i < S.st.length; i++) if (S.mine[i]) S.st[i] = 2;
     var best = getBest(S.level);
     if (best === null || S.elapsed < best) setBest(S.level, S.elapsed);

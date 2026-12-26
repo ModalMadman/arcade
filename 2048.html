@@ -139,8 +139,8 @@ function move(dir){
     dead.forEach(t=>{t.el.remove();const p=t.into;p.v*=2;score+=p.v;paint(p);void p.el.offsetWidth;p.el.classList.add('mg');if(p.v===2048&&!won)won=true});
     tiles=tiles.filter(t=>!dead.includes(t));tiles.forEach(t=>t.m=false);
     spawn();ui();busy=false;
-    if(won&&!keep)over('You made 2048!','Keep going for a bigger tile, or start fresh.',true);
-    else if(!canMove())over('No moves left','Undo a move or start a new game.',false);
+    if(won&&!keep)KIT.fin(1),over('You made 2048!','Keep going for a bigger tile, or start fresh.',true);
+    else if(!canMove())KIT.fin(0),over('No moves left','Undo a move or start a new game.',false);
     save();
   },115);
 }

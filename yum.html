@@ -293,7 +293,7 @@ function ginette(wait) {
   later(() => step(0), wait);
 }
 function finish() {
-  const t = YUM.total(S.cards[0], S.extra[0]); let b = 0; try { b = +localStorage.getItem(BEST) || 0; } catch (e) {}
+  const t = YUM.total(S.cards[0], S.extra[0]), u = YUM.total(S.cards[1], S.extra[1]); if (t !== u) KIT.fin(t > u); let b = 0; try { b = +localStorage.getItem(BEST) || 0; } catch (e) {}
   S.prevBest = b; S.newBest = t > b; if (t > b) try { localStorage.setItem(BEST, t); } catch (e) {}
   save();
 }

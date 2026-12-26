@@ -85,7 +85,7 @@ function home() {   // cards nothing can still need go home by themselves, one a
 function act(a, b, from) { hist.push(clone(S)); if (hist.length > 500) hist.shift(); move(S, a, b); S.moves++; glide(draw, from); save(); setTimeout(home, GLIDE); busy = true; }
 function send(a) { const cs = cardsOf(S, a), c = cs[0], list = [{ t: 'found', i: suit(c) }, ...S.cols.map((q, i) => ({ t: 'col', i })).sort((x, y) => !S.cols[x.i].u.length - !S.cols[y.i].u.length)]; const b = list.find(b => can(a, b) && !(b.t === 'col' && !S.cols[b.i].u.length && a.t === 'col' && a.k === 0 && !S.cols[a.i].d.length)); if (b) act(a, b); return !!b; }
 function check() {
-  if (S.found.every(n => n === 13)) { if (S.won) return; S.won = true; save(); stats(); return show(T.won, T.wonP(S.moves, time()), T.newg, T.close, start); }
+  if (S.found.every(n => n === 13)) { if (S.won) return; S.won = true; save(); stats(); KIT.fin(1); return show(T.won, T.wonP(S.moves, time()), T.newg, T.close, start); }
   // stuck: nothing on the table moves and no card of the pile can be placed
   if (moves(S).length) return; const all = [...S.stock, ...S.waste], s = clone(S); if (all.some(c => { s.waste = [c]; return moves(s).some(m => m[0].t === 'waste'); })) return;
   if (S.cols.some((q, i) => q.u.some((c, k) => S.cols.some((_, j) => can({ t: 'col', i, k }, { t: 'col', i: j }) && !(k === 0 && !q.d.length))))) return;

@@ -223,7 +223,7 @@ function status(){
 }
 function check(){
   for(let r=0;r<R;r++)for(let c=0;c<C;c++)if((b[r][c]===1)!==(sol[r][c]===1))return;
-  won=true;st.done[st.cur]=1;if(typeof st.cur==='string')st.rs=(st.rs||0)+1;
+  won=true;KIT.fin(1);st.done[st.cur]=1;if(typeof st.cur==='string')st.rs=(st.rs||0)+1;
   for(let r=0;r<R;r++)for(let c=0;c<C;c++){if(b[r][c]===2)b[r][c]=0;cells[r][c].style.animationDelay=((r+c)*25)+'ms'}
   paintAll();picks();
 }

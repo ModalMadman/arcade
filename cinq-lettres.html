@@ -57,7 +57,7 @@ $('era').onclick = () => { if (S.over) return; for (let k = 4; k >= 0; k--) if (
 $('go').onclick = () => {
   if (S.over) return; const g = S.c.join(''); if (g.length < 5) return say(T.short); if (S.t.includes(g)) return say(T.twice); if (!known(g)) return say(T.unk(g));
   S.t.push(g); const m = marks(g, S.w), hot = m.filter(x => x).length; if (S.l === 0) m.forEach((x, i) => { if (x === 2) S.sure[i] = g[i]; });
-  S.c = S.sure.slice(); if (g === S.w || S.t.length === TRY) { S.over = true; S.c = ['', '', '', '', '']; } else say(T.next[hot > 3 ? 2 : hot > 1 ? 1 : 0]); draw(); save(); if (S.over) setTimeout(end, 800);
+  S.c = S.sure.slice(); if (g === S.w || S.t.length === TRY) { S.over = true; S.c = ['', '', '', '', '']; } else say(T.next[hot > 3 ? 2 : hot > 1 ? 1 : 0]); draw(); save(); if (S.over) { setTimeout(end, 800); KIT.fin(g === S.w); }
 };
 function end() { if (!S.over) return; const ok = S.t[S.t.length - 1] === S.w; $('eh').textContent = ok ? T.won : T.lost; $('ep').textContent = ok ? T.wonP(S.w, S.t.length) : T.lostP(S.w); say(ok ? T.won : T.lostP(S.w)); $('end').classList.add('on'); }
 $('hint').onclick = () => { if (S.over) return; const got = new Set(); S.t.forEach(g => marks(g, S.w).forEach((x, i) => { if (x === 2) got.add(i); })); const k = [0, 1, 2, 3, 4].find(i => !S.sure[i] && !got.has(i)) ?? [0, 1, 2, 3, 4].find(i => !S.sure[i]); if (k == null) return; S.sure[k] = S.c[k] = S.w[k]; say(T.help(S.w[k], k + 1)); draw(); save(); };

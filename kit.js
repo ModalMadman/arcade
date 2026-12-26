@@ -17,6 +17,18 @@ document.documentElement.dataset.skin = get('freecell-skin', 'auto');
 const hand = () => get('hand', WHO.hand) === 'right' ? 'right' : 'left';
 document.documentElement.dataset.hand = hand();
 addEventListener('kit-hand', () => { document.documentElement.dataset.hand = hand(); dispatchEvent(new Event('resize')); });
+// the person's own wallpaper (walls in who.js, made for the day colours): another one every Monday, never in the middle of a game. Crapette keeps its lake.
+const monday = () => Math.floor((Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) + 3) / 7);
+let week = monday(); try { if (parent !== self && parent.KIT) week = parent.KIT.week; } catch (e) {}
+const night = matchMedia('(prefers-color-scheme:dark)');
+function wall() {
+  const D = document.documentElement, W = WHO.walls, s = D.dataset.skin, on = !!W && page !== 'crapette' && !(s === 'night' || (s === 'auto' && night.matches));
+  D.classList.toggle('walled', on); if (on) { const [f, px] = W[week % W.length]; D.style.setProperty('--wall', `url(${f}) 0 0/${px}px ${px}px`); }
+}
+if (WHO.walls) { wall(); night.addEventListener('change', wall); new MutationObserver(wall).observe(document.documentElement, { attributes: true, attributeFilter: ['data-skin'] }); }
+const loaded = Date.now();
+// a game says it is won (1) or lost (0); a finished game that is only being shown again says nothing
+const fin = won => { if (Date.now() - loaded < 1500) return; try { parent !== self && parent.PAT?.fin?.(!!won); } catch (e) {} };
 // inside the arcade, the buttons marked data-rail are shown by the arcade itself, beside the game: the game hides its own
 const railed = (() => { try { return parent !== self && !!parent.RAIL; } catch (e) { return false; } })();
 if (railed) document.documentElement.classList.add('railed');
@@ -98,5 +110,5 @@ if (railed) { let lastP = 0; const mark = () => { lastP = Date.now(); }; documen
 // Pat says something in his place beside the game. With a key, he says it only once on this device.
 const pat = (text, key) => { try { return !!parent.PAT && parent.PAT.say(f(text), key); } catch (e) { return false; } };
 const name = () => get('player-name', '').replace(/[<>&"]/g, '').trim().slice(0, 14);   // the player's name, chosen in the arcade's bar
-window.KIT = { who: WHO, f, frOnly, lang, get, easy, name, railed, pat, press: go, get hand() { return hand(); } };
+window.KIT = { who: WHO, f, fin, get week() { return week; }, monday, newWeek() { week = monday(); if (WHO.walls) wall(); }, frOnly, lang, get, easy, name, railed, pat, press: go, get hand() { return hand(); } };
 }

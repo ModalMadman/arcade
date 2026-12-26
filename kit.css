@@ -64,3 +64,7 @@ html[class*="g-"] h1,.g-freecell #skin,.g-dame-de-pique #skin,.g-dame-de-pique #
 
 /* the card table reaches the bottom of the screen */
 .g-freecell body,.g-solitaire body{display:flex;flex-direction:column}.g-freecell #table,.g-solitaire #table{flex:1 0 auto;width:100%;border-bottom:0!important}.g-freecell header,.g-solitaire header{flex:none;width:100%}
+/* a wallpaper under everything (walls in who.js): the page and the card tables let it through, the boards keep their own ground */
+.walled{background:var(--wall)}.walled body,.walled #table,.walled.g-jigsaw #play,.walled.g-jigsaw #choose{background:transparent!important}
+.walled #table{border-color:transparent!important}
+.walled #room{background:var(--wall)!important}.walled #room iframe{background:var(--wall)}

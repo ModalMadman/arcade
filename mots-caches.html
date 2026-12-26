@@ -165,7 +165,7 @@ function build() {
   $('theme').textContent = S.theme; $('words').innerHTML = ''; items = order.map(k => { const li = document.createElement('li'); li.textContent = S.words[k].w; $('words').append(li); return li; });
   sel = -1; place(); draw();
 }
-function finish() { $('ep').textContent = T.mys; const b = document.createElement('b'); b.className = 'mys'; b.textContent = S.mys.toLocaleUpperCase(S.lang); $('ep').append(b); $('end').classList.add('on'); }
+function finish() { KIT.fin(1); $('ep').textContent = T.mys; const b = document.createElement('b'); b.className = 'mys'; b.textContent = S.mys.toLocaleUpperCase(S.lang); $('ep').append(b); $('end').classList.add('on'); }
 function found(k, a, b) {
   S.words[k].c = S.words.filter(w => w.c != null).length; sel = -1; if (S.tip === k) S.tip = -1; save(); draw();
   if (won()) { const now = S; setTimeout(() => S === now && finish(), 700); }

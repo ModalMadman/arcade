@@ -212,7 +212,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
     var m = copy(SHAPES[t]);
     S.cur = {t:t, m:m, x:Math.floor((COLS - m.length) / 2), y:t === 0 ? -1 : 0};
     S.dropAcc = 0; S.lockAcc = 0; S.resets = 0; thrown = null; held = null;
-    if (hits(m, S.cur.x, S.cur.y)){ S.over = true; saveBest(); }
+    if (hits(m, S.cur.x, S.cur.y)){ S.over = true; saveBest(); if (window.KIT) KIT.fin(0); }
   }
   function live(){ return S.started && !S.paused && !S.over; }
   function touched(){}

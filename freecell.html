@@ -224,7 +224,7 @@ function checkWin() {
   $('undo').disabled = !hist.length;
   if (!S.won && !S.found.every(n => n === 13)) { if (!allMoves().length) setTimeout(() => $('stuck').classList.add('on'), GLIDE + 200); return; }
   if (S.won) return;
-  S.won = true; save();
+  S.won = true; save(); KIT.fin(1);
   $('winTxt').textContent = `Deal ${S.n.toLocaleString()} in ${S.moves} moves and ${$('stats').textContent.split('· ')[1]}.`;
   setTimeout(() => $('win').classList.add('on'), GLIDE);
 }

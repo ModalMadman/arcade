@@ -133,6 +133,11 @@ button{touch-action:none}
 @media(max-aspect-ratio:11/10) and (max-width:600px){.cab{padding:4px 6px}.cab b{font-size:19px}.cab small{font-size:12.5px;line-height:1.1;margin-top:1px}#menu{gap:6px}#set{min-height:52px}#news{font-size:15px;padding:6px 10px}.sign{font-size:38px}}
 @media(min-aspect-ratio:11/10){#cabs{grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(3,1fr);gap:11px}}
 #instf{border:0;border-radius:32px;background:var(--k-acc);color:#1a1400;font-weight:700;font-size:21px;min-height:58px;padding:0 24px;touch-action:none}#instf[hidden],#news[hidden]{display:none}
+/* the wallpaper, a little light from the sign, and Dora or whoever comes to sit in a free corner */
+.walled #menu{background:radial-gradient(60% 45% at 50% 8%,#1c5753cc,#0000 75%),radial-gradient(120% 95% at 50% 25%,#0000 45%,#0b2b2966 120%),var(--wall)}
+#pet{position:fixed;z-index:2;pointer-events:none;filter:drop-shadow(0 5px 8px #0006)}#pet img{position:absolute;inset:0;width:100%;height:100%}#pet img+img{opacity:0;animation:blink 7s linear infinite}
+@keyframes blink{0%,95.900%{opacity:0}96%,97.900%{opacity:1}98%,100%{opacity:0}}.edit~#pet{display:none}
+@media (prefers-reduced-motion:reduce){#pet img+img{display:none}}
 /* ---------- the games by kind: columns of flat tiles, the favourites as big tiles on top ---------- */
 #cabs{display:flex;flex-direction:column;gap:7px;max-width:1320px}
 .kh{flex:none;margin:0;font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--k-acc);display:flex;align-items:center;gap:7px;padding:2px 4px 0}
@@ -181,7 +186,7 @@ button{touch-action:none}
   </div>
 </section>
 <div class="dlg" id="rules" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="rh"><div id="rt"><h2 id="rh"></h2><p class="goal" id="rg"></p><div id="rd"></div><ol id="rl"></ol></div><div class="two"><button id="ok"></button><button id="okx" class="plain"></button></div></div></div>
-<div class="dlg" id="sets" hidden><div class="box" role="dialog" aria-modal="true"><div><h2 id="sh"></h2><button class="hand" id="hand"></button><button id="skin"></button><button id="easy"></button><button id="who0"></button><button id="lang"></button><button id="tuto"></button><button id="inst" hidden></button><p class="ver" id="ver" data-v="2026-12-27.5028"></p></div><button id="sx"></button></div></div>
+<div class="dlg" id="sets" hidden><div class="box" role="dialog" aria-modal="true"><div><h2 id="sh"></h2><button class="hand" id="hand"></button><button id="skin"></button><button id="easy"></button><button id="who0"></button><button id="lang"></button><button id="tuto"></button><button id="inst" hidden></button><p class="ver" id="ver" data-v="2026-12-27.5029"></p></div><button id="sx"></button></div></div>
 <div class="dlg say" id="say" hidden><div class="box" role="dialog" aria-modal="true"><div><p class="who" id="sayw"></p><p id="sayp"></p><div id="sayx"></div></div><div class="two"><button id="sayb"></button><button id="sayc" class="plain"></button></div></div></div>
 <div id="up" hidden aria-hidden="true"><svg viewBox="0 0 60 90" width="60" height="90"><path d="M30 4 56 34H40V86H20V34H4Z" fill="#ffcc00" stroke="#1a1400" stroke-width="4" stroke-linejoin="round"/></svg></div>
 
@@ -195,7 +200,7 @@ const side = () => fr ? (hand === 'left' ? 'gauche' : 'droite') : hand;
 const W = fr
   ? { out: 'Menu', how: 'Règles', ok: 'Ferme', set: 'Réglages', close: 'Ferme', hand: () => `Main : ${side()}`, look: 'Apparence', skins: { auto: 'auto', day: 'jour', night: 'nuit' }, easy: v => `Toucher facile : ${v ? 'oui' : 'non'}`, other: 'Langue / Language : français', tuto: KIT.who.by === '' ? 'Revois l’accueil' : 'Revois le mot de Pat', name: 'Ton nom', cancel: 'Annule', inst: 'Installe l’arcade' }
   : { out: 'Menu', how: 'Rules', ok: 'Close', set: 'Settings', close: 'Close', hand: () => `Hand: ${side()}`, look: 'Look', skins: { auto: 'auto', day: 'day', night: 'night' }, easy: v => `Easy touch: ${v ? 'on' : 'off'}`, other: 'Language / Langue: English', tuto: KIT.who.by === '' ? 'See the welcome again' : 'See Pat’s note again', name: 'Your name', cancel: 'Cancel', inst: 'Install the arcade' };
-const ED = {"n": 6, "fr": "Tu peux placer tes jeux comme tu veux.", "en": "You can arrange the games the way you like."};
+const ED = {"n": 7, "fr": "En crapette, tu discartes pus par accident.", "en": "In crapette, no more discarding by accident."};
 const { RULES, EASY } = ARCADE_RULES(fr), FRR = fr ? null : ARCADE_RULES(true).RULES; if (FRR) for (const id of KIT.who.frGames || []) RULES[id] = FRR[id];
 
 // ---------- the front page ----------
@@ -286,7 +291,7 @@ addEventListener('pointermove', e => {
 const under = e => { const el = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest('.cab,.slot')).find(x => x && !x.classList.contains('ghost')); return el && el !== pull.b ? el : null; };
 const letGo = (e, ok) => { if (!pull || e.pointerId !== pull.p) return; const p = pull, o = p.on && ok ? under(e) : null; pull = null; if (!p.on) return; pulled = Date.now(); if (o) drop(p.id, o); else menu(); };
 addEventListener('pointerup', e => letGo(e, true)); addEventListener('pointercancel', e => letGo(e, false));
-$('fav').onclick = () => { edit = !edit; held = null; $('menu').classList.toggle('edit', edit); menu(); words(); if (edit) $('news').textContent = F.how; $('news').hidden = !edit && !$('inst').hidden; $('instf').hidden = edit || $('inst').hidden; $('back').hidden = !edit; $('set').hidden = edit; };
+$('fav').onclick = () => { edit = !edit; held = null; $('menu').classList.toggle('edit', edit); menu(); words(); if (edit) $('news').textContent = F.how; $('news').hidden = !edit && !$('inst').hidden; $('instf').hidden = edit || $('inst').hidden; $('back').hidden = !edit; $('set').hidden = edit; pet(); };
 $('back').onclick = () => say(F.q, { two: [F.yes, () => { lists = fill(null); held = null; set('order', JSON.stringify(lists)); menu(); $('say').hidden = true; }], close: F.no });
 
 // ---------- settings ----------
@@ -326,8 +331,45 @@ const PAT = window.PAT = {
     const p = now ? $('patp') : $('news'); p.innerHTML = by; p.append(text);
     clearTimeout(patT); if (now) patT = setTimeout(() => { $('patp').textContent = ''; }, 30000); return true;
   },
-  hush() { clearTimeout(patT); $('patp').textContent = ''; }
+  hush() { clearTimeout(patT); $('patp').textContent = ''; },
+  fin(won) { quiet = Date.now() + 180000; speak(won ? 'win' : 'loss', .34); }
 };
+// ---------- Pat's own lines for this person (lines and rhythm in who.js, chosen by Patrick): a few of them each week, never many in a day ----------
+const LN = fr && KIT.who.lines, RY = KIT.who.rhythm || {};
+const SORT = { freecell: 'cards', solitaire: 'cards', crapette: 'cards', 'dame-de-pique': 'cards', cribbage: 'cards', bridge: 'cards', yum: 'yum', 'mot-a-mot': 'words', 'mots-croises': 'words', 'cinq-lettres': 'words', 'mots-caches': 'words' };
+const SEE = ['jigsaw', 'mahjong', 'sudoku', 'nonograms', 'minesweeper', 'freecell', 'mots-croises', 'mots-caches'];   // here there is always something left to find while no window is open
+let quiet = 0, mem = {}; try { mem = JSON.parse(KIT.get('pat-dit', '{}')) || {}; } catch (e) {}
+const today = () => { const d = new Date(); return Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); }, keep = () => set('pat-dit', JSON.stringify(mem));
+// the lines in play this week for a moment: a window that moves along the list every Monday
+function line(k) {
+  const all = LN[k].filter(l => typeof l === 'string' || (l.g ? l.g === SORT[now] : l.see ? SEE.includes(now) : true)).map(l => l.t || l), n = Math.min(RY[k] || 1, all.length); if (!n) return '';
+  const pick = Array.from({ length: n }, (_, i) => all[(KIT.week * n + i) % all.length]), fresh = pick.filter(l => l !== mem.was); return (fresh.length ? fresh : pick)[Math.floor(Math.random() * (fresh.length || pick.length))];
+}
+function speak(k, chance = 1, text) {
+  if (!LN) return false; const d = today(), t = Date.now(); if (mem.d !== d) Object.assign(mem, { d, n: 0 });
+  if (mem.n >= (RY.day || 5) || t - (mem.t || 0) < (RY.gap || 10) * 60000 || Math.random() > chance) return false;
+  text = text || line(k); if (!text) return false; mem.n++; mem.t = t; mem.was = text; keep(); PAT.say(nb(text)); return true;
+}
+// the first time the arcade is opened in the day, Pat says hello; every second week it is « Bonjour Dora », and she is there until the next day
+function hello(first) {
+  if (!LN) return; const d = today(); if (mem.first == null) { mem.first = d; mem.hi = d; keep(); return; } if (mem.hi === d) return pet(); mem.hi = d;
+  const P = KIT.who.pet; if (P && d - (mem.pet ?? mem.first - P.every + 2) >= P.every) { mem.pet = d; keep(); speak('', 1, P.line); } else { keep(); speak('open'); } pet();
+}
+const showPet = () => KIT.who.pet && (location.hash === '#dora' || (LN && mem.pet === today()));
+// she sits in the largest empty place of the front page, never over a game or a button; with no room, she stays away
+function pet() {
+  $('pet')?.remove(); if (!showPet() || edit || $('menu').hidden) return; const P = KIT.who.pet, R = [], box = e => e.getBoundingClientRect(), kinds = document.querySelector('.kinds'), K = kinds && box(kinds), C = box($('cabs')), g = box($('sign'));
+  document.querySelectorAll('.col').forEach(c => { const l = box(c), a = box(c.lastElementChild.tagName === 'I' ? c.lastElementChild.previousElementSibling : c.lastElementChild); R.push([l.left, a.bottom + 8, l.width, K.bottom - a.bottom - 10]); });
+  const f = document.querySelector('.favs'); if (f) { const l = [...f.children].map(box), y = l[0].top, h = l[0].height, left = Math.min(...l.map(r => r.left)), right = Math.max(...l.map(r => r.right)); R.push([right + 12, y, C.right - right - 12, h], [C.left, y, left - C.left - 12, h]); }
+  R.push([g.right + 6, C.top - 6 - g.height, C.right - g.right - 6, g.height + 4]);
+  let best = null; for (const [x, y, w, h] of R) { const W = Math.min(w - 8, h * P.shape, 300); if (W > 50 && (!best || W > best[2])) best = [x + (w - W) / 2, y + h - W / P.shape, W]; } if (!best) return;
+  const e = document.createElement('div'); e.id = 'pet'; e.style.cssText = `left:${best[0]}px;top:${best[1]}px;width:${best[2]}px;height:${best[2] / P.shape}px`; e.innerHTML = P.img.map(s => `<img src="${s}" alt="">`).join(''); document.body.append(e);
+}
+addEventListener('resize', () => { clearTimeout(pet.t); pet.t = setTimeout(pet, 120); });
+document.fonts?.ready.then(pet);
+// back on the front page: a new day says hello, a new Monday changes the wallpaper, and once a week he says something for no reason
+function arrive() { if (now) return; if (KIT.week !== KIT.monday()) KIT.newWeek(); if (LN && mem.hi !== today() && mem.first != null) return hello(); pet(); if (location.hash === '#dora' && KIT.who.pet) return PAT.say(KIT.who.pet.line); if (LN && mem.first != null && mem.first < today() && mem.love !== KIT.week && (new Date().getDay() + 6) % 7 >= KIT.week * 3 % 7 && speak('love')) { mem.love = KIT.week; keep(); } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) arrive(); });
 // Pat's window: always one window, always a button that closes it. more: extra drawing under the words. two: a first button [words, what it does].
 function nb(t) { return t.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»').replace(/ ([!?:])/g, '\u00a0$1'); }   // French marks stay with their word
 function say(text, { more = '', two = null, close = W.close, arrow = false } = {}) {
@@ -355,7 +397,7 @@ function install() {
 const WALK = fr ? ['{Toi}, lève-toi pis va marcher quelques pas. Ton jeu t’attend.', '{Toi}, ça fait un boutte que t’es assise. Va faire un p’tit tour dans la maison.', 'Envoye {toi}, dégourdis-toi les jambes. J’garde ta partie.', '{Toi}, va te chercher un verre d’eau pis marche un peu. Ton jeu bouge pas.']
   : ['{Toi}, get up and walk a few steps. Your game will wait.', '{Toi}, you have been sitting a while. Take a little walk around the house.', 'Come on {toi}, stretch your legs. I am keeping your game.', '{Toi}, go get a glass of water and walk a bit. Your game stays put.'];
 const WALK_MS = (+KIT.get('walk-min', '') || 45) * 60000;
-let played = +KIT.get('walk-played', '') || 0, touched = Date.now(), tick = Date.now(), idleGlow = false;
+let stuckSaid = false, played = +KIT.get('walk-played', '') || 0, touched = Date.now(), tick = Date.now(), idleGlow = false;
 const touch = () => { touched = Date.now(); idleGlow = false; };
 addEventListener('pointerdown', touch, true);
 setInterval(() => {
@@ -364,6 +406,12 @@ setInterval(() => {
   if (idle < 120000) { played += dt; if (played % 30000 < dt) set('walk-played', played); }
   const busy = !$('say').hidden || !$('rules').hidden || !$('sets').hidden || !box.hidden;
   if (KIT.who.walk !== false && played >= WALK_MS && !busy && (!now || (idle > 8000 && now !== 'blockfall'))) { played = 0; set('walk-played', 0); say(WALK[(+KIT.get('walk-n', '') || 0) % WALK.length]); set('walk-n', (+KIT.get('walk-n', '') || 0) + 1); }
+  if (LN) {
+    if (idle > 1200000) played = 0;   // twenty minutes away is a break
+    if (now && !busy && played >= (RY.after || 60) * 60000 && idle > 8000 && idle < 60000 && now !== 'blockfall' && mem.long !== today() && speak('long')) { mem.long = today(); keep(); played = 0; }
+    // she has not touched a game for a good minute, and it is waiting for her
+    if (now && !busy && !stuckSaid && t > quiet && idle > 75000 && idle < 240000 && now !== 'blockfall') { stuckSaid = true; let d = null; try { d = frame.contentDocument; } catch (e) {} if (d && !d.querySelector('.dlg.on,.on.ov,#ov.on,.k-ask,#bravo:not([hidden]),#choose:not([hidden]),#picks:not([hidden])')) speak('stuck'); }
+  }
   // a quiet nudge: after a long pause in a game, the helpful button glows once
   if (now && !busy && idle > 45000 && !idleGlow) { idleGlow = true; const m = mirrors.find(m => m.el.hasAttribute('data-rail-glow') && !m.b.disabled); if (m) { m.b.classList.remove('glow'); void m.b.offsetWidth; m.b.classList.add('glow'); } }
 }, 1000);
@@ -398,8 +446,8 @@ const later = () => { if (!raf) raf = requestAnimationFrame(scan); };
 function leave() { if (!frame) return; obs?.disconnect(); obs = null; try { frame.contentWindow.dispatchEvent(new Event('pagehide')); } catch (e) {} frame.remove(); frame = null; now = null; mirrors = []; PAT.hush(); $('r-rare').replaceChildren(); $('r-often').replaceChildren(); $('r-info').replaceChildren(); }
 function show() {
   const g = GAMES.find(g => g[0] === location.hash.slice(1));
-  if (!g) { leave(); $('rules').hidden = true; $('room').hidden = true; $('menu').hidden = false; if (stale) location.reload(); return; }
-  if (now === g[0]) return; leave(); now = g[0];
+  if (!g) { leave(); $('rules').hidden = true; $('room').hidden = true; $('menu').hidden = false; if (stale) location.reload(); else setTimeout(arrive, 0); return; }
+  if (now === g[0]) return; leave(); now = g[0]; stuckSaid = false; $('pet')?.remove();
   $('r-name').textContent = fr ? g[1] : g[2]; $('menu').hidden = true; $('room').hidden = false; $('r-rare').replaceChildren(outB, howB);
   frame = document.createElement('iframe'); frame.title = fr ? g[1] : g[2];
   frame.onload = () => { let d; try { d = frame.contentDocument; } catch (e) { return; } d.addEventListener('pointerdown', touch, true); obs = new MutationObserver(later); obs.observe(d.documentElement, { subtree: true, childList: true, attributes: true, characterData: true }); scan(); };
@@ -417,7 +465,7 @@ const more = () => { const r = $('rt'); return r.scrollTop + r.clientHeight < r.
 $('ok').onclick = () => { const r = $('rt'); if (more()) { r.scrollTop += r.clientHeight * .8; setTimeout(okw, 60); } }; $('okx').onclick = () => { $('rules').hidden = true; }; $('rt').addEventListener('scroll', okw);
 addEventListener('hashchange', show); addEventListener('pagehide', () => { set('walk-played', played); try { frame?.contentWindow.dispatchEvent(new Event('pagehide')); } catch (e) {} }); show();
 { // first opening: the install steps in Safari on an iPad or a phone, Pat's hello everywhere else. After an update, one line says what changed.
-  const old = KIT.get('edition', ''), known = KIT.get('tuto', '') === '2'; set('edition', ED.n); if (known && old !== String(ED.n)) $('news').innerHTML = `${by}${fr ? `T’as l’édition ${ED.n}. ${ED.fr}` : `You have edition ${ED.n}. ${ED.en}`}`;
+  const old = KIT.get('edition', ''), known = KIT.get('tuto', '') === '2'; if (known && old === String(ED.n)) hello(); else if (LN) { if (mem.first == null) hello(); else { mem.hi = today(); keep(); } } set('edition', ED.n); if (known && old !== String(ED.n)) $('news').innerHTML = `${by}${fr ? `T’as l’édition ${ED.n}. ${ED.fr}` : `You have edition ${ED.n}. ${ED.en}`}`;
   // in Safari the steps come back every time the page is opened, except when a setting has just reloaded it, and a button keeps them at hand
   let told = false; try { told = sessionStorage.getItem('inst') === 'skip'; sessionStorage.removeItem('inst'); } catch (e) {}
   if (!framed && ios && !home) { if (!told) { if (now) location.hash = ''; install(); } } else if (!known && !framed) { if (now) location.hash = ''; tutorial(); } }

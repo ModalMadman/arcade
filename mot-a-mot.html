@@ -143,7 +143,7 @@ function lay(put, who, r) {
   S.sc[who] += r.pts; S.last = put.map(p => p.i); S.pass = 0; draw7(rack); S.log.unshift([who, r.words[0], r.pts]); S.log.length = Math.min(S.log.length, 6);
 }
 const over = () => { if ((!S.bag.length && (!S.me.length || !S.li.length)) || S.pass >= 4) { [S.me, S.li].forEach((r, k) => { const left = r.reduce((a, c) => a + PTS[c], 0); S.sc[k] = Math.max(0, S.sc[k] - left); }); S.done = true; save(); draw(); end(); return true; } return false; };
-function end() { const [a, b] = S.sc; box(a > b ? T.win : a < b ? T.lose : T.tie, T.end(a, b), [[T.again, () => start(S.l), 1], [T.close, () => {}]]); }
+function end() { const [a, b] = S.sc; if (a !== b) KIT.fin(a > b); box(a > b ? T.win : a < b ? T.lose : T.tie, T.end(a, b), [[T.again, () => start(S.l), 1], [T.close, () => {}]]); }
 function play() {
   if (busy || S.turn || !P.length) return; const r = read(P); if (r.e != null) return say(r.e);
   const odd = r.words.find(w => !knows(w));

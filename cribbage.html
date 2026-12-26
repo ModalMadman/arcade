@@ -343,7 +343,7 @@ function buttons() {
 
 // ---------- the flow ----------
 function showEnd() {
-  shown = true;
+  shown = true; KIT.fin(G.winner === 0);
   const lost = G.winner === 1, gap = Math.abs(G.score[0] - G.score[1]);
   $('eh').textContent = lost ? T.lose : T.win;
   $('es').textContent = `${you()} ${G.score[0]} · ${T.him} ${G.score[1]}`;
