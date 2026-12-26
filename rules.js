@@ -112,14 +112,14 @@ const RULES = {
     'Start with Easy.'], mineDemo],
   blockfall: fr ? ['Remplissez des rangées complètes avec les pièces qui tombent.', [
     'Glissez le doigt vers la gauche ou la droite pour déplacer la pièce. Touchez le jeu pour la tourner.',
-    'Les flèches en bas font la même chose. Tomber envoie la pièce tout en bas.',
+    'Les flèches font la même chose. Tomber envoie la pièce tout en bas.',
     'Une rangée pleine disparaît et donne des points. Quatre rangées d’un coup en donnent beaucoup.',
     'Les pointillés montrent où la pièce va tomber.',
     'Le jeu va plus vite toutes les 10 rangées. Il finit quand la pile atteint le haut.',
     'Pause arrête le jeu.']]
     : ['Fill complete rows with the falling pieces.', [
     'Drag left or right to move the piece. Tap the board to turn it.',
-    'The arrows at the bottom do the same. Drop sends the piece to the bottom.',
+    'The arrows do the same. Drop sends the piece to the bottom.',
     'A full row disappears and scores points. Four rows at once score a lot.',
     'The dotted outline shows where the piece will land.',
     'The game speeds up every 10 rows. It ends when the pile reaches the top.',

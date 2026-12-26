@@ -7,35 +7,35 @@
 <style>
 /* Layout idea: a sea chart. Unswept water is teal tile, swept water is chart paper with italic soundings, flags are red buoys. One column, controls at thumb height. */
 :root{
-  --paper:#e9eef0;
-  --sheet:#f6f8f7;
-  --ink:#12283a;
-  --muted:#5b7183;
-  --water:#3f8a96;
-  --water-hi:#63a9b3;
-  --water-lo:#2c6c78;
-  --rule:#c3d0d6;
-  --buoy:#d2382b;
-  --n1:#1d5fa8; --n2:#1f7a4d; --n3:#c2362b; --n4:#4a3a9c;
-  --n5:#8a3b1c; --n6:#0f7c86; --n7:#12283a; --n8:#6b7780;
+  --paper:var(--x-e9eef0,#e9eef0);
+  --sheet:var(--x-f6f8f7,#f6f8f7);
+  --ink:var(--x-12283a,#12283a);
+  --muted:var(--x-5b7183,#5b7183);
+  --water:var(--x-3f8a96,#3f8a96);
+  --water-hi:var(--x-63a9b3,#63a9b3);
+  --water-lo:var(--x-2c6c78,#2c6c78);
+  --rule:var(--x-c3d0d6,#c3d0d6);
+  --buoy:var(--x-d2382b,#d2382b);
+  --n1:var(--x-1d5fa8,#1d5fa8); --n2:var(--x-1f7a4d,#1f7a4d); --n3:var(--x-c2362b,#c2362b); --n4:var(--x-4a3a9c,#4a3a9c);
+  --n5:var(--x-8a3b1c,#8a3b1c); --n6:var(--x-0f7c86,#0f7c86); --n7:var(--x-12283a,#12283a); --n8:var(--x-6b7780,#6b7780);
   --display:"Zilla Slab", Rockwell, "Roboto Slab", Georgia, serif;
   --mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
-    --paper:#0c1a24; --sheet:#132633; --ink:#dfe9ee; --muted:#8aa0ae;
-    --water:#2f7482; --water-hi:#4a93a0; --water-lo:#1f5560; --rule:#24404f; --buoy:#f0564a;
-    --n1:#6fb1f2; --n2:#63c990; --n3:#ff7d72; --n4:#b3a4ff;
-    --n5:#f0a070; --n6:#5fd3dc; --n7:#dfe9ee; --n8:#93a3ad;
+    --paper:var(--x-0c1a24,#0c1a24); --sheet:var(--x-132633,#132633); --ink:var(--x-dfe9ee,#dfe9ee); --muted:var(--x-8aa0ae,#8aa0ae);
+    --water:var(--x-2f7482,#2f7482); --water-hi:var(--x-4a93a0,#4a93a0); --water-lo:var(--x-1f5560,#1f5560); --rule:var(--x-24404f,#24404f); --buoy:var(--x-f0564a,#f0564a);
+    --n1:var(--x-6fb1f2,#6fb1f2); --n2:var(--x-63c990,#63c990); --n3:var(--x-ff7d72,#ff7d72); --n4:var(--x-b3a4ff,#b3a4ff);
+    --n5:var(--x-f0a070,#f0a070); --n6:var(--x-5fd3dc,#5fd3dc); --n7:var(--x-dfe9ee,#dfe9ee); --n8:var(--x-93a3ad,#93a3ad);
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
-  --paper:#0c1a24; --sheet:#132633; --ink:#dfe9ee; --muted:#8aa0ae;
-  --water:#2f7482; --water-hi:#4a93a0; --water-lo:#1f5560; --rule:#24404f; --buoy:#f0564a;
-  --n1:#6fb1f2; --n2:#63c990; --n3:#ff7d72; --n4:#b3a4ff;
-  --n5:#f0a070; --n6:#5fd3dc; --n7:#dfe9ee; --n8:#93a3ad;
+  --paper:var(--x-0c1a24,#0c1a24); --sheet:var(--x-132633,#132633); --ink:var(--x-dfe9ee,#dfe9ee); --muted:var(--x-8aa0ae,#8aa0ae);
+  --water:var(--x-2f7482,#2f7482); --water-hi:var(--x-4a93a0,#4a93a0); --water-lo:var(--x-1f5560,#1f5560); --rule:var(--x-24404f,#24404f); --buoy:var(--x-f0564a,#f0564a);
+  --n1:var(--x-6fb1f2,#6fb1f2); --n2:var(--x-63c990,#63c990); --n3:var(--x-ff7d72,#ff7d72); --n4:var(--x-b3a4ff,#b3a4ff);
+  --n5:var(--x-f0a070,#f0a070); --n6:var(--x-5fd3dc,#5fd3dc); --n7:var(--x-dfe9ee,#dfe9ee); --n8:var(--x-93a3ad,#93a3ad);
   color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0;padding:0}

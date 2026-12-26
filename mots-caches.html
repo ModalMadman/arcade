@@ -15,12 +15,12 @@ header{width:100%;flex:none}
 #felt{flex:1;min-height:0;position:relative;overflow:hidden;background:var(--paper);touch-action:none}
 #grid{position:absolute;background:var(--card);border-radius:10px;touch-action:none}
 #grid svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
-#grid text{font-family:"Barlow","Helvetica Neue",Arial,sans-serif;font-weight:700;fill:#111;text-anchor:middle;dominant-baseline:central}
+#grid text{font-family:"Barlow","Helvetica Neue",Arial,sans-serif;font-weight:700;fill:var(--x-111,#111);text-anchor:middle;dominant-baseline:central}
 #grid .cap{stroke-width:.8;stroke-linecap:round;opacity:.55;fill:none}
-#grid .first{fill:#ffcc00;stroke:#6b5200;stroke-width:.06}
-#grid .tip{fill:#ffcc00;stroke:#c25e00;stroke-width:.12;animation:tip .9s ease-in-out infinite}
-@keyframes tip{50%{fill:#ff8a00;stroke:#111}}
-#grid .left{fill:none;stroke:#d0021b;stroke-width:.09}
+#grid .first{fill:var(--x-ffcc00,#ffcc00);stroke:var(--x-6b5200,#6b5200);stroke-width:.06}
+#grid .tip{fill:var(--x-ffcc00,#ffcc00);stroke:var(--x-c25e00,#c25e00);stroke-width:.12;animation:tip .9s ease-in-out infinite}
+@keyframes tip{50%{fill:var(--x-ff8a00,#ff8a00);stroke:var(--x-111,#111)}}
+#grid .left{fill:none;stroke:var(--x-d0021b,#d0021b);stroke-width:.09}
 #list{position:absolute;color:var(--ink)}
 #theme{font-weight:700;color:var(--acc);line-height:1.1;margin:0 0 6px}
 #words{display:grid;column-gap:14px;grid-auto-flow:column;list-style:none;margin:0;padding:0}
@@ -135,7 +135,7 @@ const MOTS = (() => {
 const $ = id => document.getElementById(id), fr = KIT.lang === 'fr', EASY = KIT.easy, KEY = 'mots-caches-game', CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const T = fr ? { hint: 'Aide-moi', newg: 'Recommence', size: 'Change la grandeur', go: 'Grille commencée', pick: 'Choisis la grandeur', lv: [['Facile', 'Grosses lettres, de gauche à droite pis de haut en bas'], ['Moyen', 'Avec les diagonales'], ['Difficile', 'Dans tous les sens']], cancel: 'Laisse faire', close: 'Ferme', again: 'Une autre', won: 'Bravo !', mys: 'Le mot mystère :', of: (a, b) => `${a} sur ${b}` }
   : { hint: 'Help me', newg: 'New game', size: 'Change size', go: 'Grid under way', pick: 'Which size?', lv: [['Easy', 'Big letters, left to right and top to bottom'], ['Medium', 'With diagonals'], ['Hard', 'Every direction']], cancel: 'Cancel', close: 'Close', again: 'Another one', won: 'Well done!', mys: 'The mystery word:', of: (a, b) => `${a} of ${b}` };
-const COL = ['#2fa89a', '#e2574c', '#4a8fe0', '#e0a100', '#9a6bd0', '#4fae4a', '#e0699c', '#e8812a'];
+const COL = ['#2fa89a', '#e2574c', '#4a8fe0', '#e0a100', '#9a6bd0', '#4fae4a', '#e0699c', '#e8812a'].map((c, i) => getComputedStyle(document.documentElement).getPropertyValue('--w' + (i + 1)).trim() || c);
 $('hint').textContent = T.hint; $('newg').textContent = T.newg; $('size').textContent = T.size; $('lh').textContent = T.pick; $('lx').textContent = T.cancel; $('eh').textContent = T.won; $('e1').textContent = T.again; $('e2').textContent = T.close;
 const coll = new Intl.Collator(fr ? 'fr' : 'en');
 // S: {l, n, theme, lang, g letters, words [{w, a, b, c colour}], mys, tip [word index]}
@@ -256,7 +256,7 @@ html.railed header{display:none}
 html.railed .box{max-width:440px;max-height:100%;overflow:auto}
 html.railed .box .row{gap:16px;flex-direction:column}
 html.railed .box button{min-height:68px;font-size:22px;touch-action:none}
-html.railed .box .lv.cur,html.railed .box .lv.cur small{color:#111}html.railed .box .lv.cur{background:#ffcc00;border-color:#ffcc00}
+html.railed .box .lv.cur,html.railed .box .lv.cur small{color:var(--x-111,#111)}html.railed .box .lv.cur{background:var(--x-ffcc00,#ffcc00);border-color:var(--x-ffcc00,#ffcc00)}
 html.railed .box .lv{margin-bottom:14px;font-size:24px}
 html.railed .box .row button{border-radius:34px}
 @media(max-height:420px){html.railed .box{padding:12px}html.railed .box h2{font-size:28px;margin:0 0 6px}html.railed .box p{margin:0 0 8px}html.railed .box button{min-height:52px;font-size:20px}html.railed .box .lv{margin-bottom:12px;font-size:20px}html.railed .box .lv small{display:none}html.railed .box .row{gap:12px}}

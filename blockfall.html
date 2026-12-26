@@ -7,12 +7,12 @@
 <style>
 /* Layout idea: a blueprint sheet. The well is drawn as a ruled plan, blocks are chalk outlines with a solid core. One column, title block on top, controls at thumb height. Single theme by choice. */
 :root{
-  --sheet:#173a6b;
-  --sheet-deep:#102b52;
-  --line:#e8f1ff;
+  --sheet:var(--x-173a6b,#173a6b);
+  --sheet-deep:var(--x-102b52,#102b52);
+  --line:var(--x-e8f1ff,#e8f1ff);
   --faint:rgba(232,241,255,.14);
-  --muted:#9db6da;
-  --chalk:#ffd866;
+  --muted:var(--x-9db6da,#9db6da);
+  --chalk:var(--x-ffd866,#ffd866);
   --display:"Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
   --mono:"DM Mono", ui-monospace, Menlo, Consolas, monospace;
   color-scheme:dark;
@@ -162,7 +162,8 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
     [[1,0,0],[1,1,1],[0,0,0]],
     [[0,0,1],[1,1,1],[0,0,0]]
   ];
-  var COLOURS = ['#a9d9d0','#ffcc00','#fffdf6','#6fbfae','#ff7d6e','#ffe680','#ffb3a6'];
+  var BLOCKS = ['#a9d9d0','#ffcc00','#fffdf6','#6fbfae','#ff7d6e','#ffe680','#ffb3a6'], COLOURS = BLOCKS.slice();   // each block's own name, so a person's sheet can recolour it: --b1 to --b7
+  function tint(){ var st = getComputedStyle(document.documentElement); COLOURS = BLOCKS.map(function(c, i){ return st.getPropertyValue('--b' + (i + 1)).trim() || c; }); shownNext = -1; if (S){ paint(); paintNext(); } }
 
   var $ = function(id){ return document.getElementById(id); };
   var canvas = $('board'), ctx = canvas.getContext('2d');
@@ -626,7 +627,10 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   window.addEventListener('resize', size);
   if (window.ResizeObserver) new ResizeObserver(size).observe(wrapEl);
 
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change', tint);
+  new MutationObserver(tint).observe(document.documentElement, {attributes:true, attributeFilter:['data-skin']});
   function start(data){
+    tint();
     var ok = data && data.board && data.board.length === ROWS && data.cur && data.cur.m;
     if (ok){ S = data; if (S.started && !S.over) S.paused = true; }
     else fresh();
@@ -645,6 +649,8 @@ html.railed .app{max-width:none!important;flex-direction:row-reverse;padding:8px
 html.railed[data-hand=right] .app{flex-direction:row}
 html.railed .wrap{justify-content:flex-start!important}html.railed .wrap .well{margin-left:0!important;margin-right:auto!important}
 html.railed[data-hand=right] .wrap{justify-content:flex-end!important}html.railed[data-hand=right] .wrap .well{margin-left:auto!important;margin-right:0!important}
+/* the score and the next piece stand right against the well */
+html.railed .app{justify-content:flex-end}html.railed .wrap{flex:0 1 calc((100vh - 16px)/2 + 8px)!important}
 html.railed header,html.railed .pad,html.railed .help{display:none!important}
 html.railed .stats{display:flex;flex-direction:column;flex:none;align-self:flex-start;width:100px;text-align:center}
 html.railed .stats > div{border-left:0;border-top:1px solid var(--faint);padding:8px 4px}

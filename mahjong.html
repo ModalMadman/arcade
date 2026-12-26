@@ -13,13 +13,13 @@
 body{overflow:hidden;display:flex;flex-direction:column}
 header{width:100%;flex:none}
 #felt{flex:1;min-height:0;position:relative;overflow:hidden;background:var(--paper);border-top:1px solid var(--line);touch-action:none}
-.t{position:absolute;border-radius:9%/7%;background:#fffdf6;pointer-events:none;box-shadow:0 0 0 1px #8b8468,calc(var(--d)*.5) calc(var(--d)*.5) 0 0 #e3d9bb,calc(var(--d)*.5) calc(var(--d)*.5) 0 1px #8b8468,var(--d) var(--d) 0 0 #2f8478,var(--d) var(--d) 0 1px #123f3c}
+.t{position:absolute;border-radius:9%/7%;background:var(--x-fffdf6,#fffdf6);pointer-events:none;box-shadow:0 0 0 1px var(--x-8b8468,#8b8468),calc(var(--d)*.5) calc(var(--d)*.5) 0 0 var(--x-e3d9bb,#e3d9bb),calc(var(--d)*.5) calc(var(--d)*.5) 0 1px var(--x-8b8468,#8b8468),var(--d) var(--d) 0 0 var(--x-2f8478,#2f8478),var(--d) var(--d) 0 1px var(--x-123f3c,#123f3c)}
 .t svg{display:block;width:100%;height:100%}
-:root[data-skin=night] .t{background:#ebe6d8}
-.t.shut{background:#cfcab9}.t.shut svg{opacity:.6}
-.t.sel{background:#fff3b8;outline:5px solid #ffcc00;outline-offset:-1px}
-.t.hint{animation:th .8s ease-in-out infinite;outline:6px solid #ffcc00}
-@keyframes th{50%{background:#ffe680;outline-width:10px}}
+:root[data-skin=night] .t{background:var(--x-ebe6d8,#ebe6d8)}
+.t.shut{background:var(--x-cfcab9,#cfcab9)}.t.shut svg{opacity:.6}
+.t.sel{background:var(--x-fff3b8,#fff3b8);outline:5px solid var(--x-ffcc00,#ffcc00);outline-offset:-1px}
+.t.hint{animation:th .8s ease-in-out infinite;outline:6px solid var(--x-ffcc00,#ffcc00)}
+@keyframes th{50%{background:var(--x-ffe680,#ffe680);outline-width:10px}}
 .box .lv{display:block;width:100%;min-height:68px;margin-bottom:12px;font-size:23px}.box .lv small{display:block;font-weight:500;font-size:17px;color:var(--dim)}
 </style>
 <header><span class="stat" id="stats" data-rail="info"></span><div class="btns"><button id="size" data-rail="rare"></button><button id="newg" data-rail="rare"></button><button id="undo" data-rail="often"></button><button id="hint" class="main" data-rail="often" data-rail-main data-rail-glow></button></div></header>
@@ -49,7 +49,7 @@ const FACE = [
   ...ST.map((s, i) => s ? num(i + 1, G) + s.map(([x, y, c]) => stick(x, y, i < 6 ? 25 : 20, c)).join('') : bird),
   big('東', B, T.winds[0]), big('南', B, T.winds[1]), big('西', B, T.winds[2]), big('北', B, T.winds[3]),
   big('中', R), big('發', G), `<rect x="11" y="13" width="38" height="54" rx="4" fill="none" stroke="${B}" stroke-width="5"/><rect x="19" y="21" width="22" height="38" rx="2" fill="none" stroke="${B}" stroke-width="2"/>`,
-  petals(5, 13, 12, 9, '#e0528a', '#ffcc00'),
+  petals(5, 13, 12, 9, KIT.hue('#e0528a'), '#ffcc00'),
   `<circle cx="30" cy="40" r="13" fill="#f0a000"/>` + [...Array(8).keys()].map(i => `<path d="M30 21V12" stroke="#f0a000" stroke-width="5" stroke-linecap="round" transform="rotate(${i * 45} 30 40)"/>`).join(''),
   `<path d="M30 12c4 7 6 9 11 7-2 8 0 10 9 11-6 5-7 8-4 13-7-1-11 1-13 7h-6c-2-6-6-8-13-7 3-5 2-8-4-13 9-1 11-3 9-11 5 2 7 0 11-7z" fill="#c8451b"/><path d="M30 26v42" stroke="#7a2a10" stroke-width="3" stroke-linecap="round"/>`,
   [0, 60, 120].map(a => `<g transform="rotate(${a} 30 40)" stroke="#2f7fd0" stroke-width="4" stroke-linecap="round" fill="none"><path d="M30 14v52M23 20l7 7 7-7M23 60l7-7 7 7"/></g>`).join(''),
@@ -150,7 +150,7 @@ html.railed #felt{border-top:0;isolation:isolate}
 html.railed .box{max-width:440px;max-height:100%;overflow:auto}
 html.railed .box .row{gap:16px;flex-direction:column}
 html.railed .box button{min-height:68px;font-size:22px;touch-action:none}
-html.railed .box .lv.cur,html.railed .box .lv.cur small{color:#111}html.railed .box .lv.cur{background:#ffcc00;border-color:#ffcc00}
+html.railed .box .lv.cur,html.railed .box .lv.cur small{color:var(--x-111,#111)}html.railed .box .lv.cur{background:var(--x-ffcc00,#ffcc00);border-color:var(--x-ffcc00,#ffcc00)}
 html.railed .box .lv{margin-bottom:14px;font-size:24px}
 html.railed .box .row button{border-radius:34px}
 /* phone on its side: very little height, so the dialogs lie flat */

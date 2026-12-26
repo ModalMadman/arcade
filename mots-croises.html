@@ -16,17 +16,17 @@ header{width:100%;flex:none}.railed header{display:none}
 /* the clue and the letters stand between the arcade's buttons and the grid: everything she uses is together */
 html[data-hand=right] #g{flex-direction:row-reverse}
 #side{flex:none;width:var(--w);display:flex;flex-direction:column;gap:12px;justify-content:center}
-#clue{background:var(--k-card);color:#111;border-radius:14px;padding:14px 16px;font-size:27px;line-height:1.25;font-weight:600;min-height:5.6em;display:flex;flex-direction:column;justify-content:center}
-#clue small{font-size:19px;font-weight:500;color:#444;margin-bottom:4px}#clue.ok{background:#d9f2ec}
+#clue{background:var(--k-card);color:var(--x-111,#111);border-radius:14px;padding:14px 16px;font-size:27px;line-height:1.25;font-weight:600;min-height:5.6em;display:flex;flex-direction:column;justify-content:center}
+#clue small{font-size:19px;font-weight:500;color:var(--x-444,#444);margin-bottom:4px}#clue.ok{background:var(--x-d9f2ec,#d9f2ec)}
 #keys{display:grid;gap:8px;touch-action:none;justify-content:center}
-.key{height:var(--k);border-radius:10px;background:#fffdf6;color:#111;display:grid;place-items:center;font:700 calc(var(--k)*.62)/1 "Barlow Condensed",sans-serif;box-shadow:0 3px 0 #8b8468;cursor:pointer}
-.key:active{background:#ffcc00}.key.off{opacity:.28}
+.key{height:var(--k);border-radius:10px;background:var(--x-fffdf6,#fffdf6);color:var(--x-111,#111);display:grid;place-items:center;font:700 calc(var(--k)*.62)/1 "Barlow Condensed",sans-serif;box-shadow:0 3px 0 var(--x-8b8468,#8b8468);cursor:pointer}
+.key:active{background:var(--x-ffcc00,#ffcc00)}.key.off{opacity:.28}
 #wrap{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-start}html[data-hand=right] #wrap{justify-content:flex-end}
 #b{position:relative;touch-action:none;flex:none}
-.x{position:absolute;width:calc(var(--c) - 3px);height:calc(var(--c) - 3px);background:#fffdf6;color:#111;border-radius:8%;display:grid;place-items:center;font:700 calc(var(--c)*.68)/1 "Barlow Condensed",sans-serif}
-.x.in{background:#ffe680}.x.on{background:#ffcc00;box-shadow:0 0 0 3px #fff}.x.ok{background:#bfe6dc}.x.ok.in{background:#d9f2ec}.x.bad{color:#d0021b}
+.x{position:absolute;width:calc(var(--c) - 3px);height:calc(var(--c) - 3px);background:var(--x-fffdf6,#fffdf6);color:var(--x-111,#111);border-radius:8%;display:grid;place-items:center;font:700 calc(var(--c)*.68)/1 "Barlow Condensed",sans-serif}
+.x.in{background:var(--x-ffe680,#ffe680)}.x.on{background:var(--x-ffcc00,#ffcc00);box-shadow:0 0 0 3px var(--x-fff,#fff)}.x.ok{background:var(--x-bfe6dc,#bfe6dc)}.x.ok.in{background:var(--x-d9f2ec,#d9f2ec)}.x.bad{color:var(--x-d0021b,#d0021b)}
 .box .lv{display:block;width:100%;min-height:68px;margin-bottom:12px;font-size:24px;touch-action:none}.box .lv small{display:block;font-weight:500;font-size:17px;color:var(--dim)}
-.box .lv.cur,.box .lv.cur small{color:#111}.dlg .box .lv.cur{background:#ffcc00;border-color:#ffcc00}
+.box .lv.cur,.box .lv.cur small{color:var(--x-111,#111)}.dlg .box .lv.cur{background:var(--x-ffcc00,#ffcc00);border-color:var(--x-ffcc00,#ffcc00)}
 .box .row button{min-height:64px;touch-action:none}
 @media(max-aspect-ratio:1/1){
 #g,html[data-hand=right] #g{flex-direction:column-reverse;gap:6px;padding:4px;align-items:center}

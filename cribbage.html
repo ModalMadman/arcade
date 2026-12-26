@@ -399,7 +399,7 @@ document.fonts?.ready.then(draw);
 }
 </script>
 <style>
-:root{--p0:#ffcc00;--p1:#ff8a7a}
+:root{--p0:var(--x-ffcc00,#ffcc00);--p1:var(--x-ff8a7a,#ff8a7a)}
 body{margin:0;height:100%;display:flex;flex-direction:column;overflow:auto}
 header{flex:none}
 #play{flex:1 0 auto;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:8px;padding:6px var(--pad,12px) 12px;touch-action:none}
@@ -436,7 +436,7 @@ body.show #mid{display:block;width:100%}
 .count{flex:none;width:112px;height:var(--ch);display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:14px;background:var(--k-well);border:2px solid var(--line)}
 .count span{font:600 17px/1 var(--ui);color:var(--dim)}.count strong{font:700 68px/1.05 var(--num);color:var(--acc)}
 .series:empty{display:none}.series{position:relative;height:calc(var(--ch) + 12px);flex:none}
-.series .card{position:absolute!important;top:0}.series .card.p0{top:12px;border-bottom:7px solid #c99a00}.series .card.p1{border-top:7px solid #e0503f}
+.series .card{position:absolute!important;top:0}.series .card.p0{top:12px;border-bottom:7px solid var(--x-c99a00,#c99a00)}.series .card.p1{border-top:7px solid var(--x-e0503f,#e0503f)}
 .series.old .card{filter:brightness(.6) saturate(.6)}
 dl{margin:0;width:100%;display:flex;flex-direction:column;gap:4px;font-size:28px;line-height:1.2}
 dl div{display:flex;gap:12px;align-items:baseline}html[data-hand=right] dl div{justify-content:flex-end}

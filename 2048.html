@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>2048</title>
 <style>
-:root{color-scheme:dark;--bg:#16223f;--deep:#0d1630;--cell:#22345a;--ink:#f4efe6;--dim:#a9b6d3;--acc:#ffc93c}
+:root{color-scheme:dark;--bg:var(--x-16223f,#16223f);--deep:var(--x-0d1630,#0d1630);--cell:var(--x-22345a,#22345a);--ink:var(--x-f4efe6,#f4efe6);--dim:var(--x-a9b6d3,#a9b6d3);--acc:var(--x-ffc93c,#ffc93c)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;background:radial-gradient(120% 80% at 50% 0%,#24386a 0%,var(--bg) 55%,var(--deep) 100%);color:var(--ink);font:16px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip;display:flex;justify-content:center}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 80% at 50% 0%,var(--x-24386a,#24386a) 0%,var(--bg) 55%,var(--deep) 100%);color:var(--ink);font:16px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip;display:flex;justify-content:center}
 button{font:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -19,7 +19,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <style>
 main{width:min(94vw,460px);padding:20px 0 32px}
 header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
-h1{margin:0;font-size:52px;line-height:1.05;font-weight:800;color:var(--acc);text-shadow:0 4px 0 #b8771a}
+h1{margin:0;font-size:52px;line-height:1.05;font-weight:800;color:var(--acc);text-shadow:0 4px 0 var(--x-b8771a,#b8771a)}
 .scores{display:flex;gap:8px}
 .sc{background:var(--deep);border-radius:12px;padding:6px 14px;text-align:center;min-width:76px}
 .sc span{display:block;font-size:13px;color:var(--dim);line-height:1.2}
@@ -27,10 +27,10 @@ h1{margin:0;font-size:52px;line-height:1.05;font-weight:800;color:var(--acc);tex
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0;flex-wrap:wrap}
 .bar p{margin:0;color:var(--dim);font-size:15px}
 .btns{display:flex;gap:8px}
-.btns button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#ff8a3d;color:#1b1206;font-weight:700;font-size:16px;box-shadow:0 3px 0 #b5531a}
-.btns button.alt{background:var(--cell);color:var(--ink);box-shadow:0 3px 0 #0b1328}
+.btns button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--x-ff8a3d,#ff8a3d);color:var(--x-1b1206,#1b1206);font-weight:700;font-size:16px;box-shadow:0 3px 0 var(--x-b5531a,#b5531a)}
+.btns button.alt{background:var(--cell);color:var(--ink);box-shadow:0 3px 0 var(--x-0b1328,#0b1328)}
 .btns button:disabled{opacity:.45;cursor:default}
-.board{--w:min(94vw,460px);--g:calc(var(--w)*.028);--s:calc((var(--w) - 5*var(--g))/4);position:relative;width:var(--w);height:var(--w);background:var(--deep);border-radius:18px;padding:var(--g);display:grid;grid-template-columns:repeat(4,var(--s));gap:var(--g);touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 18px 40px #0007,inset 0 0 0 2px #2c4170}
+.board{--w:min(94vw,460px);--g:calc(var(--w)*.028);--s:calc((var(--w) - 5*var(--g))/4);position:relative;width:var(--w);height:var(--w);background:var(--deep);border-radius:18px;padding:var(--g);display:grid;grid-template-columns:repeat(4,var(--s));gap:var(--g);touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 18px 40px #0007,inset 0 0 0 2px var(--x-2c4170,#2c4170)}
 .board i{background:var(--cell);border-radius:10px}
 .t{position:absolute;left:var(--g);top:var(--g);width:var(--s);height:var(--s);transform:translate(calc(var(--c)*(var(--s) + var(--g))),calc(var(--r)*(var(--s) + var(--g))));transition:transform .11s ease-in-out;z-index:2}
 .t div{width:100%;height:100%;border-radius:10px;display:grid;place-items:center;font-weight:800;line-height:1;font-size:calc(var(--s)*.42)}
@@ -38,7 +38,7 @@ h1{margin:0;font-size:52px;line-height:1.05;font-weight:800;color:var(--acc);tex
 .t.mg div{animation:bump .18s ease}
 @keyframes pop{from{transform:scale(0)}}
 @keyframes bump{50%{transform:scale(1.14)}}
-.ov{position:absolute;inset:0;border-radius:18px;background:#0d1630d9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:5;text-align:center;padding:20px}
+.ov{position:absolute;inset:0;border-radius:18px;background:var(--x-0d1630d9,#0d1630d9);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:5;text-align:center;padding:20px}
 .ov.on{display:flex;animation:fade .3s ease}
 @keyframes fade{from{opacity:0}}
 .ov h2{margin:0;font-size:44px;line-height:1.05;color:var(--acc)}
@@ -70,6 +70,7 @@ h1{margin:0;font-size:52px;line-height:1.05;font-weight:800;color:var(--acc);tex
 {
 const N=4, K='g2048', board=document.getElementById('board'), $=id=>document.getElementById(id);
 const COL={2:['#fffdf6','#111'],4:['#d5ebe7','#111'],8:['#a9d9d0','#111'],16:['#ffe680','#1a1400'],32:['#ffcc00','#1a1400'],64:['#d0021b','#fff'],128:['#a30016','#fff'],256:['#111','#ffcc00'],512:['#111','#fffdf6'],1024:['#ffe680','#a30016'],2048:['#ffcc00','#a30016']};
+for(const k in COL)COL[k]=COL[k].map(c=>KIT.hue(c));
 let tiles=[], id=0, score=0, best=0, hist=[], won=false, keep=false, busy=false;
 try{best=+localStorage.getItem(K+'b')||0}catch(e){}
 

@@ -1,0 +1,28 @@
+/* Patrick's own colours: Nord, dark and light. The games read these; crapette does not load this file and keeps its lake. */
+html:root[data-skin]{color-scheme:light;--k-page:#e5e9f0;--k-paper:#eceff4;--k-well:#d8dee9;--k-ink:#2e3440;--k-dim:#434c5e;--k-line:rgba(46,52,64,.5);--k-soft:rgba(46,52,64,.1);--k-acc:#5e81ac;--k-onacc:#fff;--k-card:#fff;--k-edge:#a9b3c4;--k-rule:#4c566a;--k-red:#bf404c;--k-tile:#8fb0cf;--k-hi:#b7cee3;--k-lo:#6488ad;--k-shade:rgba(46,52,64,.18);
+--n-p0:#b88a2e;--n-p1:#b0623f;--n-tile:#fff;--n-scr:#4c566a;--n-sign:#3b5576;--n-line:#5e81ac;--n-glow:none;--n-veil:rgba(229,233,240,.9);
+--b1:#3f93ab;--b2:#d9a93f;--b3:#4c566a;--b4:#7fa35f;--b5:#5e81ac;--b6:#c9734f;--b7:#8fa0bd}
+html:root[data-skin=night]{color-scheme:dark;--k-page:#2e3440;--k-paper:#3b4252;--k-well:#272c36;--k-ink:#eceff4;--k-dim:#d8dee9;--k-line:rgba(216,222,233,.5);--k-soft:rgba(216,222,233,.11);--k-acc:#88c0d0;--k-onacc:#1f242d;--k-card:#e5e9f0;--k-edge:#8a95a8;--k-rule:#4c566a;--k-red:#b8404c;--k-tile:#7f9dbd;--k-hi:#a0b9d2;--k-lo:#587796;--k-shade:rgba(0,0,0,.32);
+--n-p0:#ebcb8b;--n-p1:#d08770;--n-tile:#434c5e;--n-scr:#2e3440;--n-sign:#eceff4;--n-line:#8fbcbb;--n-glow:0 0 4px #88c0d0aa,0 0 16px #88c0d088;--n-veil:rgba(39,44,54,.9);
+--b1:#88c0d0;--b2:#ebcb8b;--b3:#eceff4;--b4:#a3be8c;--b5:#5e81ac;--b6:#d08770;--b7:#7b88a1}
+@media (prefers-color-scheme:dark){html:root[data-skin=auto]{color-scheme:dark;--k-page:#2e3440;--k-paper:#3b4252;--k-well:#272c36;--k-ink:#eceff4;--k-dim:#d8dee9;--k-line:rgba(216,222,233,.5);--k-soft:rgba(216,222,233,.11);--k-acc:#88c0d0;--k-onacc:#1f242d;--k-card:#e5e9f0;--k-edge:#8a95a8;--k-rule:#4c566a;--k-red:#b8404c;--k-tile:#7f9dbd;--k-hi:#a0b9d2;--k-lo:#587796;--k-shade:rgba(0,0,0,.32);
+--n-p0:#ebcb8b;--n-p1:#d08770;--n-tile:#434c5e;--n-scr:#2e3440;--n-sign:#eceff4;--n-line:#8fbcbb;--n-glow:0 0 4px #88c0d0aa,0 0 16px #88c0d088;--n-veil:rgba(39,44,54,.9);
+--b1:#88c0d0;--b2:#ebcb8b;--b3:#eceff4;--b4:#a3be8c;--b5:#5e81ac;--b6:#d08770;--b7:#7b88a1}}
+/* the fixed colours of the games, in Nord */
+html:root{--x-ffcc00:#ebcb8b;--x-ffe680:#f2dcae;--x-ffe58a:#f2dcae;--x-fffdf6:var(--k-card);--x-1c5753:#4c566a;--x-a30016:#b8404c;--x-d0021b:#b8404c;--x-c4001a:#b8404c;--x-8b8468:#8a95a8;--x-7dbdb2:#81a1c1;--x-d9f2ec:#d3e3ea;--x-bfe6dc:#c0d8e2;--x-2fa35b:#7f9f66;--x-0a1716:var(--n-scr);--x-2f8478:#5e81ac;--x-123f3c:#3b4252;--x-e3d9bb:#d8dee9;--x-1d1b16:#2e3440;
+--x-8e1530:#a3633f;--x-b5533f:#84764c;--x-1f4f9a:#4a6a94;--x-3f8fb8:#4f8a9b;--x-ff8a7a:#d08770;--x-e0503f:#b0694f;--x-c99a00:#c9a24f;--x-c8102e:#b8404c;--x-ff8d85:#d9848c;
+--w1:#6aa3a1;--w2:#d08770;--w3:#5e81ac;--w4:#d3a94f;--w5:#8a7bb0;--w6:#7f9f66;--w7:#4c566a;--w8:#3f93ab}
+/* the backs of the cards are blue; crossword squares get an edge so that they stand out by day */
+html:root{--back:#5e81ac!important}.g-mots-croises .x:not(.on){box-shadow:0 0 0 1.5px var(--k-edge)}
+html:root.g-cribbage{--p0:var(--n-p0);--p1:var(--n-p1)}
+html:root{--x-1a1400:var(--k-onacc);--x-ffcc00aa:var(--k-acc);--x-ffcc0026:var(--k-soft);--x-ffcc0099:#88c0d099;--x-e0528a:#8a7bb0}html:root.g-2048{--x-1a1400:#1a1400;--x-d0021b:#c9734f;--x-a30016:#8a4a33;--x-a9d9d0:#a9cfdb;--x-d5ebe7:#d6e4ea}
+/* the front page */
+.sign{color:var(--n-sign)!important;text-shadow:var(--n-glow)!important}.sign i{background:var(--n-line)!important;box-shadow:var(--n-glow)!important}
+#menu{background:linear-gradient(var(--k-paper),var(--k-page) 60%)!important}
+.cab,.slot .cab{background:var(--n-tile)!important;color:var(--k-ink)!important}.cab small{color:var(--k-dim)!important}
+.cab.held{background:var(--k-acc)!important;color:var(--k-onacc)!important}.cab.held small{color:inherit!important}
+#rail button.sh{background:var(--n-tile)!important;color:var(--k-ink)!important}
+/* Blockfall, 2048 and the others: the veil over a stopped game */
+.g-blockfall .over,.g-2048 .ov{background:var(--n-veil)!important}
+/* light day: the clock of the iPad is always white, so it gets a dark band to stand on */
+body:has(#menu)::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:#4c566a;z-index:8}

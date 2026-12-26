@@ -46,7 +46,7 @@ html[class*="g-"] h1,.g-freecell #skin,.g-dame-de-pique #skin,.g-dame-de-pique #
 .easy button{touch-action:none}
 .easy .help,.easy.g-minesweeper .sub,.easy.g-blockfall #b-down{display:none!important}
 .easy.g-dame-de-pique .btns{margin:0 auto!important}
-.easy.g-minesweeper header{justify-content:center!important}.easy.g-minesweeper .app,.easy.g-blockfall .app{max-width:720px!important}
+.easy.g-minesweeper header{justify-content:center!important}.easy.g-minesweeper .app,.easy.g-blockfall:not(.railed) .app{max-width:720px!important}
 .easy.g-blockfall .pad{grid-template-columns:repeat(4,1fr)!important}.easy.g-blockfall .pad button{min-height:74px!important;font-size:34px!important}.easy.g-blockfall .pad button.word{font-size:21px!important}
 #goon{display:none;width:100%;min-height:64px;border:0;border-radius:32px;background:var(--k-acc);color:var(--k-onacc);font-weight:700;font-size:23px}.lost #goon{display:block}.easy .lost .modes{display:none!important}
 .easy.g-2048 .btns,.easy .act,.easy .seg,.easy .modes,.easy .pad,.easy .hbtns,.easy .levels{gap:12px!important}.easy .levels{border:0!important;overflow:visible!important}.easy .levels button{border:2px solid var(--k-ink)!important;border-radius:8px!important}
