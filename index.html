@@ -15,7 +15,8 @@
 <link rel="icon" type="image/png" sizes="512x512" href="app-icon-512.png">
 <link rel="stylesheet" href="kit.css">
 <script src="who.js"></script>
-<script>document.title = WHO.title; document.querySelector('meta[name=apple-mobile-web-app-title]').content = WHO.title;</script><script src="kit.js"></script>
+<script>document.title = WHO.title; document.querySelector('meta[name=apple-mobile-web-app-title]').content = WHO.title;</script>
+<script>if (WHO.iconv) document.querySelectorAll('link[rel$=icon]').forEach(l => { l.href = l.getAttribute('href') + '?v=' + WHO.iconv; });   // a new icon gets a new address, so the device does not show the old one</script><script src="kit.js"></script>
 <script src="rules.js"></script>
 </head>
 <body>
@@ -142,27 +143,35 @@ button{touch-action:none}
 .col .cab .scr{height:100%;aspect-ratio:1.3;max-width:36cqw}.col .cab .tx{min-width:0}
 .col .cab b{font-size:clamp(18px,min(34cqh,9.2cqw),30px);line-height:.98}.cab small{display:none}
 @container (min-height:66px) and (min-width:236px){.col .cab small{display:block;font-size:clamp(13px,19cqh,17px);line-height:1.12}}
-.cab .star{display:none;position:absolute;right:6px;top:6px;width:30px;height:30px;fill:#fffdf6;stroke:#6b5a1e;stroke-width:1.6}
-.edit .cab .star{display:block}.edit .cab.fav .star{fill:#ffcc00;stroke:#5a4300}.edit .cab.fav{box-shadow:inset 0 0 0 4px #ffcc00}
-.edit .col .cab{padding-right:40px}
+.edit .cab .tx{pointer-events:none}
+.edit .col .cab b{max-width:100%}
+.cab.held{box-shadow:0 0 0 4px #ffcc00,0 0 22px #ffcc00aa;background:#fff3b8}.cab.gone{opacity:.25}.cab.over,.slot.over{box-shadow:0 0 0 4px #ffcc00}
+.cab.ghost{position:fixed;z-index:8;pointer-events:none;box-shadow:0 14px 34px #000a;flex:none!important;transition:none}.cab.ghost:not(.up){grid-template-columns:auto minmax(0,1fr);grid-template-rows:100%;gap:10px;padding:0 8px 0 5px;text-align:left}.ghost:not(.up) .scr{height:calc(100% - 10px);aspect-ratio:1.3;max-width:36cqw;align-self:center}.ghost.up{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto;gap:3px;padding:5px;text-align:center}.ghost.up .scr{width:100%}.ghost b{font-size:24px}
+.cab.just{animation:just .9s ease-out}@keyframes just{0%{box-shadow:0 0 0 6px #ffcc00}100%{box-shadow:0 0 0 0 #ffcc0000}}
+.slot{min-width:0;min-height:0;border:2.500px dashed #ffcc00aa;border-radius:12px;background:transparent;color:var(--k-ink);font-weight:600;font-size:17px;line-height:1.05;padding:0 8px;touch-action:none;overflow:hidden}.col .slot{flex:.6 1 0;width:100%}
+.edit:has(.held) .slot{background:#ffcc0026;border-color:#ffcc00}
+.mv{width:26px;height:26px;fill:var(--k-acc);flex:none}
 .favs{flex:none;display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:clamp(74px,11.500vh,150px)}
 .favs .cab{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) auto;gap:3px;padding:5px;text-align:center}
 .favs .cab b{font-size:clamp(17px,13cqw,27px);line-height:1;white-space:nowrap}.favs .cab .scr{width:100%}
-#fav{flex:none;min-height:60px;padding:0 18px;border:2px solid var(--k-ink);border-radius:30px;background:transparent;font-weight:700;font-size:21px;display:flex;align-items:center;gap:9px}#fav .star{color:var(--k-acc);width:26px;height:26px}#fav.on{background:var(--k-acc);border-color:var(--k-acc);color:var(--k-onacc)}
+#fav,#back{flex:none;min-height:60px;padding:0 18px;border:2px solid var(--k-ink);border-radius:30px;background:transparent;font-weight:700;font-size:21px;display:flex;align-items:center;gap:9px}#fav .star{color:var(--k-acc);width:26px;height:26px}#fav.on{background:var(--k-acc);border-color:var(--k-acc);color:var(--k-onacc)}
 @media(min-aspect-ratio:11/10){.kinds{gap:12px}.favs{gap:12px;grid-template-columns:repeat(var(--k),minmax(0,1fr));width:calc(100% * max(var(--k),2) / 6);grid-auto-rows:clamp(60px,18vh,190px)}[data-hand=right] .favs{margin-left:auto}[data-hand=right] .kh.top{justify-content:flex-end}}
-@media(max-width:600px){#foot{gap:8px;flex-wrap:wrap}#set,#fav{min-height:50px;font-size:18px;padding:0 13px;gap:7px;flex:1}#news{flex:1 1 100%;order:3}#instf{flex:1 1 100%;min-height:50px}.kh{font-size:19px}.col,#cabs{gap:5px}.kinds{gap:7px}.col .cab{padding:3px 6px 3px 3px;gap:7px}.edit .cab .star{width:24px;height:24px;top:3px;right:4px}.edit .col .cab{padding-right:28px}}
-@media(orientation:landscape) and (max-height:520px){#set,#fav{min-height:40px;font-size:16px}.kh{font-size:15px;padding:0 3px}.col,#cabs{gap:3px}.col .cab{padding:2px 5px 2px 2px;border-radius:8px}.col .cab b{font-size:17px}.favs .cab b{font-size:15px}.sign{font-size:26px}}
+@media(max-width:600px){#foot{gap:8px;flex-wrap:wrap}#set,#fav,#back{min-height:50px;font-size:18px;padding:0 13px;gap:7px;flex:1}#news{flex:1 1 100%;order:3}#instf{flex:1 1 100%;min-height:50px}.kh{font-size:19px}.col,#cabs{gap:5px}.kinds{gap:7px}.col .cab{padding:3px 6px 3px 3px;gap:7px}}
+@media(orientation:landscape) and (max-height:520px){#set,#fav,#back{min-height:40px;font-size:16px}.kh{font-size:15px;padding:0 3px}.col,#cabs{gap:3px}.col .cab{padding:2px 5px 2px 2px;border-radius:8px}.col .cab b{font-size:17px}.favs .cab b{font-size:15px}.sign{font-size:26px}}
+.favs.none{grid-template-columns:1fr!important;width:100%!important;grid-auto-rows:58px}#fav[hidden],#back[hidden],#set[hidden]{display:none}
+@media(max-width:600px){.slot{font-size:15px;border-width:2px}.favs.none{grid-auto-rows:44px}}
+@media(max-width:600px){#set,#fav,#back{justify-content:center}.edit .favs{grid-auto-rows:42px}.edit .favs .cab{grid-template-rows:1fr}.edit .favs .cab .scr{display:none}.edit .slot{font-size:13.5px}}
 /* no padding above and below, so the tiles of all the columns have exactly the same height */
 .col .cab{padding-top:0;padding-bottom:0}.col .cab .scr{height:calc(100% - 10px);align-self:center}
-@media(max-width:600px){.col .cab .scr{height:calc(100% - 6px)}.edit .col .cab b{font-size:16.5px}}
-@media(max-width:600px) and (max-height:700px){.sign{font-size:30px}.favs{grid-auto-rows:42px}.favs .cab{grid-template-rows:1fr}.favs .cab .scr{display:none}#set,#fav{min-height:44px}#news{padding:3px 10px;font-size:14px}}
+@media(max-width:600px){.col .cab .scr{height:calc(100% - 6px)}}
+@media(max-width:600px) and (max-height:700px){.sign{font-size:30px}.favs{grid-auto-rows:42px}.favs .cab{grid-template-rows:1fr}.favs .cab .scr{display:none}#set,#fav,#back{min-height:44px}#news{padding:3px 10px;font-size:14px}}
 @media(orientation:landscape) and (max-height:520px){.favs{grid-auto-rows:40px;width:100%}.favs .cab{grid-template-rows:1fr}.favs .cab .scr{display:none}.col .cab .scr{height:calc(100% - 4px)}}
 </style>
 
 <main id="menu">
   <h1 class="sign" id="sign"></h1>
   <div id="cabs"></div>
-  <div id="foot"><button id="set"></button><button id="fav"></button><button id="instf" hidden></button><p id="news"></p></div>
+  <div id="foot"><button id="set"></button><button id="back" hidden></button><button id="fav"></button><button id="instf" hidden></button><p id="news"></p></div>
 </main>
 <section id="room" hidden>
   <div id="rail">
@@ -172,7 +181,7 @@ button{touch-action:none}
   </div>
 </section>
 <div class="dlg" id="rules" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="rh"><div id="rt"><h2 id="rh"></h2><p class="goal" id="rg"></p><div id="rd"></div><ol id="rl"></ol></div><div class="two"><button id="ok"></button><button id="okx" class="plain"></button></div></div></div>
-<div class="dlg" id="sets" hidden><div class="box" role="dialog" aria-modal="true"><div><h2 id="sh"></h2><button class="hand" id="hand"></button><button id="skin"></button><button id="easy"></button><button id="who0"></button><button id="lang"></button><button id="tuto"></button><button id="inst" hidden></button><p class="ver" id="ver" data-v="2026-12-27.5027"></p></div><button id="sx"></button></div></div>
+<div class="dlg" id="sets" hidden><div class="box" role="dialog" aria-modal="true"><div><h2 id="sh"></h2><button class="hand" id="hand"></button><button id="skin"></button><button id="easy"></button><button id="who0"></button><button id="lang"></button><button id="tuto"></button><button id="inst" hidden></button><p class="ver" id="ver" data-v="2026-12-27.5028"></p></div><button id="sx"></button></div></div>
 <div class="dlg say" id="say" hidden><div class="box" role="dialog" aria-modal="true"><div><p class="who" id="sayw"></p><p id="sayp"></p><div id="sayx"></div></div><div class="two"><button id="sayb"></button><button id="sayc" class="plain"></button></div></div></div>
 <div id="up" hidden aria-hidden="true"><svg viewBox="0 0 60 90" width="60" height="90"><path d="M30 4 56 34H40V86H20V34H4Z" fill="#ffcc00" stroke="#1a1400" stroke-width="4" stroke-linejoin="round"/></svg></div>
 
@@ -186,7 +195,7 @@ const side = () => fr ? (hand === 'left' ? 'gauche' : 'droite') : hand;
 const W = fr
   ? { out: 'Menu', how: 'Règles', ok: 'Ferme', set: 'Réglages', close: 'Ferme', hand: () => `Main : ${side()}`, look: 'Apparence', skins: { auto: 'auto', day: 'jour', night: 'nuit' }, easy: v => `Toucher facile : ${v ? 'oui' : 'non'}`, other: 'Langue / Language : français', tuto: KIT.who.by === '' ? 'Revois l’accueil' : 'Revois le mot de Pat', name: 'Ton nom', cancel: 'Annule', inst: 'Installe l’arcade' }
   : { out: 'Menu', how: 'Rules', ok: 'Close', set: 'Settings', close: 'Close', hand: () => `Hand: ${side()}`, look: 'Look', skins: { auto: 'auto', day: 'day', night: 'night' }, easy: v => `Easy touch: ${v ? 'on' : 'off'}`, other: 'Language / Langue: English', tuto: KIT.who.by === '' ? 'See the welcome again' : 'See Pat’s note again', name: 'Your name', cancel: 'Cancel', inst: 'Install the arcade' };
-const ED = {"n": 5, "fr": "Les jeux sont rangés par sorte, pis tes préférés montent en haut.", "en": "The games are grouped by kind, and your favourites go on top."};
+const ED = {"n": 6, "fr": "Tu peux placer tes jeux comme tu veux.", "en": "You can arrange the games the way you like."};
 const { RULES, EASY } = ARCADE_RULES(fr), FRR = fr ? null : ARCADE_RULES(true).RULES; if (FRR) for (const id of KIT.who.frGames || []) RULES[id] = FRR[id];
 
 // ---------- the front page ----------
@@ -229,30 +238,56 @@ const BY = KIT.who.by === undefined ? 'Pat' : KIT.who.by, by = BY ? `<b>${BY}${f
 // ---------- the games by kind, and the favourites on top ----------
 const KINDS = [['Cartes', 'Cards', ['freecell', 'solitaire', 'crapette', 'dame-de-pique', 'cribbage', 'bridge']], ['Casse-têtes', 'Puzzles', ['jigsaw', 'mahjong', 'sudoku', 'nonograms', 'minesweeper']],
   ['Mots', 'Words', ['mot-a-mot', 'mots-croises', 'cinq-lettres', 'mots-caches']], ['Autres jeux', 'Other games', ['blockfall', '2048', 'yum']]];
-const FMAX = 6, F = fr ? { b: 'Tes préférés', on: 'C’est beau', top: 'Tes préférés', how: 'Pèse sur les jeux que t’aimes le plus. Y vont monter en haut.', full: 'Six, c’est le maximum. Enlèves-en un avant.' }
-  : { b: 'Favourites', on: 'Done', top: 'Favourites', how: 'Press the games you like most. They will move to the top.', full: 'Six is the most. Take one off first.' };
-const STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.200l3 6.400 7 .900-5.100 4.900 1.300 7L12 18l-6.200 3.400 1.300-7L2 9.500l7-.900z"/></svg>';
-let favs = [], edit = false; try { favs = JSON.parse(KIT.get('favs', '[]')).filter(id => GAMES.some(g => g[0] === id)).slice(0, FMAX); } catch (e) {}
+const FMAX = 6, KMAX = 9, F = fr
+  ? { b: 'Place tes jeux', on: 'C’est beau', top: 'Tes préférés', slot: 'Mets-le ici', first: 'Tes préférés vont ici', how: 'Pèse sur un jeu, pis sur la place où tu le veux. Tu peux le glisser aussi.', to: 'Pèse sur la place où tu le veux.', full: 'Six préférés, c’est le maximum. Enlèves-en un avant.', kfull: 'Y a pus de place dans cette colonne-là.', back: 'Remets-les', q: 'Tu remets tous les jeux comme au début ?', yes: 'Oui', no: 'Non' }
+  : { b: 'Arrange', on: 'Done', top: 'Favourites', slot: 'Put it here', first: 'Your favourites go here', how: 'Press a game, then the place you want it. You can drag it too.', to: 'Now press the place you want it.', full: 'Six favourites is the most. Take one off first.', kfull: 'That column is full.', back: 'Reset', q: 'Put all the games back the way they were at the start?', yes: 'Yes', no: 'No' };
+const STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.200l3 6.400 7 .900-5.100 4.900 1.300 7L12 18l-6.200 3.400 1.300-7L2 9.500l7-.900z"/></svg>', MOVE = '<svg class="mv" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l4 4h-3v5h5V8l4 4-4 4v-3h-5v5h3l-4 4-4-4h3v-5H6v3l-4-4 4-4v3h5V6H8z"/></svg>';
+// lists[0] is the favourites, then one list for each kind. Whatever was saved, every game is somewhere exactly once; a new game goes to the end of its kind.
+let lists = [[], ...KINDS.map(k => [...k[2]])], edit = false, held = null;
+const fill = saved => { const seen = new Set(), l = [[], ...KINDS.map(() => [])]; (saved || []).slice(0, l.length).forEach((x, i) => { if (Array.isArray(x)) x.forEach(id => { if (GAMES.some(g => g[0] === id) && !seen.has(id)) { seen.add(id); l[i].push(id); } }); }); KINDS.forEach((k, i) => k[2].forEach(id => { if (!seen.has(id)) l[i + 1].push(id); })); return l; };
+try { lists = fill(JSON.parse(KIT.get('order', 'null')) || [JSON.parse(KIT.get('favs', '[]')).slice(0, FMAX)]); } catch (e) {}
 const wide = matchMedia('(min-aspect-ratio:11/10)');
-const cab = id => { const [, f, e, art] = GAMES.find(g => g[0] === id), n = fr ? f : e, on = favs.includes(id); return `<button class="cab${on ? ' fav' : ''}" data-id="${id}"${edit ? ` aria-pressed="${on}"` : ''}><span class="scr" style="--g:${GLOW[id]}"><svg viewBox="0 0 360 276" font-family="Barlow Condensed" font-weight="700" aria-hidden="true">${art}</svg></span><span class="tx"><b>${n}</b><small>${DESC[id]}</small></span>${STAR}</button>`; };
+const cab = id => { const [, f, e, art] = GAMES.find(g => g[0] === id); return `<button class="cab${id === held ? ' held' : ''}" data-id="${id}"${edit ? ` aria-pressed="${id === held}"` : ''}><span class="scr" style="--g:${GLOW[id]}"><svg viewBox="0 0 360 276" font-family="Barlow Condensed" font-weight="700" aria-hidden="true">${art}</svg></span><span class="tx"><b>${fr ? f : e}</b><small>${DESC[id]}</small></span></button>`; };
+const slot = (i, w) => `<button class="slot" data-l="${i}">${w}</button>`;
 function menu() {
-  const left = KINDS.map(([f, e, ids]) => [fr ? f : e, ids.filter(id => !favs.includes(id))]).filter(k => k[1].length), cost = k => k[1].length + .5;
-  let cols = left.map(k => [k]);
-  if (!wide.matches) { // two columns as even as can be, the kinds in the same order
-    let best = 1e9; for (let m = 0; m < 1 << left.length; m += 2) { const c = [[], []]; left.forEach((k, i) => c[m >> i & 1].push(k)); const h = Math.max(...c.map(x => x.reduce((s, k) => s + cost(k), 0))); if (h < best) { best = h; cols = c; } } cols = cols.filter(c => c.length); }
-  const n = c => c.reduce((s, k) => s + k[1].length, 0), max = Math.max(0, ...cols.map(n));
-  $('cabs').innerHTML = (favs.length ? `<h2 class="kh top">${STAR}${F.top}</h2><div class="favs" style="--k:${favs.length}">${favs.map(cab).join('')}</div>` : '')
-    + `<div class="kinds" style="--c:${cols.length}">${cols.map(c => `<div class="col">${c.map(([h, ids]) => `<h2 class="kh">${h}</h2>${ids.map(cab).join('')}`).join('')}${max > n(c) ? `<i style="flex:${max - n(c)} 1 0;margin-top:${(max - n(c) - 1) * 7}px"></i>` : ''}</div>`).join('')}</div>`;
+  const kinds = KINDS.map(([f, e], i) => ({ h: fr ? f : e, i: i + 1, ids: lists[i + 1] })), show = c => c.filter(k => edit || k.ids.length);
+  // four columns on an iPad on its side, two everywhere else
+  const cols = (wide.matches ? kinds.map(k => [k]) : [[kinds[0], kinds[3]], [kinds[1], kinds[2]]]).map(show).filter(c => c.length);
+  const SL = .6, units = c => c.reduce((s, k) => s + k.ids.length + (edit ? SL : 0), 0), n = c => c.reduce((s, k) => s + k.ids.length + (edit ? 1 : 0), 0), max = Math.max(0, ...cols.map(units)), maxn = Math.max(0, ...cols.map(n)), fv = lists[0], more = edit && fv.length < FMAX;
+  $('cabs').innerHTML = (fv.length || edit ? `<h2 class="kh top">${STAR}${F.top}</h2><div class="favs${fv.length ? '' : ' none'}" style="--k:${fv.length + (more ? 1 : 0)}">${fv.map(cab).join('')}${more ? slot(0, fv.length ? F.slot : F.first) : ''}</div>` : '')
+    + `<div class="kinds" style="--c:${cols.length}">${cols.map(c => `<div class="col">${c.map(k => `<h2 class="kh">${k.h}</h2>${k.ids.map(cab).join('')}${edit ? slot(k.i, F.slot) : ''}`).join('')}${max > units(c) ? `<i style="flex:${max - units(c)} 1 0;margin-top:${Math.max(0, maxn - n(c) - 1) * 7}px"></i>` : ''}</div>`).join('')}</div>`;
 }
 wide.addEventListener('change', menu);
+// put a game in a list, at a place (the game that was there moves along), or at the end
+function put(id, l, at) {
+  const from = lists.findIndex(x => x.includes(id));
+  if (from !== l && lists[l].length >= (l ? KMAX : FMAX)) { held = null; menu(); $('news').textContent = l ? F.kfull : F.full; return; }
+  lists[from].splice(lists[from].indexOf(id), 1); lists[l].splice(at === undefined ? lists[l].length : at, 0, id);
+  held = null; set('order', JSON.stringify(lists)); menu(); $('news').textContent = F.how;
+  const b = $('cabs').querySelector(`[data-id="${id}"]`); if (b) b.classList.add('just');
+}
+const drop = (id, el) => { if (el.dataset.l) return put(id, +el.dataset.l); const to = el.dataset.id, l = lists.findIndex(x => x.includes(to)); if (to !== id) put(id, l, lists[l].indexOf(to)); };
+let pull = null, pulled = 0;
 $('cabs').onclick = e => {
-  const b = e.target.closest('.cab'); if (!b) return; const id = b.dataset.id;
-  if (!edit) { location.hash = id; return; }
-  // while choosing, nothing moves under the finger: the games go up when it is done
-  const on = favs.includes(id); if (!on && favs.length >= FMAX) { $('news').textContent = F.full; return; }
-  favs = on ? favs.filter(x => x !== id) : [...favs, id]; b.classList.toggle('fav', !on); b.setAttribute('aria-pressed', !on); $('news').textContent = F.how; set('favs', JSON.stringify(favs));
+  const b = e.target.closest('.cab,.slot'); if (!b || pull?.on || Date.now() - pulled < 400) return;
+  if (!edit) { location.hash = b.dataset.id; return; }
+  if (held === b.dataset.id) { held = null; menu(); $('news').textContent = F.how; return; }
+  if (held) return drop(held, b);
+  if (b.dataset.id) { held = b.dataset.id; menu(); $('news').textContent = F.to; }
 };
-$('fav').onclick = () => { edit = !edit; $('menu').classList.toggle('edit', edit); menu(); words(); if (edit) $('news').textContent = F.how; $('news').hidden = !edit && !$('inst').hidden; $('instf').hidden = edit || $('inst').hidden; };
+// a long pull does the same: the game follows the finger and lands where it is let go
+$('cabs').addEventListener('pointerdown', e => { const b = edit && e.isPrimary && e.target.closest('.cab'); pull = b ? { b, id: b.dataset.id, x: e.clientX, y: e.clientY, p: e.pointerId, on: false } : null; });
+addEventListener('pointermove', e => {
+  if (!pull || e.pointerId !== pull.p) return; const dx = e.clientX - pull.x, dy = e.clientY - pull.y;
+  if (!pull.on) { if (Math.hypot(dx, dy) < (KIT.easy ? 45 : 16)) return; pull.on = true; held = null; $('cabs').querySelectorAll('.held').forEach(x => x.classList.remove('held')); const r = pull.b.getBoundingClientRect(), g = pull.g = pull.b.cloneNode(true); g.classList.add('ghost'); g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; $('cabs').append(g); if (pull.b.closest('.favs')) g.classList.add('up'); pull.b.classList.add('gone'); }
+  pull.g.style.transform = `translate(${dx}px,${dy}px) scale(1.04)`;
+  const o = under(e); if (o !== pull.o) { pull.o?.classList.remove('over'); o?.classList.add('over'); pull.o = o; }
+});
+const under = e => { const el = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest('.cab,.slot')).find(x => x && !x.classList.contains('ghost')); return el && el !== pull.b ? el : null; };
+const letGo = (e, ok) => { if (!pull || e.pointerId !== pull.p) return; const p = pull, o = p.on && ok ? under(e) : null; pull = null; if (!p.on) return; pulled = Date.now(); if (o) drop(p.id, o); else menu(); };
+addEventListener('pointerup', e => letGo(e, true)); addEventListener('pointercancel', e => letGo(e, false));
+$('fav').onclick = () => { edit = !edit; held = null; $('menu').classList.toggle('edit', edit); menu(); words(); if (edit) $('news').textContent = F.how; $('news').hidden = !edit && !$('inst').hidden; $('instf').hidden = edit || $('inst').hidden; $('back').hidden = !edit; $('set').hidden = edit; };
+$('back').onclick = () => say(F.q, { two: [F.yes, () => { lists = fill(null); held = null; set('order', JSON.stringify(lists)); menu(); $('say').hidden = true; }], close: F.no });
 
 // ---------- settings ----------
 const GEAR = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.600 7.600 0 000-2l2-1.600-2-3.400-2.400 1a7.500 7.500 0 00-1.700-1L15 3.500h-4l-.4 2.500a7.500 7.500 0 00-1.700 1l-2.400-1-2 3.400 2 1.600a7.600 7.600 0 000 2l-2 1.600 2 3.400 2.400-1c.5.400 1.100.700 1.700 1l.4 2.500h4l.4-2.500c.6-.300 1.200-.600 1.700-1l2.400 1 2-3.400zM13 15.500a3.500 3.500 0 110-7 3.500 3.500 0 010 7z" transform="translate(-1 0)"/></svg>';
@@ -261,7 +296,7 @@ function words() {
   H.dataset.hand = hand; H.dataset.skin = skin;
   $('set').innerHTML = GEAR + W.set; $('sh').textContent = W.set; $('sx').textContent = W.close; $('okx').textContent = W.close;
   $('hand').textContent = W.hand(); $('skin').textContent = `${W.look}${fr ? ' ' : ''}: ${W.skins[skin]}`; $('easy').textContent = W.easy(KIT.easy); $('lang').textContent = W.other; if (KIT.who.fr) $('lang').style.display = 'none'; $('tuto').textContent = W.tuto;
-  $('who0').textContent = `${W.name}${fr ? ' ' : ''}: ${KIT.name() || '…'}`; $('inst').textContent = $('instf').textContent = W.inst; $('ver').textContent = `${fr ? 'Édition' : 'Edition'} ${ED.n}`; $('news').innerHTML = by + nb((fr ? KIT.who.news[0] : KIT.who.news[1]).replace('{side}', side())); $('fav').innerHTML = (edit ? '' : STAR) + (edit ? F.on : F.b); $('fav').classList.toggle('on', edit); $('sayw').textContent = BY; $('sign').innerHTML = KIT.who.sign + '<i></i>';
+  $('who0').textContent = `${W.name}${fr ? ' ' : ''}: ${KIT.name() || '…'}`; $('inst').textContent = $('instf').textContent = W.inst; $('ver').textContent = `${fr ? 'Édition' : 'Edition'} ${ED.n}`; $('news').innerHTML = by + nb((fr ? KIT.who.news[0] : KIT.who.news[1]).replace('{side}', side())); $('fav').innerHTML = (edit ? '' : MOVE) + (edit ? F.on : F.b); $('back').textContent = F.back; $('fav').classList.toggle('on', edit); $('sayw').textContent = BY; $('sign').innerHTML = KIT.who.sign + '<i></i>';
 }
 $('set').onclick = () => { $('sets').hidden = false; }; $('sx').onclick = () => { $('sets').hidden = true; };
 $('hand').onclick = () => { hand = hand === 'left' ? 'right' : 'left'; set('hand', hand); words(); try { frame?.contentWindow.dispatchEvent(new Event('kit-hand')); } catch (e) {} };
@@ -314,7 +349,7 @@ function install() {
   const step = (t, p, c = '') => `<li><span>${t}</span><i class="${c}" aria-hidden="true">${p}</i></li>`;
   const other = /FBAN|FBAV|Messenger|Instagram|CriOS|FxiOS|GSA\//.test(navigator.userAgent);   // opened inside Messenger or another browser
   say(fr ? `Salut {toi} ! Voici ton arcade. ${other ? 'Ouvre d’abord ce lien dans Safari. Après, pour' : 'Pour'} l’avoir sur ton ${phone ? 'téléphone' : 'iPad'} :` : `Hi {toi}! Here is your arcade. ${other ? 'First open this link in Safari. Then, to' : 'To'} put it on your ${phone ? 'phone' : 'iPad'}:`,
-    { arrow: !phone && !other, more: `<ol class="ins">${step(T[phone ? 1 : 0], share, 'sq')}${step(T[2], T[6] + more)}${step(T[3], T[7] + plus)}${step(T[4], T[8] + '<u></u>')}${step(T[5], T[9], 'add')}</ol><p class="fin"><img src="app-icon-180.png" width="64" height="64" alt=""><span><b>${T[10]}</b> ${T[11]}</span></p>` });
+    { arrow: !phone && !other, more: `<ol class="ins">${step(T[phone ? 1 : 0], share, 'sq')}${step(T[2], T[6] + more)}${step(T[3], T[7] + plus)}${step(T[4], T[8] + '<u></u>')}${step(T[5], T[9], 'add')}</ol><p class="fin"><img src="app-icon-180.png${KIT.who.iconv ? '?v=' + KIT.who.iconv : ''}" width="64" height="64" alt=""><span><b>${T[10]}</b> ${T[11]}</span></p>` });
 }
 // the walk: after 45 minutes of play, between games or when she stops touching, never in the middle of a move
 const WALK = fr ? ['{Toi}, lève-toi pis va marcher quelques pas. Ton jeu t’attend.', '{Toi}, ça fait un boutte que t’es assise. Va faire un p’tit tour dans la maison.', 'Envoye {toi}, dégourdis-toi les jambes. J’garde ta partie.', '{Toi}, va te chercher un verre d’eau pis marche un peu. Ton jeu bouge pas.']

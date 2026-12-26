@@ -1,8 +1,8 @@
-# Pat's arcade
+# Arcade
 
 Dix-huit jeux dans une seule application pour iPad.
 
-Lien : https://modalmadman.github.io/pat/
+Lien : https://modalmadman.github.io/arcade/
 
 Les mots de Mot à mot et de Cinq lettres viennent de an-array-of-french-words (licence MIT, tirée de la liste de Letterpress).
 

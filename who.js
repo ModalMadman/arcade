@@ -3,8 +3,8 @@
 self.WHO = {
   id: "pat",
   call: "Pat",
-  title: "Pat's arcade",
-  sign: "Pat’s arcade",
+  title: "Arcade",
+  sign: "Arcade",
   hand: "right",
   lang: "en",
   frGames: ["crapette"],
@@ -17,7 +17,8 @@ self.WHO = {
   store: "pat:",
   cache: "pat-",
   mot: true,
-  shelf: ["Les casse-têtes à Pat", "Pat’s puzzles"],
+  shelf: ["Tes casse-têtes", "Your puzzles"],
   news: ["Choisis ton jeu.", "Choose your game."],
-  icon: ["le losange jaune", "the yellow diamond"]
+  icon: ["la machine rouge", "the red machine"],
+  iconv: 2
 };
