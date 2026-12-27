@@ -151,7 +151,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
 
 <script>
 (function(){
-  var EASY = !!(window.KIT && KIT.easy), lastTap = 0;
+  var EASY = !!(window.KIT && KIT.easy), lastTap = 0, lastAct = '';
   var COLS = 10, ROWS = 20;
   var SHAPES = [
     [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
@@ -162,7 +162,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
     [[1,0,0],[1,1,1],[0,0,0]],
     [[0,0,1],[1,1,1],[0,0,0]]
   ];
-  var BLOCKS = ['#a9d9d0','#ffcc00','#fffdf6','#6fbfae','#ff7d6e','#ffe680','#ffb3a6'], COLOURS = BLOCKS.slice();   // each block's own name, so a person's sheet can recolour it: --b1 to --b7
+  var BLOCKS = ['#7fd3c6','#ffcc00','#fffdf6','#8fce5a','#5fa8ee','#f59a3e','#b79cf0'], COLOURS = BLOCKS.slice();   // each block's own name, so a person's sheet can recolour it: --b1 to --b7
   function tint(){ var st = getComputedStyle(document.documentElement); COLOURS = BLOCKS.map(function(c, i){ return st.getPropertyValue('--b' + (i + 1)).trim() || c; }); shownNext = -1; if (S){ paint(); paintNext(); } }
 
   var $ = function(id){ return document.getElementById(id); };
@@ -355,25 +355,31 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   function saveBest(){ try { if (S.score > getBest()) localStorage.setItem('blockfall-best', String(S.score)); } catch (e) {} }
 
   // Drawing
+  function round(c, x, y, w, h, r){ c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
+  var tiles = {};   // each colour is drawn once, then copied
+  function tile(colour, s, c0){
+    var q = dpr * (c0 === nctx ? nextK : 1), k = colour + s + '/' + q, t = tiles[k]; if (t) return t;
+    t = tiles[k] = document.createElement('canvas'); t.width = t.height = Math.ceil(s * q);
+    var c = t.getContext('2d'), g = Math.max(1, s * .035), w = s - 2 * g, r = s * .17; c.scale(q, q);
+    c.fillStyle = colour; round(c, g, g, w, w, r); c.fill(); c.fillStyle = 'rgba(0,0,0,.34)'; c.fill();
+    c.fillStyle = colour; round(c, g, g, w, w * .88, r); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.34)'; round(c, s * .17, s * .12, s * .66, s * .1, s * .05); c.fill();
+    return t;
+  }
   function block(c, x, y, s, colour, ghost){
-    c.strokeStyle = colour; c.lineWidth = Math.max(1, s * .07);
     if (ghost){
-      c.setLineDash([s * .16, s * .12]);
-      c.strokeRect(x + s * .12, y + s * .12, s * .76, s * .76);
-      c.setLineDash([]);
+      c.fillStyle = c.strokeStyle = colour; c.lineWidth = Math.max(1.5, s * .06);
+      round(c, x + s * .09, y + s * .09, s * .82, s * .82, s * .15);
+      c.globalAlpha = .2; c.fill(); c.globalAlpha = .85; c.stroke(); c.globalAlpha = 1;
       return;
     }
-    c.fillStyle = colour;
-    c.globalAlpha = .22; c.fillRect(x + 1, y + 1, s - 2, s - 2);
-    c.globalAlpha = 1;
-    c.strokeRect(x + s * .07, y + s * .07, s * .86, s * .86);
-    c.fillRect(x + s * .26, y + s * .26, s * .48, s * .48);
+    c.drawImage(tile(colour, s, c), x, y, s, s);
   }
   function paint(){
     var w = COLS * cell, h = ROWS * cell;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.strokeStyle = 'rgba(232,241,255,.09)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,.075)'; ctx.lineWidth = 1;
     ctx.beginPath();
     for (var x = 1; x < COLS; x++){ ctx.moveTo(x * cell + .5, 0); ctx.lineTo(x * cell + .5, h); }
     for (var y = 1; y < ROWS; y++){ ctx.moveTo(0, y * cell + .5); ctx.lineTo(w, y * cell + .5); }
@@ -383,7 +389,10 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
       if (v) block(ctx, x * cell, y * cell, cell, COLOURS[v - 1]);
     }
     if (S.cur && !S.over){
-      var c = S.cur, gy = ghostY(), col = COLOURS[c.t];
+      var c = S.cur, gy = ghostY(), col = COLOURS[c.t], lo = 99, hi = -1, top = 0;
+      // a faint light under the piece shows which columns it will come down in
+      for (y = 0; y < c.m.length; y++) for (x = 0; x < c.m.length; x++) if (c.m[y][x]){ lo = Math.min(lo, x); hi = Math.max(hi, x); top = y; }
+      ctx.fillStyle = 'rgba(255,255,255,.055)'; ctx.fillRect((c.x + lo) * cell, (c.y + top + 1) * cell, (hi - lo + 1) * cell, Math.max(0, (gy - c.y) * cell));
       for (y = 0; y < c.m.length; y++) for (x = 0; x < c.m.length; x++){
         if (!c.m[y][x]) continue;
         if (gy !== c.y && gy + y >= 0) block(ctx, (c.x + x) * cell, (gy + y) * cell, cell, col, true);
@@ -402,7 +411,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   function paintNext(){
     if (shownNext === S.next) return;
     shownNext = S.next;
-    var m = SHAPES[S.next], s = 15, W = 64, H = 36;
+    var m = SHAPES[S.next], s = 15, W = 64, H = 36; tiles = {};
     nctx.setTransform(dpr * nextK, 0, 0, dpr * nextK, 0, 0);
     nctx.clearRect(0, 0, W, H);
     var minX = 9, maxX = -1, minY = 9, maxY = -1;
@@ -448,11 +457,11 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   function size(){
     var w = wrapEl.clientWidth, h = wrapEl.clientHeight;
     if (!w || !h) return;
-    cell = Math.max(6, Math.floor(Math.min((w - 4) / COLS, (h - 4) / ROWS)));
+    cell = Math.max(6, Math.floor(Math.min((w - 12) / COLS, (h - 12) / ROWS)));
     dpr = window.devicePixelRatio || 1;
     canvas.style.width = COLS * cell + 'px'; canvas.style.height = ROWS * cell + 'px';
     canvas.width = Math.round(COLS * cell * dpr); canvas.height = Math.round(ROWS * cell * dpr);
-    nextK = innerWidth >= 700 ? 1.7 : 1.2;   // the next piece, bigger on the iPad
+    nextK = Math.max(1.2, Math.min(2.6, ($('next').parentNode.clientWidth - 20) / 64));   // the next piece, bigger on the iPad
     nextC.style.width = 64 * nextK + 'px'; nextC.style.height = 36 * nextK + 'px';
     nextC.width = Math.round(64 * nextK * dpr); nextC.height = Math.round(36 * nextK * dpr);
     shownNext = -1;
@@ -483,8 +492,8 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
     var b = e.target.closest('button'); if (!b) return;
     e.preventDefault();
     var a = b.dataset.act; stopRep();
-    if (EASY && Date.now() - lastTap < (a === 'drop' ? 500 : 200)) return;
-    lastTap = Date.now(); act(a);
+    if (EASY && a === lastAct && Date.now() - lastTap < (a === 'drop' ? 500 : 200)) return;   // a hand that shakes: the same button twice is one press; another button always counts
+    lastTap = Date.now(); lastAct = a; act(a);
     if (EASY && a !== 'left' && a !== 'right') return;
     if (a === 'left' || a === 'right' || a === 'down'){
       rep = {t:setTimeout(function(){ rep.i = setInterval(function(){ act(a); }, EASY ? 170 : 55); }, EASY ? 600 : 180), i:null};
@@ -619,10 +628,12 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   function order(){
     if (!(window.KIT && KIT.railed)) return;
     var column = parent.matchMedia('(orientation:landscape) and (min-width:900px)').matches;
-    var ids = column ? ['b-left','b-right','b-rot','b-drop'] : KIT.hand === 'left' ? ['b-rot','b-right','b-left','b-drop'] : ['b-rot','b-left','b-right','b-drop'];
+    document.documentElement.classList.toggle('beside', column);
+    var ids = column ? ['b-rot','b-left','b-right','b-drop'] : KIT.hand === 'left' ? ['b-rot','b-right','b-left','b-drop'] : ['b-rot','b-left','b-right','b-drop'];
     var now = [].map.call($('pad').children, function(b){ return b.id; }).filter(function(id){ return id !== 'b-down'; });
     if (now.join() !== ids.join()) ids.forEach(function(id){ $('pad').appendChild($(id)); });
   }
+  if (window.KIT) $('b-rot').dataset.railLabel = '\u21BB ' + (KIT.lang === 'en' ? 'Turn' : 'Tourne');
   order(); window.addEventListener('resize', order);
   window.addEventListener('resize', size);
   if (window.ResizeObserver) new ResizeObserver(size).observe(wrapEl);
@@ -643,40 +654,54 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
 })();
 </script>
 <style>
-/* Inside the arcade: the buttons are in the rail. The score stands beside the well, on her hand's side, and the well takes the full height. */
-/* the well sits right beside the arcade's buttons, so her eyes do not travel; the score is on the far side */
-html.railed .app{max-width:none!important;flex-direction:row-reverse;padding:8px 10px;gap:10px}
-html.railed[data-hand=right] .app{flex-direction:row}
-html.railed .wrap{justify-content:flex-start!important}html.railed .wrap .well{margin-left:0!important;margin-right:auto!important}
-html.railed[data-hand=right] .wrap{justify-content:flex-end!important}html.railed[data-hand=right] .wrap .well{margin-left:auto!important;margin-right:0!important}
-/* the score and the next piece stand right against the well */
-html.railed .app{justify-content:flex-end}html.railed .wrap{flex:0 1 calc((100vh - 16px)/2 + 8px)!important}
+/* Inside the arcade the buttons are in the rail. The numbers and the next piece are cards beside the well. The well is dark in every look: the blocks shine on it. */
+html.railed.g-blockfall{--bw:#0c2f2d;--numb:var(--n-tile,rgba(6,38,36,.62));--wid:min(100vw - 116px,(100vh - 8px)/2);--info:92px;background:transparent}
+html.railed body{background:transparent!important}
 html.railed header,html.railed .pad,html.railed .help{display:none!important}
-html.railed .stats{display:flex;flex-direction:column;flex:none;align-self:flex-start;width:100px;text-align:center}
-html.railed .stats > div{border-left:0;border-top:1px solid var(--faint);padding:8px 4px}
-html.railed .stats > div:first-child{border-top:0}
-html.railed .next{align-items:center}
-html.railed .k{font-size:16px!important}
-html.railed .v{font-size:28px}
-html.railed .wrap{min-width:0}
-html.railed .over{gap:16px;padding:12px}
-html.railed .over button{min-height:64px;min-width:176px;touch-action:none}
-@media (min-width:700px){
-  html.railed .app{padding:8px 14px;gap:14px}
-  html.railed .stats{width:170px}
-  html.railed .stats > div{padding:14px 8px}
-  html.railed .k{font-size:21px!important}
-  html.railed .v{font-size:44px}
+html.railed .app{max-width:none!important;height:100%;margin:0;padding:4px;display:grid;justify-content:center;align-content:center;gap:0 12px;
+  grid-template-columns:var(--wid) var(--info);grid-template-rows:auto auto auto auto minmax(0,1fr);grid-template-areas:"well next" "well score" "well lines" "well level" "well ."}
+html.railed[data-hand=right] .app{grid-template-columns:var(--info) var(--wid);grid-template-areas:"next well" "score well" "lines well" "level well" ". well"}
+html.railed .wrap{grid-area:well;width:var(--wid);height:min(100vh - 8px,var(--wid)*2);min-width:0;flex:none}
+html.railed .well{border:6px solid var(--bw);background:var(--bw);border-radius:16px;overflow:hidden;box-shadow:0 0 0 2px var(--k-line),0 10px 30px rgba(0,0,0,.22)}
+html.railed .stats{display:contents}
+html.railed .stats > div{grid-area:score;border:0;background:var(--numb);padding:7px 4px;text-align:center}
+html.railed .stats > div:nth-child(1){border-radius:14px 14px 0 0}
+html.railed .stats > div:nth-child(2){grid-area:lines}
+html.railed .stats > div:nth-child(3){grid-area:level;border-radius:0 0 14px 14px}
+html.railed .stats > .next{grid-area:next;align-items:center;border-radius:14px;margin-bottom:12px;padding:8px 4px 10px}
+html.railed .k{font-size:16px!important;font-weight:600;color:var(--k-dim)}
+html.railed .v{font-size:32px;line-height:1.02;color:var(--k-ink)}
+html.railed .stats > .next{background:var(--bw)}html.railed .next .k{color:#e5e9f0}
+html.railed .over{gap:20px;padding:16px;background:rgba(18,22,28,.86)!important;color:#fff}
+html.railed .over h2{font-size:clamp(34px,8vw,54px);text-transform:none;letter-spacing:0;color:#fff}
+html.railed .over p{color:#e5e9f0;font-size:clamp(17px,3.4vw,23px)!important;line-height:1.35;max-width:21ch}
+html.railed .over button{min-height:72px;width:min(100%,280px);font-size:24px!important;touch-action:none}
+html.railed .over .ghost{color:#fff!important;border-color:#fff!important}
+@media (min-width:600px){
+  html.railed.g-blockfall{--info:clamp(170px,19vw,220px)}
+  html.railed .app{gap:0 18px;padding:10px 8px}
+  html.railed .stats > div{padding:12px 8px}
+  html.railed .stats > .next{padding:14px 8px 18px;margin-bottom:18px}
+  html.railed .k{font-size:22px!important}
+  html.railed .v{font-size:52px}
 }
-/* a very low frame (phone on its side): the score in two columns, and the Start and Pause box covers the whole frame */
+/* the iPad on its side (beside: the arcade's buttons are beside the game): the numbers, the well, and the buttons right after */
+@media (min-width:600px){html.railed.g-blockfall.beside{--info:clamp(150px,30vw,220px);--wid:min(100vw - var(--info) - 34px,(100vh - 20px)/2)}
+/* the iPad upright: the well in the middle, the numbers on one side, the next piece on the other, the buttons under it */
+  html.railed.g-blockfall:not(.beside){--info:clamp(150px,20vw,210px);--wid:min(100vw - 2*var(--info) - 52px,(100vh - 20px)/2)}
+  html.railed:not(.beside) .app{grid-template-rows:auto auto auto minmax(0,1fr);grid-template-columns:var(--info) var(--wid) var(--info)!important;grid-template-areas:"next well score" "next well lines" "next well level" ". well ."}
+  html.railed[data-hand=right]:not(.beside) .app{grid-template-areas:"score well next" "lines well next" "level well next" ". well ."}
+  html.railed:not(.beside) .stats > .next{align-self:start}
+}
+/* a very low frame (a phone on its side) */
+@media (max-height:480px){
+  html.railed .stats > div{padding:4px}html.railed .k{font-size:16px!important}html.railed .v{font-size:30px}html.railed .stats > .next{padding:6px 4px;margin-bottom:8px}
+  html.railed.g-blockfall:not(.beside){--info:120px;--wid:calc((100vh - 20px)/2)}
+}
 @media (max-height:320px){
-  html.railed .stats{display:grid;grid-template-columns:1fr 1fr;width:200px}
-  html.railed .stats > div{padding:2px 4px}
-  html.railed .v{font-size:24px}
-  html.railed .over{position:fixed;z-index:5;gap:8px;padding:6px}
-  html.railed .over h2{font-size:26px}
-  html.railed .over p{display:none}
-  html.railed .over button{min-height:48px}
+  html.railed.g-blockfall{--info:120px;--wid:calc((100vh - 8px)/2)}
+  html.railed .stats > div{padding:1px 4px}html.railed .k{font-size:14px!important}html.railed .v{font-size:22px}html.railed .stats > .next{padding:4px;margin-bottom:6px}
+  html.railed .over{position:fixed;z-index:5;gap:8px;padding:6px}html.railed .over h2{font-size:26px}html.railed .over p{display:none}html.railed .over button{min-height:48px}
 }
 </style>
 </body>

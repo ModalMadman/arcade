@@ -114,14 +114,14 @@ const RULES = {
     'Glissez le doigt vers la gauche ou la droite pour déplacer la pièce. Touchez le jeu pour la tourner.',
     'Les flèches font la même chose. Tomber envoie la pièce tout en bas.',
     'Une rangée pleine disparaît et donne des points. Quatre rangées d’un coup en donnent beaucoup.',
-    'Les pointillés montrent où la pièce va tomber.',
+    'Les cases vides en bas montrent où la pièce va tomber.',
     'Le jeu va plus vite toutes les 10 rangées. Il finit quand la pile atteint le haut.',
     'Pause arrête le jeu.']]
     : ['Fill complete rows with the falling pieces.', [
     'Drag left or right to move the piece. Tap the board to turn it.',
     'The arrows do the same. Drop sends the piece to the bottom.',
     'A full row disappears and scores points. Four rows at once score a lot.',
-    'The dotted outline shows where the piece will land.',
+    'The empty squares below show where the piece will land.',
     'The game speeds up every 10 rows. It ends when the pile reaches the top.',
     'Pause stops the game.']],
   '2048': fr ? ['Unissez les tuiles jusqu’à obtenir 2048.', [
@@ -147,8 +147,8 @@ const EASY = {
     'Un drapeau empêche d’ouvrir la case. Pour l’enlever, faites la même chose.', 'Quand un chiffre a tous ses drapeaux, touchez-le pour ouvrir les autres cases autour.', 'Si vous touchez une mine, Continuer vous laisse poursuivre la partie.', 'Commencez par Facile.']
     : ['Choose Dig at the bottom, then tap a square to open it. The first one is always safe.', 'A number says how many mines hide in the 8 squares around it.', 'When you know where a mine is, hold your finger on the square until a flag appears. Or choose Flag at the bottom, then tap the square.',
     'A flag stops the square from being opened. To take it off, do the same again.', 'When a number has all its flags, tap it to open the other squares around it.', 'If you hit a mine, Keep going lets you carry on with the game.', 'Start with Easy.'],
-  blockfall: fr ? ['Posez le doigt sur le jeu et glissez : la pièce suit votre doigt. Elle vous attend tant que vous la tenez.', 'Glissez vers le bas pour la descendre.', 'Touchez le jeu un petit coup pour tourner la pièce.', 'Les boutons font la même chose. Tomber envoie la pièce tout en bas.', 'Les pointillés montrent où la pièce va tomber.', 'Une rangée pleine disparaît et donne des points.', 'Le jeu finit quand la pile atteint le haut. Pause l’arrête un moment.']
-    : ['Put your finger on the board and slide: the piece follows it, and waits for as long as you hold it.', 'Slide down to bring it down.', 'Tap the board quickly to turn the piece.', 'The buttons do the same. Drop sends the piece to the bottom.', 'The dotted outline shows where the piece will land.', 'A full row disappears and scores points.', 'The game ends when the pile reaches the top. Pause stops it for a while.']
+  blockfall: fr ? ['Posez le doigt sur le jeu et glissez : la pièce suit votre doigt. Elle vous attend tant que vous la tenez.', 'Glissez vers le bas pour la descendre.', 'Touchez le jeu un petit coup pour tourner la pièce.', 'Les boutons font la même chose. Tomber envoie la pièce tout en bas.', 'Les cases vides en bas montrent où la pièce va tomber.', 'Une rangée pleine disparaît et donne des points.', 'Le jeu finit quand la pile atteint le haut. Pause l’arrête un moment.']
+    : ['Put your finger on the board and slide: the piece follows it, and waits for as long as you hold it.', 'Slide down to bring it down.', 'Tap the board quickly to turn the piece.', 'The buttons do the same. Drop sends the piece to the bottom.', 'The empty squares below show where the piece will land.', 'A full row disappears and scores points.', 'The game ends when the pile reaches the top. Pause stops it for a while.']
 };
 
 
@@ -217,7 +217,7 @@ const P = {
     'Glisse vers le bas pour la descendre.',
     'Donne un p’tit coup sur le jeu pour tourner la pièce.',
     'Les pitons font la même affaire. « Lâche-la » envoye la pièce jusqu’en bas d’un coup.',
-    'Les pointillés montrent où la pièce va tomber.',
+    'Les cases vides en bas montrent où la pièce va tomber.',
     'Une rangée pleine s’efface pis te donne des points.',
     'Le jeu finit quand la pile touche en haut. « Pause » l’arrête un boutte.']],
   '2048': ['{Toi}, colle les tuiles ensemble jusqu’à 2048.', [

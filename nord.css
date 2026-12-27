@@ -1,13 +1,13 @@
 /* Nord, dark and light, for every arcade: read after kit.css when Settings says Nord. Crapette does not read it and keeps its lake. */
 html:root[data-skin]{color-scheme:light;--k-page:#e5e9f0;--k-paper:#eceff4;--k-well:#d8dee9;--k-ink:#2e3440;--k-dim:#434c5e;--k-line:rgba(46,52,64,.5);--k-soft:rgba(46,52,64,.1);--k-acc:#5e81ac;--k-onacc:#fff;--k-card:#fff;--k-edge:#a9b3c4;--k-rule:#4c566a;--k-red:#bf404c;--k-tile:#8fb0cf;--k-hi:#b7cee3;--k-lo:#6488ad;--k-shade:rgba(46,52,64,.18);
 --n-p0:#b88a2e;--n-p1:#b0623f;--n-tile:#fff;--n-scr:#4c566a;--n-sign:#3b5576;--n-line:#5e81ac;--n-glow:none;--n-veil:rgba(229,233,240,.9);
---b1:#3f93ab;--b2:#d9a93f;--b3:#4c566a;--b4:#7fa35f;--b5:#5e81ac;--b6:#c9734f;--b7:#8fa0bd}
+--b1:#88c0d0;--b2:#ebcb8b;--b3:#eceff4;--b4:#a3be8c;--b5:#6f97cc;--b6:#d08770;--b7:#a79bd0}
 html:root[data-skin=night]{color-scheme:dark;--k-page:#2e3440;--k-paper:#3b4252;--k-well:#272c36;--k-ink:#eceff4;--k-dim:#d8dee9;--k-line:rgba(216,222,233,.5);--k-soft:rgba(216,222,233,.11);--k-acc:#88c0d0;--k-onacc:#1f242d;--k-card:#e5e9f0;--k-edge:#8a95a8;--k-rule:#4c566a;--k-red:#b8404c;--k-tile:#7f9dbd;--k-hi:#a0b9d2;--k-lo:#587796;--k-shade:rgba(0,0,0,.32);
 --n-p0:#ebcb8b;--n-p1:#d08770;--n-tile:#434c5e;--n-scr:#2e3440;--n-sign:#eceff4;--n-line:#8fbcbb;--n-glow:0 0 4px #88c0d0aa,0 0 16px #88c0d088;--n-veil:rgba(39,44,54,.9);
---b1:#88c0d0;--b2:#ebcb8b;--b3:#eceff4;--b4:#a3be8c;--b5:#5e81ac;--b6:#d08770;--b7:#7b88a1}
+--b1:#88c0d0;--b2:#ebcb8b;--b3:#eceff4;--b4:#a3be8c;--b5:#6f97cc;--b6:#d08770;--b7:#a79bd0}
 @media (prefers-color-scheme:dark){html:root[data-skin=auto]{color-scheme:dark;--k-page:#2e3440;--k-paper:#3b4252;--k-well:#272c36;--k-ink:#eceff4;--k-dim:#d8dee9;--k-line:rgba(216,222,233,.5);--k-soft:rgba(216,222,233,.11);--k-acc:#88c0d0;--k-onacc:#1f242d;--k-card:#e5e9f0;--k-edge:#8a95a8;--k-rule:#4c566a;--k-red:#b8404c;--k-tile:#7f9dbd;--k-hi:#a0b9d2;--k-lo:#587796;--k-shade:rgba(0,0,0,.32);
 --n-p0:#ebcb8b;--n-p1:#d08770;--n-tile:#434c5e;--n-scr:#2e3440;--n-sign:#eceff4;--n-line:#8fbcbb;--n-glow:0 0 4px #88c0d0aa,0 0 16px #88c0d088;--n-veil:rgba(39,44,54,.9);
---b1:#88c0d0;--b2:#ebcb8b;--b3:#eceff4;--b4:#a3be8c;--b5:#5e81ac;--b6:#d08770;--b7:#7b88a1}}
+--b1:#88c0d0;--b2:#ebcb8b;--b3:#eceff4;--b4:#a3be8c;--b5:#6f97cc;--b6:#d08770;--b7:#a79bd0}}
 /* the fixed colours of the games, in Nord */
 html:root{--x-ffcc00:#ebcb8b;--x-ffe680:#f2dcae;--x-ffe58a:#f2dcae;--x-fffdf6:var(--k-card);--x-1c5753:#4c566a;--x-a30016:#b8404c;--x-d0021b:#b8404c;--x-c4001a:#b8404c;--x-8b8468:#8a95a8;--x-7dbdb2:#81a1c1;--x-d9f2ec:#d3e3ea;--x-bfe6dc:#c0d8e2;--x-2fa35b:#7f9f66;--x-0a1716:var(--n-scr);--x-2f8478:#5e81ac;--x-123f3c:#3b4252;--x-e3d9bb:#d8dee9;--x-1d1b16:#2e3440;
 --x-8e1530:#a3633f;--x-b5533f:#84764c;--x-1f4f9a:#4a6a94;--x-3f8fb8:#4f8a9b;--x-ff8a7a:#d08770;--x-e0503f:#b0694f;--x-c99a00:#c9a24f;--x-c8102e:#b8404c;--x-ff8d85:#d9848c;
@@ -30,3 +30,5 @@ body:has(#menu)::before{content:"";position:fixed;inset:0 0 auto;height:env(safe
 html:root{--k-five:#4d74a6;--k-block:#d3dbe7}html:root[data-skin]{--n-ok:rgba(46,52,64,.52)}html:root[data-skin=night]{--n-ok:rgba(236,239,244,.5)}@media (prefers-color-scheme:dark){html:root[data-skin=auto]{--n-ok:rgba(236,239,244,.5)}}html:root.g-nonograms{--ok:var(--n-ok)!important}
 /* Yum: the other player's column, the totals and the dice in Nord, by day and by night (the sheet stays light) */
 html:root.g-yum{--x-d9e6e2:#e1e8f1;--x-ece6d0:#d3dbe7;--x-cbdcd6:#c3cedd;--x-1d1b16:#4c566a;--x-8b8468:#a3aebf;--x-1450b0:#3f6596;--x-8a6d00:#b08f4e;--x-6b5200:#8f7439;--x-e07b00:#d08770;--x-ffe058:#f2dcae}
+/* Blockfall: a dark well by day and by night */
+html:root{--n-tileink:var(--k-ink)}html.railed.g-blockfall[data-skin]{--bw:#2b303b}html.railed.g-blockfall[data-skin=night]{--bw:#20242d}

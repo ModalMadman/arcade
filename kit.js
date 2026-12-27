@@ -105,12 +105,13 @@ const shell = !/(^| )g-/.test(H.className);
 if (easy) H.classList.add('easy');
 if (easy || shell) {
   const SKIP = '.c,#addp,[data-act]', SLIP = 110;
-  let d = null, last = 0, sup = 0;
+  let d = null, last = 0, sup = 0, lastB = null;
   document.addEventListener('pointerdown', e => { const b = e.target.closest?.('button'); if (b && !b.disabled && !b.matches(SKIP)) d = { b, x: e.clientX, y: e.clientY, id: e.pointerId }; }, true);
   document.addEventListener('pointerup', e => {
     if (!d || e.pointerId !== d.id) return; const p = d; d = null;
     if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > SLIP || !p.b.isConnected || p.b.disabled) return;
-    const now = Date.now(), bounce = now - last < 350; sup = now; if (bounce) return; last = now; go(p.b);
+    const now = Date.now(), play = p.b.matches('.act') && lastB?.matches('.act');   // the buttons of a game that moves (Blockfall): one after the other as fast as she likes
+    const bounce = play ? p.b === lastB && now - last < (easy ? 200 : 50) : now - last < 350; sup = now; if (bounce) return; last = now; lastB = p.b; go(p.b);
   }, true);
   document.addEventListener('pointercancel', e => { if (d && e.pointerId === d.id) d = null; }, true);
   document.addEventListener('click', e => { if (e.isTrusted && e.detail && Date.now() - sup < 700 && !e.target.closest?.(SKIP)) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
