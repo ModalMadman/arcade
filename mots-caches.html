@@ -232,6 +232,7 @@ function place() {
     lw = Math.max(cols * colW + (cols - 1) * 14, big ? 150 : 100);
     G = Math.floor(Math.min(H - 2 * m, W - lw - gap - 2 * m));
     gx = right ? W - m - G : m; lx = right ? gx - gap - lw : gx + G + gap; gy = H - m - G;
+    if (KIT.mid) { const x0 = (W - G - gap - lw) / 2; gx = right ? x0 + lw + gap : x0; lx = right ? x0 : x0 + G + gap; gy = (H - G) / 2; }
   } else {
     cols = Math.min(3, Math.max(2, Math.floor((W - 2 * m + 14) / (colW + 14))));
     lh = Math.round(fs * (small ? 1.16 : 1.4)); lw = W - 2 * m;

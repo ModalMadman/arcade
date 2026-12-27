@@ -44,6 +44,8 @@ html[data-hand=right] #g{align-items:flex-end}
 #mid{gap:8px;justify-content:center!important}#inf{font-size:14px;gap:4px}#inf .big{font-size:24px}#inf small{font-size:13px}#inf div{padding:4px 8px}#tk .nm{font-size:13px;padding:0 5px}
 #au{font-size:16px;gap:2px}#au>span{font-size:13px}#au b{font-size:19px;min-height:24px}#au b.ps{font-size:14px}#bd{gap:5px}#bx,#bx div{gap:6px}
 }
+/* in the middle of the screen */
+html.is-centred[data-hand] #g{align-items:center}html.is-centred[data-hand] #mid{justify-content:center}html.is-centred[data-hand] #m{text-align:center}
 </style>
 <header><span id="info" data-rail="info"></span><div class="btns"><button id="newg" data-rail="rare"></button><button id="undo" data-rail="often"></button><button id="hint" data-rail="often" data-rail-glow></button><button id="go" class="main" data-rail="often" data-rail-main></button></div></header>
 <main id="g"><div id="top"><div class="cap" id="tc"></div><div class="fan" id="dh"></div></div><div id="mid"><div id="tk"></div><div id="inf"></div></div><div id="bd"><div id="au"></div><div id="bx"></div></div><p id="m" aria-live="polite"></p><div class="fan" id="hh"></div></main>

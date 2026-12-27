@@ -24,6 +24,9 @@ const paint = s => nord ? s.replace(/#[0-9a-f]{6}\b/gi, c => NORD[c.toLowerCase(
 // the hand she plays with: her own to begin with (see WHO), then the switch in Réglages. Every game follows it.
 const hand = () => get('hand', WHO.hand) === 'right' ? 'right' : 'left';
 document.documentElement.dataset.hand = hand();
+// the games stand in the middle of the screen; the hand only decides the side of the buttons (centre: false in who.js would push the games against them). Blockfall always stands against its buttons.
+const mid = WHO.centre !== false;
+document.documentElement.classList.toggle('is-centred', mid);
 addEventListener('kit-hand', () => { document.documentElement.dataset.hand = hand(); dispatchEvent(new Event('resize')); });
 // the person's own wallpaper (walls in who.js, made for the day colours): another one every Monday, never in the middle of a game. Crapette keeps its lake.
 const monday = () => Math.floor((Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) + 3) / 7);
@@ -118,5 +121,5 @@ if (railed) { let lastP = 0; const mark = () => { lastP = Date.now(); }; documen
 // Pat says something in his place beside the game. With a key, he says it only once on this device.
 const pat = (text, key) => { try { return !!parent.PAT && parent.PAT.say(f(text), key); } catch (e) { return false; } };
 const name = () => get('player-name', '').replace(/[<>&"]/g, '').trim().slice(0, 14);   // the player's name, chosen in the arcade's bar
-window.KIT = { who: WHO, f, fin, hue, paint, nord, get week() { return week; }, monday, newWeek() { week = monday(); if (WHO.walls) wall(); }, frOnly, lang, get, easy, name, railed, pat, press: go, get hand() { return hand(); } };
+window.KIT = { who: WHO, f, fin, hue, paint, nord, mid, get week() { return week; }, monday, newWeek() { week = monday(); if (WHO.walls) wall(); }, frOnly, lang, get, easy, name, railed, pat, press: go, get hand() { return hand(); } };
 }

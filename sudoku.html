@@ -166,6 +166,7 @@ function place() {
     const k = H < 500 ? 52 : Math.round(Math.max(72, Math.min(96, W * .075)));
     cols = 3; kw = kh = k; pw = 3 * k + 2 * g; ph = 4 * k + 3 * g; G = Math.floor(Math.min(H - 2 * m, W - pw - g - 2 * m));
     gx = right ? W - m - pw - g - G : m + pw + g; px = right ? W - m - pw : m; gy = H - m - G; py = H - m - ph;
+    if (KIT.mid) { const x0 = (W - G - g - pw) / 2; gx = right ? x0 : x0 + pw + g; px = right ? x0 + G + g : x0; gy = (H - G) / 2; py = gy + G - ph; }
   } else {
     cols = 5; kh = W < 600 ? 52 : 84; ph = 2 * kh + g; G = Math.floor(Math.min(W - 2 * m, H - ph - g - 2 * m));
     pw = Math.max(G, Math.min(W - 2 * m, 5 * 56 + 4 * g)); kw = (pw - 4 * g) / 5; gx = (W - G) / 2; px = (W - pw) / 2; py = H - m - ph; gy = py - g - G;

@@ -461,6 +461,8 @@ html.railed .readout{align-items:center;flex:none}
   html.railed[data-hand=right] .levels,html.railed[data-hand=right] .readout{grid-column:2}
   html.railed[data-hand=right] .wrap{grid-column:1}
 }
+/* in the middle of the screen */
+@media(min-width:700px) and (min-aspect-ratio:1/1){html.is-centred[data-hand].railed .wrap{justify-content:center!important}html.is-centred[data-hand].railed .wrap .board{margin-left:auto!important;margin-right:auto!important}}
 </style>
 </body>
 </html>

@@ -337,6 +337,7 @@ function place() {
     head = 20; die = Math.floor(Math.min(52, (H - 2 * m - 4 * 8) / 5)); cap = 0; mh = 30;
     row = Math.floor((H - 2 * m - head - mh) / 8); const dw = die + 14; sw = Math.min(640, W - dw - 2 * m);
     sx = right ? W - m - dw - sw : m + dw; dx = right ? W - m - die : m; sy = H - m - head - 8 * row; dy = H - m - 5 * die - 32; mx = sx; my = sy - mh; mw = sw;
+    if (KIT.mid) { const off = (W - sw - dw) / 2 - (right ? sx : dx); sx += off; dx += off; mx = sx; }
   } else {
     die = Math.floor(Math.min(small ? 64 : H > 900 ? 144 : 124, (W - 2 * m - 4 * (small ? 10 : 16)) / 5, H * .17)); cap = small ? 17 : 24; mh = small ? 36 : 54;
     const dh = die + cap + 6, room = H - 2 * m - dh - mh - gap / 2;
@@ -345,6 +346,7 @@ function place() {
     sx = right ? W - m - sw : m; dy = H - m - dh; my = dy - mh; sy = my - head - 8 * row - gap / 2;
     const dg = Math.min(die * .2 + 4, (sw - 5 * die) / 4), dw = 5 * die + 4 * dg; ds.gap = dg + 'px';
     const in4 = Math.max(0, Math.min(4, (sw - dw) / 2)); dx = right ? sx + sw - dw - in4 : sx + in4; mx = sx + 4; mw = sw - 8;
+    if (KIT.mid) { const up = Math.max(0, (sy - m) / 2); sx = (W - sw) / 2; dx = (W - dw) / 2; mx = sx + 4; sy -= up; my -= up; dy -= up; }
   }
   const blk = (sw - 8) / 2, col = Math.floor(small ? Math.max(40, blk * .23) : Math.min(108, blk * .25));
   const fit = Math.max(5, Math.floor(col / (small ? 7.5 : 12)));   // a long name is cut short at the top of its column
@@ -356,7 +358,7 @@ function place() {
   px('--num-size', small ? Math.min(21, Math.max(15, row * .58)) : Math.round(Math.min(34, row * .52)));
   px('--head-size', small ? 12 : 21);
   Object.assign(st, { left: sx + 'px', top: sy + 'px', width: sw + 'px' });
-  Object.assign(ms, { left: mx + 'px', top: my + 'px', width: mw + 'px', height: mh + 'px', fontSize: (side ? 16 : small ? 16 : 25) + 'px', justifyContent: right ? 'flex-end' : 'flex-start', textAlign: right ? 'right' : 'left' });
+  Object.assign(ms, { left: mx + 'px', top: my + 'px', width: mw + 'px', height: mh + 'px', fontSize: (side ? 16 : small ? 16 : 25) + 'px', justifyContent: KIT.mid ? 'center' : right ? 'flex-end' : 'flex-start', textAlign: KIT.mid ? 'center' : right ? 'right' : 'left' });
   Object.assign(ds, { left: dx + 'px', top: dy + 'px', flexDirection: side ? 'column' : 'row' });
   if (side) ds.gap = '8px';
 }
@@ -377,6 +379,7 @@ html.railed .box p{font-size:23px;margin:0 0 10px}
 html.railed .box .row{gap:16px;flex-direction:column}
 html.railed .box button{min-height:68px;font-size:23px;touch-action:none;border-radius:34px}
 @media(max-height:420px){html.railed .box{padding:12px}html.railed .box h2{font-size:28px;margin:0 0 6px}html.railed .box p{margin:0 0 6px;font-size:18px}html.railed .box button{min-height:50px;font-size:20px}html.railed .box .row{gap:10px;flex-direction:row;justify-content:center}}
+.g-yum .die.idle i{opacity:.82!important}
 </style>
 </body>
 </html>
