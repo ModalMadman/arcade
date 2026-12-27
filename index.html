@@ -213,7 +213,7 @@ button{touch-action:none}
   </div>
 </section>
 <div class="dlg" id="rules" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="rh"><div id="rt"><h2 id="rh"></h2><p class="goal" id="rg"></p><div id="rd"></div><ol id="rl"></ol></div><div class="two"><button id="ok"></button><button id="okx" class="plain"></button></div></div></div>
-<div class="dlg" id="sets" hidden><div class="box" role="dialog" aria-modal="true"><div><h2 id="sh"></h2><button class="hand" id="hand"></button><button id="colr"></button><button id="skin"></button><button id="easy"></button><button id="who0"></button><button id="lang"></button><button id="tuto"></button><button id="inst" hidden></button><p class="ver" id="ver" data-v="2026-12-27.5035"></p></div><button id="sx"></button></div></div>
+<div class="dlg" id="sets" hidden><div class="box" role="dialog" aria-modal="true"><div><h2 id="sh"></h2><button class="hand" id="hand"></button><button id="colr"></button><button id="skin"></button><button id="easy"></button><button id="who0"></button><button id="lang"></button><button id="tuto"></button><button id="inst" hidden></button><p class="ver" id="ver" data-v="2026-12-27.5036"></p></div><button id="sx"></button></div></div>
 <div class="dlg say" id="say" hidden><div class="box" role="dialog" aria-modal="true"><div><p class="who" id="sayw"></p><p id="sayp"></p><div id="sayx"></div></div><div class="two"><button id="sayb"></button><button id="sayc" class="plain"></button></div></div></div>
 <div id="up" hidden aria-hidden="true"><svg viewBox="0 0 60 90" width="60" height="90"><path d="M30 4 56 34H40V86H20V34H4Z" fill="#ffcc00" stroke="#1a1400" stroke-width="4" stroke-linejoin="round"/></svg></div>
 
@@ -227,7 +227,7 @@ const side = () => fr ? (hand === 'left' ? 'gauche' : 'droite') : hand;
 const W = fr
   ? { out: 'Menu', how: 'Règles', ok: 'Ferme', set: 'Réglages', close: 'Ferme', hand: () => `Main : ${side()}`, look: 'Apparence', skins: { auto: 'auto', day: 'jour', night: 'nuit' }, easy: v => `Toucher facile : ${v ? 'oui' : 'non'}`, other: 'Langue / Language : français', tuto: KIT.who.by === '' ? 'Revois l’accueil' : 'Revois le mot de Pat', name: 'Ton nom', cancel: 'Annule', inst: 'Installe l’arcade' }
   : { out: 'Menu', how: 'Rules', ok: 'Close', set: 'Settings', close: 'Close', hand: () => `Hand: ${side()}`, look: 'Look', skins: { auto: 'auto', day: 'day', night: 'night' }, easy: v => `Easy touch: ${v ? 'on' : 'off'}`, other: 'Language / Langue: English', tuto: KIT.who.by === '' ? 'See the welcome again' : 'See Pat’s note again', name: 'Your name', cancel: 'Cancel', inst: 'Install the arcade' };
-const ED = {"n": 12, "fr": "Les blocs qui tombent sont refaits à neuf.", "en": "Blockfall has been redrawn."};
+const ED = {"n": 13, "fr": "Crapette : la pile ne joue plus sa carte quand tu discartes dessus.", "en": "Crapette: a pile no longer plays its own card when you discard on it."};
 const { RULES, EASY } = ARCADE_RULES(fr), FRR = fr ? null : ARCADE_RULES(true).RULES; if (FRR) for (const id of KIT.who.frGames || []) RULES[id] = FRR[id];
 
 // ---------- the front page ----------
