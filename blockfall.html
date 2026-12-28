@@ -104,6 +104,8 @@ button:focus-visible{outline:2.5px solid var(--chalk);outline-offset:2px}
 <script>
 /* Keeps the game in progress when the game or the app is closed. */
 {let take=null;const K='blockfall-now';
+try{const L=localStorage,g=k=>L.getItem(k),p=(k,v)=>v===null?L.removeItem(k):L.setItem(k,v),sw={2:3,3:2},re=s=>{if(!s)return null;const d=JSON.parse(s);if(sw[d.lv])d.lv=sw[d.lv];return JSON.stringify(d)};
+if(!g('blockfall-ord')){p('blockfall-ord','18');if(g('blockfall-lv')){p(K,re(g(K)));const a=re(g(K+'-2')),b=re(g(K+'-3'));p(K+'-2',b);p(K+'-3',a);const l=g('blockfall-lv');if(sw[l])p('blockfall-lv',String(sw[l]))}}}catch(e){}
 const keep=()=>{try{if(take)localStorage.setItem(K,JSON.stringify(take()))}catch(e){}};
 addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>{if(document.hidden)keep()});
 window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse(localStorage.getItem(K))||{}}catch(e){}start(d)}}}}
@@ -178,16 +180,16 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   // In 1 to 4: S.quick the piece is on its way down after the big button, S.land it has landed but does not stick yet, S.stop she stopped it in the air,
   // S.plan the pieces that fill the board exactly, S.warm how many little boards have been done, S.aim the squares to light up.
   var fr = !window.KIT || KIT.lang !== 'en', SLOW = EASY ? 1700 : 1100, QUICK = 32, lv = 5, qAcc = 0, landT = 0, mainT = 0;
-  var T = fr ? { drop: 'Drope-la', stop: 'Arrête', go: 'Continue', ok: 'C’est beau', level: 'Niveau', change: 'Change', pick: 'Choisis ton niveau', back: 'Retourne au jeu',
+  var T = fr ? { drop: 'Drop', sure: window.KIT && KIT.who.m ? 'Sûr ?' : 'Sûre ?', stop: 'Arrête', go: 'Continue', ok: 'C’est beau', level: 'Niveau', change: 'Autre niveau', pick: 'Choisis ton niveau', back: 'Retourne au jeu',
       still: 'Tu peux encore la bouger, {toi}.', again: 'Regarde encore, tu vas le trouver.',
-      lv: [['Les pièces sont déjà tournées.', 'Elles tombent pas.'], ['Les pièces sont déjà tournées.', 'Elles tombent lentement.'], ['Tu tournes les pièces.', 'Elles tombent pas.'], ['Tu tournes les pièces.', 'Elles tombent lentement.'], ['Tu tournes les pièces.', 'Elles tombent de plus en plus vite.']] }
-    : { drop: 'Drop', stop: 'Stop', go: 'Go on', ok: 'Looks good', level: 'Level', change: 'Change', pick: 'Choose your level', back: 'Back to the game',
+      lv: [['Les pièces sont déjà tournées.', 'Elles tombent pas.'], ['Tu tournes les pièces.', 'Elles tombent pas.'], ['Les pièces sont déjà tournées.', 'Elles tombent lentement.'], ['Tu tournes les pièces.', 'Elles tombent lentement.'], ['Tu tournes les pièces.', 'Elles tombent de plus en plus vite.']] }
+    : { drop: 'Drop', sure: 'Sure?', stop: 'Stop', go: 'Go on', ok: 'Looks good', level: 'Level', change: 'Change', pick: 'Choose your level', back: 'Back to the game',
       still: 'You can still move it.', again: 'Look again, you will find it.',
-      lv: [['The pieces are already turned.', 'They do not fall.'], ['The pieces are already turned.', 'They fall slowly.'], ['You turn the pieces.', 'They do not fall.'], ['You turn the pieces.', 'They fall slowly.'], ['You turn the pieces.', 'They fall faster and faster.']] };
+      lv: [['The pieces are already turned.', 'They do not fall.'], ['You turn the pieces.', 'They do not fall.'], ['The pieces are already turned.', 'They fall slowly.'], ['You turn the pieces.', 'They fall slowly.'], ['You turn the pieces.', 'They fall faster and faster.']] };
   function known(){ try { return !!localStorage.getItem('blockfall-su'); } catch (e) { return false; } }   // the lesson is done
   function calm(){ return lv < 5; }
-  function falls(){ return lv === 2 || lv === 4; }
-  function turned(){ return lv < 3; }
+  function falls(){ return lv === 3 || lv === 4; }
+  function turned(){ return lv === 1 || lv === 3; }
 
   function emptyBoard(){
     var b = [];
@@ -306,6 +308,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   }
   function say(t, key){ if (window.KIT) KIT.pat(t, key); }
   function spawn(){
+    sure = false;
     if (calm()) return give();
     var t = S.next; S.next = draw7();
     var m = copy(SHAPES[t]);
@@ -339,7 +342,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
     if (!live() || S.quick || S.wait) return;
     var now = Date.now();
     if (S.land){
-      if (now - landT < 450 || (EASY && now - mainT < 700)) return;   // a second press by mistake does not stick it
+      if (now - landT < (EASY ? 1000 : 450) || (EASY && now - mainT < 700)) return;   // a second press by mistake does not stick it
       mainT = now;
       if (S.warm < 3 && !would()){   // a little board: in the wrong place it goes back up
         var c = S.cur, f = S.plan[0]; S.land = false; S.miss = (S.miss || 0) + 1; c.y = 1 - Math.min.apply(0, cells(c.m).map(function(p){ return p[1]; }));
@@ -349,7 +352,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
       stick(); return;
     }
     mainT = now;
-    if (!falls()) fall(); else { S.stop = !S.stop; S.dropAcc = 0; }
+    if (!falls()){ if (ask()) return; fall(); } else { S.stop = !S.stop; S.dropAcc = 0; }
     label();
   }
   function stick(){
@@ -360,13 +363,17 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
     } else S.plan = [];
     lock();
   }
+  // with easy touch, Drop asks first: the first press only lights the place where the piece would go; anything else takes the question away
+  var sure = false;
+  function ask(){ if (!EASY || sure){ sure = false; return false; } sure = true; label(); return true; }
   var wasLabel = '';
   function label(){
     var t = !calm() ? T.drop : S.land ? T.ok : falls() && !S.quick && !S.wait ? (S.stop ? T.go : T.stop) : T.drop, a = 0;
+    if (sure){ if (t === T.drop && live()) t = T.sure; else if (S.started) sure = false; }
     if (t !== wasLabel){ wasLabel = t; $('b-drop').textContent = t; }
     // the lesson lights the arrow that leads to the hole
     if (calm() && S.started && S.warm < 3 && S.plan[0] && ((S.warm === 0 && S.land) || S.miss > 1)) a = Math.sign(S.plan[0].x - S.cur.x);
-    var dim = !!a && S.warm === 0; if ($('b-drop').disabled !== dim) $('b-drop').disabled = dim;   // the lesson: one thing to press at a time
+    var dim = (!!a && S.warm === 0) || (EASY && calm() && S.land && Date.now() - landT < 1000); if ($('b-drop').disabled !== dim) $('b-drop').disabled = dim;   // the lesson: one thing to press at a time
     $('b-left').classList.toggle('on', a < 0); $('b-right').classList.toggle('on', a > 0);
   }
   function live(){ return S.started && !S.paused && !S.over; }
@@ -401,6 +408,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   function drop(){
     if (!live()) return;
     if (calm()) return main();
+    if (ask()) return;
     var y = ghostY();
     S.score += 2 * (y - S.cur.y);
     S.cur.y = y; lock();
@@ -570,7 +578,10 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
       ctx.fillStyle = 'rgba(255,255,255,.055)'; ctx.fillRect((c.x + lo) * cell, (c.y + top + 1) * cell, (hi - lo + 1) * cell, Math.max(0, (gy - c.y) * cell));
       for (y = 0; y < c.m.length; y++) for (x = 0; x < c.m.length; x++){
         if (!c.m[y][x]) continue;
-        if (gy !== c.y && gy + y >= 0) block(ctx, (c.x + x) * cell, (gy + y) * cell, cell, col, true);
+        if (gy !== c.y && gy + y >= 0){
+          if (sure){ ctx.fillStyle = '#ffd866'; ctx.fillRect((c.x + x) * cell - 3, (gy + y) * cell - 3, cell + 6, cell + 6); }
+          block(ctx, (c.x + x) * cell, (gy + y) * cell, cell, col, !sure);
+        }
       }
       for (y = 0; y < c.m.length; y++) for (x = 0; x < c.m.length; x++){
         if (c.m[y][x] && c.y + y >= 0){
@@ -624,7 +635,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
       $('over-text').textContent = 'Score ' + S.score;
       $('over-btn').textContent = 'Resume';
     } else {
-      $('over-title').textContent = (window.KIT && KIT.who.blocs) || 'Blockfall';
+      $('over-title').textContent = window.KIT ? KIT.who.blocs || (fr ? 'Les blocs' : 'Blockfall') : 'Blockfall';
       $('over-text').textContent = 'Fill a row to clear it. The stack must not reach the top.' + (best ? ' Best ' + best + '.' : '');
       $('over-btn').textContent = 'Start';
     }
@@ -655,6 +666,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
 
   // Controls
   function act(a){
+    if (a !== 'drop') sure = false;
     if (a === 'left') move(-1);
     else if (a === 'right') move(1);
     else if (a === 'rot') turn();
@@ -730,7 +742,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
     wrapEl.addEventListener('pointerdown', function(e){
       if (!live() || held || e.target.closest('button')) return;
       e.preventDefault();
-      held = {id:e.pointerId, x:e.clientX, y:e.clientY, t:Date.now(), cx:0, cy:0, moved:false, log:[]};
+      sure = false; held = {id:e.pointerId, x:e.clientX, y:e.clientY, t:Date.now(), cx:0, cy:0, moved:false, log:[]};
       try { wrapEl.setPointerCapture(e.pointerId); } catch (err) {}
     });
     wrapEl.addEventListener('pointermove', function(e){
@@ -761,8 +773,8 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   }
 
   // Pat's one tip, the first time she starts a game
-  if (window.KIT && KIT.who.blocs) { document.title = document.querySelector('h1').textContent = $('over-title').textContent = KIT.who.blocs; }
-  function tip(){ if (!calm() && fr) say('Pèse sur Drope-la, pis la pièce descend jusqu’en bas d’un coup.', 'bf-drop'); }
+  if (window.KIT && (fr || KIT.who.blocs)) { document.title = document.querySelector('h1').textContent = $('over-title').textContent = KIT.who.blocs || 'Les blocs'; }
+  function tip(){ if (!calm() && fr) say('Pèse sur Drop, pis la pièce descend jusqu’en bas d’un coup.', 'bf-drop'); }
   // choosing a level: five big buttons over the game. Each level keeps its own game.
   function openLevels(){
     if (live() || (S.started && !S.over)) S.held = true;
@@ -824,7 +836,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   // arrow with either hand (the row is reversed for the left hand); Drop stays last, nearest her hand.
   function order(){
     if (!(window.KIT && KIT.railed)) return;
-    var column = parent.matchMedia('(orientation:landscape) and (min-width:900px)').matches;
+    var column = parent.matchMedia('(orientation:landscape) and (min-width:900px),(orientation:portrait) and (min-width:700px)').matches;
     document.documentElement.classList.toggle('beside', column);
     var ids = column ? ['b-rot','b-left','b-right','b-drop'] : KIT.hand === 'left' ? ['b-rot','b-right','b-left','b-drop'] : ['b-rot','b-left','b-right','b-drop'];
     var now = [].map.call($('pad').children, function(b){ return b.id; }).filter(function(id){ return id !== 'b-down'; });

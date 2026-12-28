@@ -54,7 +54,7 @@ const FR = {
   'Easy': 'Facile', 'Medium': 'Moyen', 'Hard': 'Difficile', 'Time': 'Temps', 'Dig': 'Creuse', 'Flag': 'Drapeau', 'Mine struck': 'Une mine !',
   'Tap to dig, hold to flag. Tap a number to clear around it once its mines are flagged.': 'Pèse pour creuser, garde ton {doigt} sur la case pour un drapeau.',
   'Tap to flag, hold to dig. Tap a number to clear around it once its mines are flagged.': 'Pèse pour un drapeau.',
-  'Score': 'Points', 'Lines': 'Lignes', 'Level': 'Niveau', 'Next': 'Suivante', 'Best': 'Record', 'Drop': 'Lâche-la', 'Reset': 'Recommence', 'Pause': 'Pause', 'Resume': 'Continue',
+  'Score': 'Points', 'Lines': 'Lignes', 'Level': 'Niveau', 'Next': 'Suivante', 'Best': 'Record', 'Drop': 'Drop', 'Reset': 'Recommence', 'Pause': 'Pause', 'Resume': 'Continue',
   'Start': 'Commence', 'Start over': 'Recommence', 'Start over?': 'Tu recommences ?', 'No, keep playing': 'Non, je continue', 'Yes, start over': 'Oui, efface', 'Keep playing': 'Continue', 'Paused': 'Pause', 'Stacked out': 'C’est plein !', 'Play again': 'Rejoue',
   'On the board: tap to rotate, drag to move, throw down to drop. A hard throw slams it home.': 'Sur le jeu : un p’tit coup pour tourner, glisse pour déplacer.',
   'Join the tiles, reach 2048.': 'Colle les tuiles, rends-toi à 2048.', 'You made 2048!': 'T’as fait 2048 !', 'Keep going': 'Continue',

@@ -96,13 +96,16 @@ body{font-size:19px;line-height:1.4;overflow:hidden}
 [data-game=blockfall] #r-often button:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
 [data-game=blockfall] #r-often button.word{font-size:19px}
 [data-game=blockfall] #r-often{padding-bottom:16px}
-@media(orientation:landscape) and (max-width:899px) and (max-height:560px){html:not([data-hand=right]) [data-game=blockfall] #r-often{direction:rtl}[data-game=blockfall] #r-often button{direction:ltr}}
+@media(orientation:landscape) and (max-width:899px) and (max-height:560px){#room[data-game=blockfall] #r-often{grid-template-columns:1fr 1fr 1fr}#room[data-game=blockfall] #r-often button.main{grid-column:1/-1}html:not([data-hand=right]) [data-game=blockfall] #r-often{direction:rtl}[data-game=blockfall] #r-often button{direction:ltr}}
+/* an iPad held upright: the same column of buttons, in the same place as on its side */
 @media(orientation:portrait) and (min-width:700px){
-[data-game=blockfall] #r-often{width:min(100%,860px);margin:0 auto;gap:18px;padding:8px 20px 28px}
-[data-game=blockfall] #r-often button{min-height:132px;font-size:76px!important;border-radius:22px;flex:1 1 0}[data-game=blockfall] #r-often button.main,[data-game=blockfall] #r-often button.word{font-size:32px!important;flex-grow:1.25}
-[data-game=blockfall] #r-top{padding:10px 14px}[data-game=blockfall] #r-rare button{min-height:60px;font-size:20px;flex:1 1 0}[data-game=blockfall] #r-name{font-size:28px}
+#room[data-game=blockfall]{--rail:clamp(222px,29vw,300px)!important;grid-template:"rail game" minmax(0,1fr) / var(--rail) minmax(0,1fr)!important}
+[data-hand=right] #room[data-game=blockfall]{grid-template:"game rail" minmax(0,1fr) / minmax(0,1fr) var(--rail)!important}
+[data-game=blockfall] #r-rare button{font-size:clamp(15px,2vw,19px)!important}
+[data-game=blockfall] #rail{grid-area:rail;min-height:0}[data-game=blockfall] #r-name{font-size:28px;text-align:center;white-space:normal}
+[data-game=blockfall] .pat{padding:12px;line-height:1.3}
 }
-@media(orientation:landscape) and (min-width:900px){
+@media(orientation:landscape) and (min-width:900px),(orientation:portrait) and (min-width:700px){
 #room[data-game=blockfall]{--rail:clamp(256px,24vw,310px);--gw:min(50vh + clamp(150px,18vw,220px) + 34px,100vw - var(--rail) - 24px);grid-template-columns:minmax(0,1fr) var(--rail) var(--gw) minmax(0,1fr);grid-template-areas:". rail game ."}
 [data-hand=right] #room[data-game=blockfall]{grid-template-columns:minmax(0,1fr) var(--gw) var(--rail) minmax(0,1fr);grid-template-areas:". game rail ."}
 [data-game=blockfall] #rail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(8px,1fr) auto auto minmax(8px,1.2fr) auto;gap:0 12px;background:none;padding:10px 8px}
@@ -222,7 +225,7 @@ button{touch-action:none}
   </div>
 </section>
 <div class="dlg" id="rules" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="rh"><div id="rt"><h2 id="rh"></h2><p class="goal" id="rg"></p><div id="rd"></div><ol id="rl"></ol></div><div class="two"><button id="ok"></button><button id="okx" class="plain"></button></div></div></div>
-<div class="dlg" id="sets" hidden><div class="box" role="dialog" aria-modal="true"><div><h2 id="sh"></h2><button class="hand" id="hand"></button><button id="colr"></button><button id="skin"></button><button id="easy"></button><button id="who0"></button><button id="lang"></button><button id="tuto"></button><button id="inst" hidden></button><p class="ver" id="ver" data-v="2026-12-28.5040"></p></div><button id="sx"></button></div></div>
+<div class="dlg" id="sets" hidden><div class="box" role="dialog" aria-modal="true"><div><h2 id="sh"></h2><button class="hand" id="hand"></button><button id="colr"></button><button id="skin"></button><button id="easy"></button><button id="who0"></button><button id="lang"></button><button id="tuto"></button><button id="inst" hidden></button><p class="ver" id="ver" data-v="2026-12-28.5041"></p></div><button id="sx"></button></div></div>
 <div class="dlg say" id="say" hidden><div class="box" role="dialog" aria-modal="true"><div><p class="who" id="sayw"></p><p id="sayp"></p><div id="sayx"></div></div><div class="two"><button id="sayb"></button><button id="sayc" class="plain"></button></div></div></div>
 <div id="up" hidden aria-hidden="true"><svg viewBox="0 0 60 90" width="60" height="90"><path d="M30 4 56 34H40V86H20V34H4Z" fill="#ffcc00" stroke="#1a1400" stroke-width="4" stroke-linejoin="round"/></svg></div>
 
@@ -236,7 +239,7 @@ const side = () => fr ? (hand === 'left' ? 'gauche' : 'droite') : hand;
 const W = fr
   ? { out: 'Menu', how: 'Règles', ok: 'Ferme', set: 'Réglages', close: 'Ferme', hand: () => `Main : ${side()}`, look: 'Apparence', skins: { auto: 'auto', day: 'jour', night: 'nuit' }, easy: v => `Toucher facile : ${v ? 'oui' : 'non'}`, other: 'Langue / Language : français', tuto: KIT.who.by === '' ? 'Revois l’accueil' : 'Revois le mot de Pat', name: 'Ton nom', cancel: 'Annule', inst: 'Installe l’arcade' }
   : { out: 'Menu', how: 'Rules', ok: 'Close', set: 'Settings', close: 'Close', hand: () => `Hand: ${side()}`, look: 'Look', skins: { auto: 'auto', day: 'day', night: 'night' }, easy: v => `Easy touch: ${v ? 'on' : 'off'}`, other: 'Language / Langue: English', tuto: KIT.who.by === '' ? 'See the welcome again' : 'See Pat’s note again', name: 'Your name', cancel: 'Cancel', inst: 'Install the arcade' };
-const ED = {"n": 17, "fr": "Les blocs qui tombent : cinq niveaux, choisis le tien.", "en": "Blockfall: five levels, choose yours."};
+const ED = {"n": 18, "fr": "Les blocs : Drop demande avant, pis ça tombe rien qu’à partir du niveau 3.", "en": "Blockfall: the pieces only fall from level 3, and slowly."};
 const { RULES, EASY } = ARCADE_RULES(fr), FRR = fr ? null : ARCADE_RULES(true).RULES; if (FRR) for (const id of KIT.who.frGames || []) RULES[id] = FRR[id];
 
 // ---------- the front page ----------
@@ -254,7 +257,7 @@ const GAMES = [
   ['mahjong', 'Mahjong', 'Mahjong', [[62, 96, `<circle cx="59" cy="78" r="38" fill="#c4001a"/><circle cx="59" cy="78" r="23" fill="none" stroke="#fffdf6" stroke-width="7"/><circle cx="59" cy="78" r="8" fill="#fffdf6"/>`], [186, 96, `<circle cx="59" cy="78" r="38" fill="#c4001a"/><circle cx="59" cy="78" r="23" fill="none" stroke="#fffdf6" stroke-width="7"/><circle cx="59" cy="78" r="8" fill="#fffdf6"/>`], [116, 18, `<g fill="#0f7a45"><rect x="24" y="22" width="16" height="50" rx="7"/><rect x="78" y="22" width="16" height="50" rx="7"/><rect x="51" y="84" width="16" height="50" rx="7"/></g>`]].map(([x, y, a]) => `<g transform="translate(${x} ${y})"><rect x="9" y="9" width="118" height="156" rx="13" fill="#2f8478"/><rect width="118" height="156" rx="13" fill="#fffdf6" stroke="#8b8468" stroke-width="2"/>${a}</g>`).join('')],
   ['nonograms', 'Nonogrammes', 'Nonograms', grid(['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'], (v, x, y) => `<rect x="${48 + x * 38}" y="${26 + y * 38}" width="35" height="35" fill="${v === '1' ? '#d0021b' : '#fffdf6'}"/>`)],
   ['minesweeper', 'Démineur', 'Minesweeper', grid(['hh1h', 'h2f1', '1h21'], (v, x, y) => `<rect x="${30 + x * 76}" y="${28 + y * 76}" width="71" height="71" rx="4" fill="${v > 0 ? '#fffdf6' : '#7dbdb2'}"/>` + (v > 0 ? `<text x="${65 + x * 76}" y="${84 + y * 76}" text-anchor="middle" font-size="58" fill="${v === '1' ? '#1450b0' : '#116b34'}">${v}</text>` : v === 'f' ? `<path d="M${58 + x * 76} ${39 + y * 76}v50" stroke="#111" stroke-width="7"/><path d="M${61 + x * 76} ${39 + y * 76}l31 14-31 14z" fill="#d0021b"/>` : ''))],
-  ['blockfall', KIT.who.blocs || 'Blockfall', KIT.who.blocs || 'Blockfall', blk([[1, 0], [2, 0], [3, 0], [2, 1]], '#ffcc00') + blk([[0, 3], [0, 4], [1, 4]], '#fffdf6') + blk([[3, 3], [4, 3], [3, 4], [4, 4]], '#ff8a7a')],
+  ['blockfall', KIT.who.blocs || 'Les blocs', KIT.who.blocs || 'Blockfall', blk([[1, 0], [2, 0], [3, 0], [2, 1]], '#ffcc00') + blk([[0, 3], [0, 4], [1, 4]], '#fffdf6') + blk([[3, 3], [4, 3], [3, 4], [4, 4]], '#ff8a7a')],
   ['2048', '2048', '2048', [['2', '#fffdf6', '#111'], ['0', '#ffcc00', '#111'], ['4', '#ffcc00', '#111'], ['8', '#fffdf6', '#111']].map(([t, b, c], i) => `<rect x="${68 + i % 2 * 116}" y="${26 + (i >> 1) * 116}" width="108" height="108" rx="12" fill="${b}"/><text x="${122 + i % 2 * 116}" y="${112 + (i >> 1) * 116}" text-anchor="middle" font-size="90" fill="${c}">${t}</text>`).join('')]
 ];
 // the light each screen gives off
