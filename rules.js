@@ -119,7 +119,8 @@ const RULES = {
     'Pause arrête le jeu.']]
     : ['Fill complete rows with the falling pieces.', [
     'Drag left or right to move the piece. Tap the board to turn it.',
-    'The arrows do the same. Drop sends the piece to the bottom.',
+    'The arrows do the same. Drop sends the piece to the bottom. In levels 1 to 4 it does not stick there: move it if you like, then press Looks good.',
+    'In levels 1 and 2 the pieces are already turned. In 2 and 4 they fall slowly, and Stop makes the piece wait. Level 5 is the ordinary game. To change, press Level beside the board.',
     'A full row disappears and scores points. Four rows at once score a lot.',
     'The empty squares below show where the piece will land.',
     'The game speeds up every 10 rows. It ends when the pile reaches the top.',
@@ -213,13 +214,13 @@ const P = {
     'Si tu pèses sur une mine, « Continue » te laisse finir ta partie.',
     'Commence par Facile.']],
   blockfall: ['{Toi}, remplis des rangées complètes avec les pièces qui tombent.', [
-    'Mets ton {doigt} sur le jeu pis glisse : la pièce te suit. A t’attend tant que tu la tiens.',
-    'Glisse vers le bas pour la descendre.',
-    'Donne un p’tit coup sur le jeu pour tourner la pièce.',
-    'Les pitons font la même affaire. « Lâche-la » envoye la pièce jusqu’en bas d’un coup.',
-    'Les cases vides en bas montrent où la pièce va tomber.',
-    'Une rangée pleine s’efface pis te donne des points.',
-    'Le jeu finit quand la pile touche en haut. « Pause » l’arrête un boutte.']],
+    'Une rangée pleine s’efface. En bas, y a toujours des trous à boucher.',
+    'Les flèches déplacent la pièce. « Drope-la » l’envoye en bas.',
+    'Rendue en bas, a colle pas : tu peux encore la bouger. Quand t’es contente, pèse sur « C’est beau ».',
+    'Dans les niveaux où ça tombe, « Arrête » fait attendre la pièce, pis « Continue » la fait repartir.',
+    '« Tourne » est là à partir du niveau 3. Le niveau 5, c’est le vrai jeu : ça va de plus en plus vite, pis la pièce colle tout de suite.',
+    'Tu peux aussi mettre ton {doigt} sur le jeu pis glisser la pièce.',
+    'Pour changer de niveau, pèse sur « Niveau » à côté du jeu.']],
   '2048': ['{Toi}, colle les tuiles ensemble jusqu’à 2048.', [
     'Glisse ton {doigt} vers la gauche, la droite, le haut ou le bas. Toutes les tuiles glissent de ce bord-là.',
     'Deux tuiles pareilles qui se touchent se collent : 2 pis 2 font 4, 4 pis 4 font 8.',

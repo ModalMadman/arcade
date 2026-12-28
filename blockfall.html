@@ -122,7 +122,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   <div class="stats">
     <div><div class="k">Score</div><div class="v" id="score">0</div></div>
     <div><div class="k">Lines</div><div class="v" id="lines">0</div></div>
-    <div><div class="k">Level</div><div class="v" id="level">1</div></div>
+    <div id="lvb" role="button" tabindex="0"><div class="k" id="lvk"></div><div class="v" id="level">1</div><div class="ch" id="lvc"></div></div>
     <div class="next"><div class="k">Next</div><canvas id="next" width="64" height="36" aria-label="Next piece"></canvas></div>
   </div>
 
@@ -146,6 +146,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
     <button type="button" id="b-down" data-act="down" aria-label="Move down">↓</button>
     <button type="button" id="b-drop" data-act="drop" data-rail="often" data-rail-main class="word">Drop</button>
   </div>
+  <div id="lvs" hidden><div id="lvx"><h2 id="lvh"></h2><div id="lvl"></div><button type="button" id="lvo"></button></div></div>
   <p class="help">On the board: tap to rotate, drag to move, throw down to drop. A hard throw slams it home.</p>
 </div>
 
@@ -172,6 +173,21 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   var cell = 20, dpr = 1, nextK = 1;
   var held = null;   // easy touch: the finger holding the piece
   var S, last = 0, fx = null, confirmReset = false, thrown = null;
+  // ---------- levels ----------
+  // 1 already turned, do not fall. 2 already turned, fall slowly. 3 she turns them, do not fall. 4 she turns them, fall slowly. 5 the ordinary game.
+  // In 1 to 4: S.quick the piece is on its way down after the big button, S.land it has landed but does not stick yet, S.stop she stopped it in the air,
+  // S.plan the pieces that fill the board exactly, S.warm how many little boards have been done, S.aim the squares to light up.
+  var fr = !window.KIT || KIT.lang !== 'en', SLOW = EASY ? 1700 : 1100, QUICK = 32, lv = 5, qAcc = 0, landT = 0, mainT = 0;
+  var T = fr ? { drop: 'Drope-la', stop: 'Arrête', go: 'Continue', ok: 'C’est beau', level: 'Niveau', change: 'Change', pick: 'Choisis ton niveau', back: 'Retourne au jeu',
+      still: 'Tu peux encore la bouger, {toi}.', again: 'Regarde encore, tu vas le trouver.',
+      lv: [['Les pièces sont déjà tournées.', 'Elles tombent pas.'], ['Les pièces sont déjà tournées.', 'Elles tombent lentement.'], ['Tu tournes les pièces.', 'Elles tombent pas.'], ['Tu tournes les pièces.', 'Elles tombent lentement.'], ['Tu tournes les pièces.', 'Elles tombent de plus en plus vite.']] }
+    : { drop: 'Drop', stop: 'Stop', go: 'Go on', ok: 'Looks good', level: 'Level', change: 'Change', pick: 'Choose your level', back: 'Back to the game',
+      still: 'You can still move it.', again: 'Look again, you will find it.',
+      lv: [['The pieces are already turned.', 'They do not fall.'], ['The pieces are already turned.', 'They fall slowly.'], ['You turn the pieces.', 'They do not fall.'], ['You turn the pieces.', 'They fall slowly.'], ['You turn the pieces.', 'They fall faster and faster.']] };
+  function known(){ try { return !!localStorage.getItem('blockfall-su'); } catch (e) { return false; } }   // the lesson is done
+  function calm(){ return lv < 5; }
+  function falls(){ return lv === 2 || lv === 4; }
+  function turned(){ return lv < 3; }
 
   function emptyBoard(){
     var b = [];
@@ -179,9 +195,9 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
     return b;
   }
   function fresh(){
-    var s = {board:emptyBoard(), bag:[], cur:null, next:0, score:0, lines:0, level:1,
+    var s = {board:emptyBoard(), bag:[], cur:null, next:0, score:0, lines:0, level:1, lv:lv, land:false, quick:false, stop:false, wait:0, plan:[], warm:lv !== 1 ? 9 : known() ? 1 : 0, aim:null, less:0,
              started:false, paused:false, over:false, dropAcc:0, lockAcc:0, resets:0};
-    S = s; s.next = draw7(); spawn();
+    S = s; s.next = draw7(); if (calm()) mend(); spawn();
     return s;
   }
   function draw7(){
@@ -208,12 +224,150 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
     }
     return false;
   }
+  // every way to turn a piece, each once
+  function ways(t){
+    var out = [], seen = {}, m = copy(SHAPES[t]);
+    for (var i = 0; i < 4; i++){ var k = cells(m).map(function(c){ return c.join(); }); var a = trim(m), key = a.join(';'); if (!seen[key]){ seen[key] = 1; out.push(m); } m = rotate(m); }
+    return out;
+  }
+  function cells(m){ var o = []; for (var y = 0; y < m.length; y++) for (var x = 0; x < m.length; x++) if (m[y][x]) o.push([x, y]); return o; }
+  function trim(m){ var c = cells(m), x0 = Math.min.apply(0, c.map(function(p){ return p[0]; })), y0 = Math.min.apply(0, c.map(function(p){ return p[1]; })); return c.map(function(p){ return (p[0] - x0) + ',' + (p[1] - y0); }); }
+  function rnd(n){ return Math.floor(Math.random() * n); }
+  // Something to fix: rows that are full except for the exact shape of one or more pieces. The last piece taken out goes back in first.
+  function mess(rows, n, set){
+    for (var tries = 0; tries < 400; tries++){
+      var g = emptyBoard(), plan = [], x, y, ok = true;
+      for (y = ROWS - rows; y < ROWS; y++) for (x = 0; x < COLS; x++) g[y][x] = 9;
+      for (var k = 0; k < n && ok; k++){
+        var fit = [];
+        (set || [0,1,2,3,4,5,6]).forEach(function(t){ ways(t).forEach(function(m){
+          var c = cells(m);
+          for (var px = -2; px < COLS; px++) for (var py = ROWS - rows - 3; py < ROWS; py++){
+            if (c.some(function(p){ var X = px + p[0], Y = py + p[1]; return X < 0 || X >= COLS || Y >= ROWS || Y < 0 || !g[Y][X]; })) continue;
+            // open to the sky, and something under it to rest on
+            if (c.some(function(p){ for (var Y = py + p[1] - 1; Y >= 0; Y--) if (g[Y][px + p[0]] && !c.some(function(q){ return q[0] === p[0] && py + q[1] === Y; })) return true; return false; })) continue;
+            var inside = function(X, Y){ return c.some(function(q){ return px + q[0] === X && py + q[1] === Y; }); };
+            if (!c.some(function(p){ var X = px + p[0], Y = py + p[1] + 1; return Y >= ROWS || (g[Y][X] && !inside(X, Y)); })) continue;
+            fit.push({t:t, m:copy(m), x:px, y:py});
+          }
+        }); });
+        if (!fit.length){ ok = false; break; }
+        var types = fit.map(function(f){ return f.t; }).filter(function(t, i, a){ return a.indexOf(t) === i; }), T0 = types[rnd(types.length)];
+        fit = fit.filter(function(f){ return f.t === T0; }); var f = fit[rnd(fit.length)];
+        cells(f.m).forEach(function(p){ g[f.y + p[1]][f.x + p[0]] = 0; }); plan.unshift(f);
+      }
+      if (!ok) continue;
+      for (y = ROWS - rows; y < ROWS; y++) if (g[y].every(Boolean)) ok = false;
+      if (!ok) continue;
+      // colours in little groups, never in the colour of the piece that comes
+      for (y = ROWS - rows; y < ROWS; y++) for (x = 0; x < COLS; x++) if (g[y][x]){ var l = x && g[y][x - 1], u = g[y - 1][x]; g[y][x] = l && l < 9 && Math.random() < .55 ? l : u && u < 9 && Math.random() < .3 ? u : 1 + rnd(7); }
+      return {g:g, plan:plan};
+    }
+    return null;
+  }
+  // puts something to fix under what is left on the board
+  function mend(){
+    var w = S.warm, k = null, x, y;
+    if (w === 0){   // the lesson: a hole for the square piece, which lands beside it
+      k = {g:emptyBoard(), plan:[{t:1, m:copy(SHAPES[1]), x:6, y:ROWS - 2}]};
+      [[2,2,5,5,4,4,0,0,1,6],[6,6,7,4,4,3,0,0,1,1]].forEach(function(r, i){ k.g[ROWS - 2 + i] = r; });
+    }
+    else if (w === 1) k = mess(2, 1, [2, 5, 6]);
+    else if (w === 2) k = mess(3, 1, [2, 5, 6, 3, 4]);
+    if (!k) k = mess(w === 3 ? 2 : 2 + rnd(turned() ? 2 : 3), w === 3 ? 2 : 2 + rnd(2)) || mess(2, 1);
+    var h = 0; while (h < ROWS && k.g[ROWS - 1 - h].some(Boolean)) h++;
+    var bare = S.board.every(function(r){ return !r.some(Boolean); });
+    S.board = S.board.slice(h).concat(k.g.slice(ROWS - h));
+    S.plan = bare ? k.plan : [];   // something was left on top: the plan no longer holds
+  }
+  // where can this piece go, and how good is it: rows made, holes left under it, height
+  function best(t){
+    var top = null;
+    ways(t).forEach(function(m){ for (var x = -2; x < COLS; x++){
+      var y = -4; if (hits(m, x, y)) continue; while (!hits(m, x, y + 1)) y++;
+      var c = cells(m), full = 0, hole = 0, h = 0;
+      if (c.some(function(p){ return y + p[1] < 0; })) continue;
+      c.forEach(function(p){ S.board[y + p[1]][x + p[0]] = 8; });
+      c.forEach(function(p){ h += ROWS - (y + p[1]); for (var Y = y + p[1] + 1; Y < ROWS && !S.board[Y][x + p[0]]; Y++) hole++; });
+      for (var r = 0; r < ROWS; r++) if (S.board[r].every(Boolean)) full++;
+      c.forEach(function(p){ S.board[y + p[1]][x + p[0]] = 0; });
+      var v = full * 14 - hole * 9 - h * .9;
+      if (!top || v > top.v) top = {t:t, m:m, x:x, y:y, v:v};
+    } });
+    return top;
+  }
+  function choose(){
+    if (S.plan.length) return S.plan[0];
+    var all = [0,1,2,3,4,5,6].map(best).filter(Boolean).sort(function(a, b){ return b.v - a.v; });
+    if (!all.length) return {t:1, m:copy(SHAPES[1])};
+    all = all.filter(function(o){ return o.v > all[0].v - 9; }).slice(0, 3);
+    if (all.length > 1) all = all.filter(function(o){ return o.t !== S.was; });
+    return all[rnd(all.length)];
+  }
+  function say(t, key){ if (window.KIT) KIT.pat(t, key); }
   function spawn(){
+    if (calm()) return give();
     var t = S.next; S.next = draw7();
     var m = copy(SHAPES[t]);
     S.cur = {t:t, m:m, x:Math.floor((COLS - m.length) / 2), y:t === 0 ? -1 : 0};
     S.dropAcc = 0; S.lockAcc = 0; S.resets = 0; thrown = null; held = null;
     if (hits(m, S.cur.x, S.cur.y)){ S.over = true; saveBest(); if (window.KIT) KIT.fin(0); }
+  }
+  function give(){
+    var f = choose(), m = copy(turned() ? f.m : SHAPES[f.t]), y0 = Math.min.apply(0, cells(m).map(function(p){ return p[1]; }));
+    S.was = f.t; S.next = f.t; S.miss = 0;
+    S.cur = {t:f.t, m:m, x:S.warm === 0 ? 3 : Math.floor((COLS - m.length) / 2), y:1 - y0};
+    S.land = S.quick = S.stop = false; S.dropAcc = 0; qAcc = 0; thrown = null; held = null; mainT = Date.now();
+    // the lesson: this one comes down by itself, beside the hole
+    S.wait = S.warm === 0 ? 1100 : 0;
+    S.aim = S.warm < 2 && f.y != null ? cells(f.m).map(function(p){ return [f.x + p[0], f.y + p[1]]; }) : null;
+    if (hits(m, S.cur.x, S.cur.y)){ S.cur.y = -y0; if (hits(m, S.cur.x, S.cur.y)){ S.over = true; saveBest(); if (window.KIT) KIT.fin(0); } }
+  }
+  function rest(){ return hits(S.cur.m, S.cur.x, S.cur.y + 1); }
+  // down it goes, quickly but so that the eye can follow; it does not stick when it lands
+  function fall(){ S.stop = false; S.land = false; S.wait = 0; S.quick = true; qAcc = 0; if (rest()) landed(); }
+  function landed(){
+    S.quick = false; S.land = true; S.stop = false; landT = Date.now(); buzz(10);
+    if (S.warm === 0 || !S.told){ S.told = true; say(T.still, S.warm === 0 ? '' : 'bf-still'); }
+    label();
+  }
+  // the piece was moved while it lay there: it goes on down if there is nothing under it any more
+  function moved(){ if (calm() && S.land && !rest()) fall(); }
+  function would(){ var n = 0, c = S.cur; for (var y = 0; y < ROWS; y++){ var row = S.board[y].slice(); cells(c.m).forEach(function(p){ if (c.y + p[1] === y) row[c.x + p[0]] = 1; }); if (row.every(Boolean)) n++; } return n; }
+  // the big button of levels 1 to 4
+  function main(){
+    if (!live() || S.quick || S.wait) return;
+    var now = Date.now();
+    if (S.land){
+      if (now - landT < 450 || (EASY && now - mainT < 700)) return;   // a second press by mistake does not stick it
+      mainT = now;
+      if (S.warm < 3 && !would()){   // a little board: in the wrong place it goes back up
+        var c = S.cur, f = S.plan[0]; S.land = false; S.miss = (S.miss || 0) + 1; c.y = 1 - Math.min.apply(0, cells(c.m).map(function(p){ return p[1]; }));
+        if (f) S.aim = cells(f.m).map(function(p){ return [f.x + p[0], f.y + p[1]]; });
+        say(T.again); label(); return;
+      }
+      stick(); return;
+    }
+    mainT = now;
+    if (!falls()) fall(); else { S.stop = !S.stop; S.dropAcc = 0; }
+    label();
+  }
+  function stick(){
+    var c = S.cur, f = S.plan[0], good = f && f.t === c.t && would() >= 0 && cells(c.m).map(function(p){ return (c.x + p[0]) + ',' + (c.y + p[1]); }).sort().join() === cells(f.m).map(function(p){ return (f.x + p[0]) + ',' + (f.y + p[1]); }).sort().join();
+    if (good){   // the rest of the plan moves down with the rows that go
+      S.plan.shift(); var gone = []; for (var y = 0; y < ROWS; y++){ var row = S.board[y].slice(); cells(c.m).forEach(function(p){ if (c.y + p[1] === y) row[c.x + p[0]] = 1; }); if (row.every(Boolean)) gone.push(y); }
+      S.plan.forEach(function(q){ var low = Math.max.apply(0, cells(q.m).map(function(p){ return q.y + p[1]; })); q.y += gone.filter(function(y){ return y > low; }).length; });
+    } else S.plan = [];
+    lock();
+  }
+  var wasLabel = '';
+  function label(){
+    var t = !calm() ? T.drop : S.land ? T.ok : falls() && !S.quick && !S.wait ? (S.stop ? T.go : T.stop) : T.drop, a = 0;
+    if (t !== wasLabel){ wasLabel = t; $('b-drop').textContent = t; }
+    // the lesson lights the arrow that leads to the hole
+    if (calm() && S.started && S.warm < 3 && S.plan[0] && ((S.warm === 0 && S.land) || S.miss > 1)) a = Math.sign(S.plan[0].x - S.cur.x);
+    var dim = !!a && S.warm === 0; if ($('b-drop').disabled !== dim) $('b-drop').disabled = dim;   // the lesson: one thing to press at a time
+    $('b-left').classList.toggle('on', a < 0); $('b-right').classList.toggle('on', a > 0);
   }
   function live(){ return S.started && !S.paused && !S.over; }
   function touched(){}
@@ -221,19 +375,21 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   function move(dx){
     if (!live()) return false;
     if (hits(S.cur.m, S.cur.x + dx, S.cur.y)) return false;
-    S.cur.x += dx; touched(); return true;
+    if (S.quick || (calm() && S.wait)) return false;
+    S.cur.x += dx; touched(); moved(); return true;
   }
   function soft(){
     if (!live()) return false;
     if (hits(S.cur.m, S.cur.x, S.cur.y + 1))return false; // resting: wait for the beat, so the piece can still slide
-    S.cur.y++; S.score += 1; S.dropAcc = 0; return true;
+    if (S.quick || (calm() && S.wait)) return false;
+    S.cur.y++; if (!calm()) S.score += 1; S.dropAcc = 0; if (calm() && rest()) landed(); return true;
   }
   function turn(){
-    if (!live() || S.cur.t === 1) return;
+    if (!live() || S.cur.t === 1 || (calm() && (turned() || S.quick))) return;
     var m = rotate(S.cur.m), kicks = [[0,0],[-1,0],[1,0],[0,-1],[-2,0],[2,0],[-1,-1],[1,-1]];
     for (var i = 0; i < kicks.length; i++){
       if (!hits(m, S.cur.x + kicks[i][0], S.cur.y + kicks[i][1])){
-        S.cur.m = m; S.cur.x += kicks[i][0]; S.cur.y += kicks[i][1]; touched(); return;
+        S.cur.m = m; S.cur.x += kicks[i][0]; S.cur.y += kicks[i][1]; touched(); moved(); return;
       }
     }
   }
@@ -244,6 +400,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   }
   function drop(){
     if (!live()) return;
+    if (calm()) return main();
     var y = ghostY();
     S.score += 2 * (y - S.cur.y);
     S.cur.y = y; lock();
@@ -265,9 +422,14 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
       var pts = [0,100,300,500,800][cleared] * S.level;
       S.score += pts;
       S.lines += cleared;
-      S.level = Math.floor(S.lines / 10) + 1;
+      if (!calm()) S.level = Math.floor(S.lines / 10) + 1;
       buzz(cleared === 4 ? [30,40,60] : 18);
       celebrate(full, pts);
+    }
+    if (calm()){
+      var left = S.board.filter(function(r){ return r.some(Boolean); }).length;
+      if (cleared && !left){ if (S.warm === 0){ try { localStorage.setItem('blockfall-su', '1'); } catch (e) {} } if (S.warm < 9) S.warm++; if (S.warm > 3) S.warm = 9; if (window.KIT && S.warm > 3) KIT.fin(1); }
+      if (left < 2 && !(S.plan.length && left)) mend();
     }
     spawn();
     hud();
@@ -276,7 +438,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
 
   function celebrate(rows, pts){
     var n = rows.length, parts = [];
-    var count = n === 4 ? 90 : n === 3 ? 36 : n === 2 ? 14 : 0;
+    var count = n === 4 ? 90 : n === 3 ? 36 : n === 2 ? 14 : calm() ? 10 : 0;
     for (var i = 0; i < count; i++){
       parts.push({
         x: Math.random() * COLS, y: rows[i % n] + .5,
@@ -314,6 +476,14 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
 
   function step(dt){
     if (!live()) return;
+    if (calm()){
+      if (S.wait){ S.wait = Math.max(0, S.wait - dt); if (!S.wait) fall(); return; }
+      if (S.quick){ qAcc += dt; while (S.quick && qAcc >= QUICK){ qAcc -= QUICK; if (rest()) landed(); else S.cur.y++; } if (S.quick && rest()) landed(); return; }
+      if (!falls() || S.stop || S.land) return;
+      if (held){ S.dropAcc = 0; return; }
+      S.dropAcc += dt; if (S.dropAcc >= SLOW){ S.dropAcc = 0; if (rest()) landed(); else { S.cur.y++; if (rest()) landed(); } }
+      return;
+    }
     // Classic rule: no landing timer. A grounded piece locks on the next gravity beat.
     S.dropAcc += dt;
     var iv = interval();
@@ -344,6 +514,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   }
 
   function slam(){
+    if (calm()){ thrown = null; return fall(); }
     var w = $('well');
     w.classList.remove('slam'); w.classList.remove('quad'); void w.offsetWidth; w.classList.add('slam');
     buzz(14);
@@ -388,6 +559,10 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
       var v = S.board[y][x];
       if (v) block(ctx, x * cell, y * cell, cell, COLOURS[v - 1]);
     }
+    if (S.aim && S.cur && !S.over && calm()){   // the hole, lit up
+      ctx.globalAlpha = .45 + .3 * Math.sin(Date.now() / 260); ctx.strokeStyle = ctx.fillStyle = '#ffd866'; ctx.lineWidth = Math.max(2, cell * .1);
+      S.aim.forEach(function(p){ round(ctx, p[0] * cell + 3, p[1] * cell + 3, cell - 6, cell - 6, cell * .15); ctx.stroke(); }); ctx.globalAlpha = 1;
+    }
     if (S.cur && !S.over){
       var c = S.cur, gy = ghostY(), col = COLOURS[c.t], lo = 99, hi = -1, top = 0;
       // a faint light under the piece shows which columns it will come down in
@@ -399,7 +574,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
       }
       for (y = 0; y < c.m.length; y++) for (x = 0; x < c.m.length; x++){
         if (c.m[y][x] && c.y + y >= 0){
-          if (held){ ctx.fillStyle = 'rgba(255,204,0,.55)'; ctx.fillRect((c.x + x) * cell - 3, (c.y + y) * cell - 3, cell + 6, cell + 6); }   // the held piece glows
+          if (held || (calm() && S.land)){ ctx.fillStyle = held ? 'rgba(255,204,0,.55)' : 'rgba(255,255,255,.75)'; ctx.fillRect((c.x + x) * cell - 3, (c.y + y) * cell - 3, cell + 6, cell + 6); }   // the held piece glows
         }
       }
       for (y = 0; y < c.m.length; y++) for (x = 0; x < c.m.length; x++){
@@ -426,12 +601,12 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   function hud(){
     $('score').textContent = S.score;
     $('lines').textContent = S.lines;
-    $('level').textContent = S.level;
     paintNext();
-    var o = $('over'), show = !S.started || S.paused || S.over || confirmReset;
+    label(); $('level').textContent = lv; $('b-rot').hidden = turned(); document.documentElement.classList.toggle('calm', calm()); document.documentElement.classList.toggle('choosing', !$('lvs').hidden); $('pad').classList.toggle('rail-off', !$('lvs').hidden); document.documentElement.classList.toggle('turned', turned());
+    var o = $('over'), show = (!S.started || S.paused || S.over || confirmReset) && $('lvs').hidden;
     o.hidden = !show;
-    $('pause').style.visibility = S.started && !S.over ? 'visible' : 'hidden';
-    $('reset').style.visibility = S.started ? 'visible' : 'hidden';
+    $('pause').style.visibility = S.started && !S.over && !calm() && $('lvs').hidden ? 'visible' : 'hidden';
+    $('reset').style.visibility = S.started && $('lvs').hidden ? 'visible' : 'hidden';
     $('over-btn2').hidden = !confirmReset;
     $('pause').textContent = S.paused ? 'Resume' : 'Pause';
     if (!show) return;
@@ -446,7 +621,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
       $('over-btn').textContent = 'Play again';
     } else if (S.paused){
       $('over-title').textContent = 'Paused';
-      $('over-text').textContent = 'Score ' + S.score + ' · level ' + S.level;
+      $('over-text').textContent = 'Score ' + S.score;
       $('over-btn').textContent = 'Resume';
     } else {
       $('over-title').textContent = (window.KIT && KIT.who.blocs) || 'Blockfall';
@@ -474,7 +649,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
     step(dt);
     paint();
     paintFx(dt);
-    if (S.over !== wasOver || S.score !== sc) hud();
+    if (S.over !== wasOver || S.score !== sc) hud(); else label();
     requestAnimationFrame(frame);
   }
 
@@ -587,7 +762,29 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
 
   // Pat's one tip, the first time she starts a game
   if (window.KIT && KIT.who.blocs) { document.title = document.querySelector('h1').textContent = $('over-title').textContent = KIT.who.blocs; }
-  function tip(){ if (window.KIT && KIT.lang !== 'en') KIT.pat('Pèse sur Lâche-la, pis la pièce descend jusqu’en bas d’un coup.', 'bf-drop'); }
+  function tip(){ if (!calm() && fr) say('Pèse sur Drope-la, pis la pièce descend jusqu’en bas d’un coup.', 'bf-drop'); }
+  // choosing a level: five big buttons over the game. Each level keeps its own game.
+  function openLevels(){
+    if (live() || (S.started && !S.over)) S.held = true;
+    if (live()) S.paused = true;
+    $('lvs').hidden = false; $('lvo').hidden = !(S.started && !S.over);
+    [].forEach.call($('lvl').children, function(b, i){ b.classList.toggle('cur', i + 1 === lv); }); hud();
+  }
+  function closeLevels(){ $('lvs').hidden = true; S.paused = false; confirmReset = false; last = 0; hud(); }
+  function kept(n){ try { var g = JSON.parse(localStorage.getItem('blockfall-now-' + n)); return good(g) && g.started && !g.over ? g : null; } catch (e) { return null; } }
+  function good(d){ return d && d.board && d.board.length === ROWS && d.cur && d.cur.m; }
+  function setLevel(n){
+    if (n === lv && S.started && !S.over) return closeLevels();
+    if (n !== lv && S.started && !S.over){ S.paused = false; try { localStorage.setItem('blockfall-now-' + lv, JSON.stringify(S)); } catch (e) {} }
+    var g = n !== lv && kept(n); lv = n; try { localStorage.setItem('blockfall-lv', String(n)); if (n !== S.lv) localStorage.removeItem('blockfall-now-' + n); } catch (e) {}
+    fx = null; thrown = held = null; confirmReset = false; shownNext = -1;
+    if (g){ S = g; S.paused = false; if (falls() && !S.land) S.stop = true; } else { fresh(); S.started = true; tip(); }
+    $('lvs').hidden = true; last = 0; hud();
+  }
+  $('lvh').textContent = T.pick; $('lvo').textContent = T.back; $('lvk').textContent = T.level; $('lvc').textContent = T.change;
+  $('lvl').innerHTML = T.lv.map(function(t, i){ return '<button type="button"><b>' + (i + 1) + '</b><span>' + t[0] + '<br>' + t[1] + '</span></button>'; }).join('');
+  [].forEach.call($('lvl').children, function(b, i){ b.addEventListener('click', function(){ setLevel(i + 1); }); });
+  $('lvo').addEventListener('click', closeLevels); $('lvb').addEventListener('click', openLevels);
   $('over-btn').addEventListener('click', function(){
     if (confirmReset){ confirmReset = false; S.paused = false; }
     else if (S.over){ fx = null; fresh(); S.started = true; tip(); }
@@ -610,7 +807,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
     S.paused = !S.paused; last = 0; hud();
   });
   document.addEventListener('visibilitychange', function(){
-    if (document.hidden && live()){ S.paused = true; hud(); }
+    if (document.hidden && live()){ if (!calm()) S.paused = true; else if (falls() && !S.land && !S.quick && !S.wait) S.stop = true; hud(); }
   });
   document.addEventListener('keydown', function(e){
     var k = e.key;
@@ -621,7 +818,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
     e.preventDefault();
   });
   // the arcade calls this when she opens the rules
-  window.ARCADE_PAUSE = function(){ if (live()){ S.paused = true; last = 0; hud(); } };
+  window.ARCADE_PAUSE = function(){ if (live()){ if (!calm()) S.paused = true; else if (falls() && !S.land && !S.quick && !S.wait) S.stop = true; last = 0; hud(); } };
 
   // The arcade copies the pad buttons in this order. In the phone's bottom row the left arrow must be left of the right
   // arrow with either hand (the row is reversed for the left hand); Drop stays last, nearest her hand.
@@ -633,7 +830,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
     var now = [].map.call($('pad').children, function(b){ return b.id; }).filter(function(id){ return id !== 'b-down'; });
     if (now.join() !== ids.join()) ids.forEach(function(id){ $('pad').appendChild($(id)); });
   }
-  if (window.KIT) $('b-rot').dataset.railLabel = '\u21BB ' + (KIT.lang === 'en' ? 'Turn' : 'Tourne');
+  if (window.KIT) { $('b-rot').dataset.railLabel = '\u21BB ' + (KIT.lang === 'en' ? 'Turn' : 'Tourne'); $('b-left').setAttribute('data-rail-on', ''); $('b-right').setAttribute('data-rail-on', ''); }
   order(); window.addEventListener('resize', order);
   window.addEventListener('resize', size);
   if (window.ResizeObserver) new ResizeObserver(size).observe(wrapEl);
@@ -642,10 +839,15 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   new MutationObserver(tint).observe(document.documentElement, {attributes:true, attributeFilter:['data-skin']});
   function start(data){
     tint();
-    var ok = data && data.board && data.board.length === ROWS && data.cur && data.cur.m;
-    if (ok){ S = data; if (S.started && !S.over) S.paused = true; }
+    var first = false; try { lv = Number(localStorage.getItem('blockfall-lv')) || 0; } catch (e) {}
+    if (!(lv >= 1 && lv <= 5)){ first = true; lv = 5; }   // before the levels there was only the ordinary game
+    if (good(data) && (data.lv || 5) === lv){
+      S = data; S.lv = lv;
+      if (S.started && !S.over){ if (!calm()) S.paused = true; else { S.paused = false; if (falls() && !S.land && !S.quick && !S.wait) S.stop = true; } }
+    }
     else fresh();
     size(); hud();
+    if (first || !S.started || S.over){ openLevels(); if (first) [].forEach.call($('lvl').children, function(b, i){ b.classList.toggle('cur', !i); }); }
     requestAnimationFrame(frame);
   }
   var hot = window.claude && window.claude.hot;
@@ -703,6 +905,20 @@ html.railed .over .ghost{color:#fff!important;border-color:#fff!important}
   html.railed .stats > div{padding:1px 4px}html.railed .k{font-size:14px!important}html.railed .v{font-size:22px}html.railed .stats > .next{padding:4px;margin-bottom:6px}
   html.railed .over{position:fixed;z-index:5;gap:8px;padding:6px}html.railed .over h2{font-size:26px}html.railed .over p{display:none}html.railed .over button{min-height:48px}
 }
+/* the level: a card that is also a button */
+#lvb{cursor:pointer}
+html.railed #lvb{background:var(--k-acc)!important;color:var(--k-onacc);border-radius:14px!important;margin-top:12px;box-shadow:0 4px 0 rgba(0,0,0,.28);touch-action:manipulation}
+html.railed #lvb .k,html.railed #lvb .v,html.railed #lvb .ch{color:var(--k-onacc)!important}
+#lvb .ch{font-size:15px;font-weight:600}html.railed .stats > div:nth-child(2){border-radius:0 0 14px 14px}
+html.turned .stats > .next{display:none}
+#lvs{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;padding:10px;overflow:auto}html.choosing .app{visibility:hidden}html.choosing #lvs{visibility:visible}#lvs[hidden]{display:none}
+#lvx{width:100%;max-width:600px;display:flex;flex-direction:column;gap:12px;margin:auto}
+#lvs h2{margin:0 0 4px;text-align:center;font-family:Barlow,sans-serif;font-weight:700;font-size:32px;letter-spacing:0;text-transform:none;color:var(--k-ink)}
+#lvl{display:flex;flex-direction:column;gap:12px}
+#lvs button{border:0;border-radius:18px;min-height:clamp(62px,12.5vh,112px);width:100%;background:var(--n-tile,var(--k-card));color:var(--n-tileink,#111);font:600 clamp(16px,4vw,25px)/1.18 Barlow,sans-serif;letter-spacing:0;text-transform:none;text-align:left;display:flex;align-items:center;gap:18px;padding:6px 20px;box-shadow:0 5px 0 rgba(0,0,0,.28);cursor:pointer;touch-action:manipulation}
+#lvs button b{font-size:clamp(38px,8vw,60px);line-height:1;min-width:.7em;text-align:center}#lvs button.cur{background:var(--k-acc);color:var(--k-onacc)}
+#lvs #lvo{justify-content:center;text-align:center;min-height:58px;background:transparent;color:var(--k-ink);box-shadow:none;border:2px solid var(--k-ink)}#lvs #lvo[hidden]{display:none}
+@media(max-height:480px) and (max-width:559px){#lvs{padding:4px 10px}#lvs h2{font-size:21px;margin:0 0 4px}#lvl{gap:6px}#lvs button{min-height:54px;padding-top:4px;padding-bottom:4px;margin:0 0 6px}}@media(max-height:480px) and (min-width:560px){#lvl{display:grid;grid-template-columns:1fr 1fr;gap:8px}#lvs button{min-height:52px;font-size:15px}#lvs button b{font-size:30px}#lvs h2{font-size:22px}}
 </style>
 </body>
 </html>
