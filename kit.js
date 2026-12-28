@@ -2,8 +2,9 @@
 {
 // whose arcade this is: everything personal is in who.js. All the other files are the same in every arcade.
 const WHO = self.WHO;
+// {bete}: the person's animal (beast in who.js: name, she, face, whole), {Une} {une} before it.
 // words that change with the person: {Toi} {toi} her name, {doigt} finger or stick, and the masculine for a man
-const f = s => { if (typeof s !== 'string') return s; const c = WHO.call; s = s.replace(/\{Toi\}/g, c[0].toUpperCase() + c.slice(1)).replace(/\{toi\}/g, c).replace(/\{doigt\}/g, WHO.touch); return WHO.m ? s.replace(/pognée(?![a-zé])/g, 'pogné').replace(/mal prise/g, 'mal pris').replace(/assise/g, 'assis').replace(/t’es contente/g, 't’es content') : s; };
+const f = s => { if (typeof s !== 'string') return s; const c = WHO.call, b = WHO.beast || { name: lang === 'fr' ? 'chat' : 'cat' }; s = s.replace(/\{bete\}/g, b.name).replace(/\{Une\}/g, b.she ? 'Une' : 'Un').replace(/\{une\}/g, b.she ? 'une' : 'un').replace(/\{Toi\}/g, c[0].toUpperCase() + c.slice(1)).replace(/\{toi\}/g, c).replace(/\{doigt\}/g, WHO.touch); return WHO.m ? s.replace(/pognée(?![a-zé])/g, 'pogné').replace(/mal prise/g, 'mal pris').replace(/assise/g, 'assis').replace(/t’es contente/g, 't’es content') : s; };
 // the arcades live at the same address, so each one but Jean's keeps its saved games under its own names
 if (WHO.store) { const P = Storage.prototype, g = P.getItem, s = P.setItem, r = P.removeItem; P.getItem = function (k) { return g.call(this, WHO.store + k); }; P.setItem = function (k, v) { s.call(this, WHO.store + k, v); }; P.removeItem = function (k) { r.call(this, WHO.store + k); }; }
 const get = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };

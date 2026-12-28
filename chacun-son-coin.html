@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-chacun-son-coin" data-words="own">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chacun son coin</title>
+<link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+</head>
+<body>
+<style>
+html.g-chacun-son-coin{--veil:rgba(0,0,0,0);--edge:#22303a}
+html.g-chacun-son-coin[data-skin=night]{--veil:rgba(20,26,34,.26);--edge:#0d131a}
+@media (prefers-color-scheme:dark){html.g-chacun-son-coin[data-skin=auto]{--veil:rgba(20,26,34,.26);--edge:#0d131a}}
+body{overflow:hidden;display:flex;flex-direction:column}
+header{width:100%;flex:none}.railed header{display:none}
+/* every size here is worked out in fit(), in pixels: no width depends on a height in the style sheet */
+#g{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;overflow:hidden}
+#m{margin:0;flex:none;font-weight:600;line-height:1.2;display:grid;place-items:center;text-align:center;border-radius:12px;background:var(--k-well);padding:6px 14px;box-sizing:border-box}
+#b{flex:none;position:relative;touch-action:none;border-radius:10px;overflow:hidden;box-shadow:0 8px 24px var(--k-shade)}
+.x{position:absolute;overflow:hidden;background:linear-gradient(var(--veil),var(--veil)),var(--q)}
+.x i{position:absolute;inset:0;display:none}.x.no i,.x.off i{display:block}
+/* the player's own cross, and the small dot the game puts itself where an animal rules a place out */
+.x.no i::before,.x.no i::after{content:"";position:absolute;left:28%;right:28%;top:46.5%;height:7%;border-radius:9px;background:var(--edge);transform:rotate(45deg)}.x.no i::after{transform:rotate(-45deg)}
+.x.off:not(.no) i::before{content:"";position:absolute;left:42%;top:42%;width:16%;height:16%;border-radius:50%;background:var(--edge);opacity:.42}
+.x img{position:absolute;left:4%;width:92%;bottom:0;pointer-events:none;-webkit-user-drag:none;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(45%)}}
+/* a hint: everything else steps back, the corner looked at stays bright, and the places it talks about are ringed */
+.hint .x{filter:saturate(.35) brightness(.72)}.hint .x.see,.hint .x.do{filter:none}
+.x.do::after,.x.bad::after{content:"";position:absolute;inset:3px;border-radius:9px;border:max(4px,.07em) solid #fff;box-shadow:0 0 0 2px var(--edge),inset 0 0 0 2px var(--edge)}
+.x.bad::after{border-color:#bf2f3c}
+#l{position:absolute;inset:0;pointer-events:none}
+.won .x img{animation:hop .5s ease-in-out 2 alternate}@keyframes hop{50%{transform:translateY(-14%)}}
+@media (prefers-reduced-motion:reduce){.x img{animation:none!important}}
+.box .lv{display:block;width:100%;min-height:68px;margin-bottom:12px;font-size:24px;touch-action:none}.box .lv small{display:block;font-weight:500;font-size:17px;color:var(--dim)}
+.box .lv.cur,.box .lv.cur small{color:var(--k-onacc)}.dlg .box .lv.cur{background:var(--k-acc);border-color:var(--k-acc)}.box .row button{min-height:64px;touch-action:none}
+#end img{display:block;margin:0 auto 6px;height:min(34vh,300px);max-width:100%;object-fit:contain}#end .box{text-align:center}
+</style>
+<header><span id="info" data-rail="info"></span><div class="btns"><button id="size" data-rail="rare"></button><button id="clr" data-rail="rare"></button><button id="newg" data-rail="rare"></button><button id="undo" data-rail="often"></button><button id="hint" class="main" data-rail="often" data-rail-main data-rail-glow></button></div></header>
+<main id="g"><p id="m" aria-live="polite"></p><div id="b"></div></main>
+<div class="dlg" id="lev"><div class="box"><h2 id="lh"></h2><button class="lv"></button><button class="lv"></button><button class="lv"></button><div class="row"><button id="lx"></button></div></div></div>
+<div class="dlg" id="end"><div class="box"><img id="ei" alt=""><h2 id="eh"></h2><p id="ep"></p><div class="row"><button class="go" id="e1"></button><button id="e2"></button></div></div></div>
+<script>
+// ---------- the rules (no page code here) ----------
+// n rows, n columns, n corners (regions): one animal in each, and no two may touch, even diagonally.
+const COIN = (() => {
+  const SZ = [6, 8, 10], HARD = [1, 2, 3];
+  const units = (n, g) => { const U = []; for (let i = 0; i < n; i++) U.push({ k: 'row', i, c: Array.from({ length: n }, (_, x) => i * n + x) }); for (let i = 0; i < n; i++) U.push({ k: 'col', i, c: Array.from({ length: n }, (_, y) => y * n + i) }); for (let i = 0; i < n; i++) U.push({ k: 'reg', i, c: [] }); g.forEach((r, q) => U[2 * n + r].c.push(q)); return U; };
+  // every place ruled out by an animal at q
+  const hits = (n, g, q) => { const y = q / n | 0, x = q % n, o = []; for (let p = 0; p < n * n; p++) { if (p === q) continue; const b = p / n | 0, a = p % n; if (a === x || b === y || g[p] === g[q] || (Math.abs(a - x) < 2 && Math.abs(b - y) < 2)) o.push(p); } return o; };
+  // up to two ways to fill the board
+  function solve(n, g, max = 2) { const out = [], at = []; let cols = 0, regs = 0; (function go(y) { if (out.length >= max) return; if (y === n) { out.push(at.slice()); return; } for (let x = 0; x < n; x++) { const r = g[y * n + x]; if (cols >> x & 1 || regs >> r & 1 || (y && Math.abs(at[y - 1] - x) < 2)) continue; cols |= 1 << x; regs |= 1 << r; at[y] = x; go(y + 1); cols &= ~(1 << x); regs &= ~(1 << r); } })(0); return out; }
+  // the next thing that can be worked out. can: places still possible; on: places with an animal. lv: how far to look
+  function step(n, g, can, on, lv, H, U) {
+    const open = U.filter(u => !u.c.some(q => on[q])), left = u => u.c.filter(q => can[q]);
+    for (const u of open) if (!left(u).length) return { t: 'stuck', u };
+    for (const k of ['reg', 'row', 'col']) for (const u of open) if (u.k === k) { const l = left(u); if (l.length === 1) return { t: 'only', u, put: l[0] }; }
+    // everything left of a corner is in one row or column, or the other way round
+    const key = { row: q => q / n | 0, col: q => q % n, reg: q => g[q] }, base = { row: 0, col: n, reg: 2 * n };
+    for (const u of open) { const l = left(u); for (const k of ['row', 'col', 'reg']) if (k !== u.k) { const v = key[k](l[0]); if (l.every(q => key[k](q) === v)) { const w = U[base[k] + v], x = w.c.filter(q => can[q] && !l.includes(q)); if (x.length) return { t: 'in', u, w, x }; } } }
+    // an animal here would leave no room somewhere else
+    for (const u of open) { const l = left(u); if (l.length > 6) continue; const x = H[l[0]].filter(q => can[q] && l.every(p => p === q || H[p].includes(q)) && !l.includes(q)); if (x.length) return { t: 'near', u, x }; }
+    // two (or three) corners share two (or three) rows or columns, or the other way round
+    for (let m = 2; m <= lv; m++) for (const [a, b] of [['reg', 'row'], ['reg', 'col'], ['row', 'reg'], ['col', 'reg']]) {
+      const A = open.filter(u => u.k === a).map(u => ({ u, s: new Set(left(u).map(key[b])) })).filter(o => o.s.size <= m); let hit = null;
+      (function pick(i, us, s) { if (hit || s.size > m) return; if (us.length === m) { const x = [], c = us.map(o => o.u.i); for (const v of s) U[base[b] + v].c.forEach(q => { if (can[q] && !c.includes(key[a](q))) x.push(q); }); if (x.length) hit = { t: 'share', m, a, b, us: us.map(o => o.u), ws: [...s].map(v => U[base[b] + v]), x }; return; } for (let j = i; j < A.length; j++) pick(j + 1, [...us, A[j]], new Set([...s, ...A[j].s])); })(0, [], new Set());
+      if (hit) return hit;
+    }
+    return null;
+  }
+  // can it be done by reasoning alone? how hard: the deepest step needed
+  function reason(n, g, lv) { const H = Array.from({ length: n * n }, (_, q) => hits(n, g, q)), U = units(n, g), can = Array(n * n).fill(true), on = Array(n * n).fill(false); let k = 0, deep = 0, near = 0; for (;;) { const s = step(n, g, can, on, lv, H, U); if (!s || s.t === 'stuck') return null; if (s.t === 'only') { on[s.put] = true; can[s.put] = false; H[s.put].forEach(q => { can[q] = false; }); if (++k === n) return { deep, near }; } else { if (s.t === 'share') deep = Math.max(deep, s.m); if (s.t !== 'share') near++; s.x.forEach(q => { can[q] = false; }); } } }
+  const around = (n, q) => { const y = q / n | 0, x = q % n, o = []; if (y) o.push(q - n); if (y < n - 1) o.push(q + n); if (x) o.push(q - 1); if (x < n - 1) o.push(q + 1); return o; };
+  const whole = (n, g, r) => { const c = []; g.forEach((v, q) => { if (v === r) c.push(q); }); const s = new Set([c[0]]), w = [c[0]]; while (w.length) for (const p of around(n, w.pop())) if (g[p] === r && !s.has(p)) { s.add(p); w.push(p); } return s.size === c.length; };
+  function attempt(n, lv, R) {
+    const ri = k => R() * k | 0; let at;
+    do { at = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = ri(i + 1); [at[i], at[j]] = [at[j], at[i]]; } } while (at.some((x, i) => i && Math.abs(x - at[i - 1]) < 2));
+    const g = Array(n * n).fill(-1), W = at.map(() => .25 + R() * R() * 3); at.forEach((x, y) => { g[y * n + x] = y; });
+    for (let left = n * n - n; left;) { const E = []; let sum = 0; g.forEach((r, q) => { if (r < 0) return; around(n, q).forEach(p => { if (g[p] < 0) { E.push([p, r]); sum += W[r]; } }); }); let k = R() * sum; for (const [p, r] of E) if ((k -= W[r]) <= 0) { g[p] = r; left--; break; } }
+    // while there is another way to fill it, give a place of that other way to a neighbouring corner
+    for (let i = 0; i < 160; i++) {
+      const s = solve(n, g).find(s => s.some((x, y) => x !== at[y])); if (!s) return { g, at };
+      const c = s.map((x, y) => y * n + x).filter((q, y) => s[y] !== at[y]), q = c[ri(c.length)], r = g[q], to = [...new Set(around(n, q).map(p => g[p]))].filter(v => v !== r); if (!to.length) continue;
+      g[q] = to[ri(to.length)]; if (!whole(n, g, r)) g[q] = r;
+    }
+    return null;
+  }
+  function make(l, R = Math.random, ms = 900) {
+    const n = SZ[l], t0 = Date.now(); let best = null, tries = 0;
+    for (;;) { tries++; const a = attempt(n, l, R), s = a && reason(n, a.g, HARD[l]); if (s) { const p = { n, g: a.g, at: a.at, deep: s.deep, near: s.near, tries }; const good = l === 0 || s.deep >= 2 || (l === 1 && s.near >= 6); if (good) return p; best = best || p; } if (best && Date.now() - t0 > ms) return best; }
+  }
+  return { SZ, HARD, units, hits, solve, step, reason, make };
+})();
+// ---------- the game ----------
+if (typeof document !== 'undefined') {
+const $ = id => document.getElementById(id), fr = KIT.lang === 'fr', EASY = KIT.easy, KEY = 'coin-game', H = document.documentElement, { SZ } = COIN;
+// whose animal: beast in who.js (name, she, face, whole). Without one, a plain cat drawn here
+const PLAIN = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 88"><path d="M14 88Q4 50 14 6L38 22Q50 18 62 22L86 6Q96 50 86 88Z" fill="#4c566a"/><circle cx="34" cy="48" r="8" fill="#ebcb8b"/><circle cx="66" cy="48" r="8" fill="#ebcb8b"/><circle cx="34" cy="48" r="4" fill="#111"/><circle cx="66" cy="48" r="4" fill="#111"/><path d="M44 60h12l-6 7z" fill="#e58f8b"/></svg>');
+const B = Object.assign({ name: fr ? 'chat' : 'cat', she: false, face: PLAIN, whole: PLAIN }, KIT.who.beast), N = B.name, un = B.she ? 'une' : 'un', Un = B.she ? 'Une' : 'Un', el = B.she ? 'a' : 'y', seul = B.she ? 'seule' : 'seul';
+const T = fr ? {
+  size: 'Change la grandeur', clr: 'Efface tout', newg: 'Une autre grille', undo: 'Annule', hint: 'Aide-moi', go: 'Fais-le pour moi', start: `${Un} ${N} par rangée, par colonne pis par couleur.`, next: n => n === 1 ? `Y en reste ${un}.` : `Y en reste ${n}.`, wait: 'J’prépare ta grille…',
+  lev: 'Choisis ta grandeur', lv: ['Facile', 'Moyen', 'Difficile'], by: n => `${n} par ${n}`, under: 'Grille commencée', no: 'Laisse faire', won: 'Bravo !', wonP: k => k === 1 ? 'Ta première grille de cette grandeur-là !' : `${k} grilles réussies de cette grandeur-là.`, again: 'Une autre', close: 'Ferme',
+  taken: { row: `Y a déjà ${un} ${N} dans cette rangée-là.`, col: `Y a déjà ${un} ${N} dans cette colonne-là.`, reg: `Y a déjà ${un} ${N} dans cette couleur-là.`, near: `Trop proche de l’autre ${N}.` },
+  full: { row: 'Y a pus de place dans cette rangée-là.', col: 'Y a pus de place dans cette colonne-là.', reg: 'Y a pus de place dans cette couleur-là.' },
+  wrong: `${B.she ? 'Celle-là est' : 'Celui-là est'} pas à la bonne place.`, wrongX: 'Le X est de trop ici.',
+  only: { row: 'Reste rien qu’une place dans cette rangée-là.', col: 'Reste rien qu’une place dans cette colonne-là.', reg: 'Reste rien qu’une place dans cette couleur-là.' },
+  inn: (u, w) => `Dans ${u}, ça va être dans ${w}. Donc pas dans les cases encerclées.`, near: (u) => `${Un} ${N} dans ${B.she ? 'une' : 'une'} case encerclée laisserait pus de place dans ${u}.`,
+  share: (m, a, b) => `Ces ${m === 2 ? 'deux' : 'trois'} ${a}-là prennent ${m === 2 ? 'deux' : 'trois'} ${b}. Pas de ${N} dans les cases encerclées.`,
+  one: { row: 'cette rangée-là', col: 'cette colonne-là', reg: 'cette couleur-là' }, tw: { row: 'une seule rangée', col: 'une seule colonne', reg: 'une seule couleur' }, many: { row: 'rangées', col: 'colonnes', reg: 'couleurs' }
+} : {
+  size: 'Change size', clr: 'Clear the board', newg: 'New board', undo: 'Undo', hint: 'Help me', go: 'Do it for me', start: `One ${N} in each row, column and colour.`, next: n => `${n} to go.`, wait: 'Getting your board ready…',
+  lev: 'Which size?', lv: ['Easy', 'Medium', 'Hard'], by: n => `${n} by ${n}`, under: 'Board under way', no: 'Cancel', won: 'Well done!', wonP: k => k === 1 ? 'Your first board of that size!' : `${k} boards done at that size.`, again: 'Another one', close: 'Close',
+  taken: { row: `There is already a ${N} in that row.`, col: `There is already a ${N} in that column.`, reg: `There is already a ${N} in that colour.`, near: `Too close to the other ${N}.` },
+  full: { row: 'No room left in that row.', col: 'No room left in that column.', reg: 'No room left in that colour.' },
+  wrong: 'That one is in the wrong place.', wrongX: 'The X here should go.',
+  only: { row: 'Only one place left in that row.', col: 'Only one place left in that column.', reg: 'Only one place left in that colour.' },
+  inn: (u, w) => `In ${u}, it has to be in ${w}. So not in the ringed squares.`, near: u => `A ${N} in a ringed square would leave no room in ${u}.`,
+  share: (m, a, b) => `These ${m === 2 ? 'two' : 'three'} ${a} fill ${m === 2 ? 'two' : 'three'} ${b}. No ${N} in the ringed squares.`,
+  one: { row: 'this row', col: 'this column', reg: 'this colour' }, tw: { row: 'a single row', col: 'a single column', reg: 'a single colour' }, many: { row: 'rows', col: 'columns', reg: 'colours' }
+};
+H.classList.toggle('nord', KIT.nord);
+for (const k of ['size', 'clr', 'newg', 'undo', 'hint']) $(k).textContent = T[k];
+$('lh').textContent = T.lev; $('lx').textContent = T.no; $('eh').textContent = T.won; $('e1').textContent = T.again; $('e2').textContent = T.close; $('ei').src = B.whole;
+// ten colours, none of them pink, that stay apart from one another
+const Q = ['#86b6dc', '#ecca74', '#96bf78', '#e0935f', '#ad97da', '#5fb5a6', '#e2cfae', '#aab3c0', '#d3dc72', '#9c7a61'], rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), far = (a, b) => { const p = rgb(a), q = rgb(b); return Math.hypot((p[0] - q[0]) * .55, (p[1] - q[1]) * .8, (p[2] - q[2]) * .45); };
+// neighbours get the colours that differ most: the best of many draws
+function colours(n, g) { const E = new Set(); g.forEach((r, q) => { if (q % n < n - 1 && g[q + 1] !== r) E.add(Math.min(r, g[q + 1]) * 10 + Math.max(r, g[q + 1])); if (q + n < n * n && g[q + n] !== r) E.add(Math.min(r, g[q + n]) * 10 + Math.max(r, g[q + n])); }); let best = null, d = -1; for (let t = 0; t < 400; t++) { const p = Q.map((_, i) => i); for (let i = 9; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [p[i], p[j]] = [p[j], p[i]]; } let m = 1e9; for (const e of E) m = Math.min(m, far(Q[p[e / 10 | 0]], Q[p[e % 10]])); if (m > d) { d = m; best = p.slice(0, n); } } return best; }
+
+// S: l level, n size, g the corner of each place, at the answer, q the colours, m what the player put (0 nothing, 1 cross, 2 animal), h moves to take back
+let S = null, tip = null, flash = [], C = 40, hits = [], U = [], busy = false, endT = 0, flT = 0;
+const store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, save = () => store(KEY, JSON.stringify(S)), say = t => { $('m').textContent = t; };
+const good = s => !!s && SZ[s.l] === s.n && ['g', 'm'].every(k => Array.isArray(s[k]) && s[k].length === s.n * s.n) && Array.isArray(s.at) && s.at.length === s.n && Array.isArray(s.q) && Array.isArray(s.h);
+const read = k => { try { const s = JSON.parse(localStorage.getItem(k)); return good(s) ? s : null; } catch (e) { return null; } };
+const done = s => s.m.filter(v => v === 2).length === s.n, under = s => !!s && !done(s) && s.m.some(v => v);
+const X = () => [...$('b').querySelectorAll('.x')];
+function open(s) { clearTimeout(endT); S = s; tip = null; flash = []; hits = S.g.map((_, q) => COIN.hits(S.n, S.g, q)); U = COIN.units(S.n, S.g); $('b').innerHTML = S.g.map(() => '<div class="x"><i></i></div>').join('') + '<svg id="l"></svg>'; H.classList.remove('won'); fit(); tell(); }
+function begin(l) {
+  if (busy) return; busy = true; clearTimeout(endT); say(T.wait); H.classList.remove('won');
+  setTimeout(() => { const p = COIN.make(l, Math.random, l === 2 ? 500 : 300); busy = false; open({ l, n: p.n, g: p.g, at: p.at, q: colours(p.n, p.g), m: Array(p.n * p.n).fill(0), h: [] }); save(); }, 40);
+}
+const ruled = () => { const o = new Set(); S.m.forEach((v, q) => { if (v === 2) hits[q].forEach(p => o.add(p)); }); return o; };
+function draw() {
+  const off = ruled(), see = tip && new Set(tip.see), what = tip && new Set(tip.what); $('b').classList.toggle('hint', !!tip);
+  X().forEach((e, q) => { const c = 'x' + (S.m[q] === 1 ? ' no' : '') + (off.has(q) ? ' off' : '') + (see?.has(q) ? ' see' : '') + (what?.has(q) ? tip.bad ? ' bad' : ' do' : '') + (flash.includes(q) ? ' bad' : ''); if (e.className !== c) e.className = c; const im = e.querySelector('img'); if (S.m[q] === 2 && !im) e.insertAdjacentHTML('beforeend', `<img src="${B.face}" alt="${N}">`); else if (S.m[q] !== 2 && im) im.remove(); });
+  $('info').textContent = `${T.lv[S.l]} · ${T.by(S.n)}`; $('undo').disabled = !S.h.length || done(S); $('hint').disabled = done(S); $('clr').disabled = !S.m.some(v => v) || done(S); $('newg').toggleAttribute('data-ask', under(S)); $('hint').textContent = tip ? T.go : T.hint;
+}
+// the line above the board: a corner with no place left first, otherwise how many remain
+function tell() {
+  const off = ruled(), k = S.n - S.m.filter(v => v === 2).length, dead = U.find(u => !u.c.some(q => S.m[q] === 2) && u.c.every(q => S.m[q] === 1 || off.has(q))); flash = []; clearTimeout(flT);
+  if (dead) { say(T.full[dead.k]); flash = dead.c; } else say(k === S.n ? T.start : k ? T.next(k) : T.won); draw();
+}
+const keep = () => { S.h.push(S.m.join('')); if (S.h.length > 200) S.h.shift(); };
+function after() { tip = null; tell(); save(); if (done(S)) { const k = (+KIT.get('coin-won-' + S.l, 0) || 0) + 1; store('coin-won-' + S.l, k); S.h = []; save(); H.classList.add('won'); draw(); $('ep').textContent = T.wonP(k); KIT.fin(1); endT = setTimeout(() => $('end').classList.add('on'), 1500); } }
+// a press: nothing, a cross, the animal, nothing again
+function tap(q) {
+  if (done(S)) return; if (tip) { tip = null; draw(); }
+  if (S.m[q] !== 2) { const by = S.m.findIndex((v, p) => v === 2 && hits[p].includes(q));
+    if (by >= 0) { if (S.m[q] === 1) { keep(); S.m[q] = 0; } const n = S.n, k = S.g[q] === S.g[by] ? 'reg' : (q / n | 0) === (by / n | 0) ? 'row' : q % n === by % n ? 'col' : 'near'; tell(); say(T.taken[k]); flash = [by]; draw(); save(); clearTimeout(flT); flT = setTimeout(tell, 2600); return; } }
+  keep(); S.m[q] = (S.m[q] + 1) % 3; after();
+}
+$('undo').onclick = () => { if (!S.h.length || done(S)) return; S.m = [...S.h.pop()].map(Number); tip = null; tell(); save(); };
+$('clr').onclick = () => { if (done(S) || busy) return; keep(); S.m = S.m.map(() => 0); after(); };
+$('newg').onclick = $('e1').onclick = () => { $('end').classList.remove('on'); begin(S.l); }; $('e2').onclick = () => $('end').classList.remove('on');
+// ---------- help: first it shows where to look and why; pressed again, it does it ----------
+$('hint').onclick = () => {
+  if (done(S) || busy) return; clearTimeout(flT); flash = [];
+  if (tip) { const t = tip; keep(); if (t.put !== undefined) S.m[t.put] = 2; else if (t.bad) t.what.forEach(q => { S.m[q] = 0; }); else t.what.forEach(q => { S.m[q] = 1; }); return after(); }
+  const n = S.n, right = q => S.at[q / n | 0] === q % n, w = S.m.findIndex((v, q) => v === 2 && !right(q));
+  if (w >= 0) tip = { bad: true, what: [w], see: [w], say: T.wrong };
+  else { const x = S.m.findIndex((v, q) => v === 1 && right(q)); if (x >= 0) tip = { bad: true, what: [x], see: [x], say: T.wrongX }; }
+  if (!tip) {
+    const off = ruled(), can = S.m.map((v, q) => !v && !off.has(q)), on = S.m.map(v => v === 2), s = COIN.step(n, S.g, can, on, 3, hits, U);
+    if (s && s.t === 'only') tip = { put: s.put, what: [s.put], see: s.u.c, say: T.only[s.u.k] };
+    else if (s && s.t === 'in') tip = { what: s.x, see: [...s.u.c, ...s.x], say: T.inn(T.one[s.u.k], T.tw[s.w.k]) };
+    else if (s && s.t === 'near') tip = { what: s.x, see: [...s.u.c, ...s.x], say: T.near(T.one[s.u.k]) };
+    else if (s && s.t === 'share') tip = { what: s.x, see: [...s.us.flatMap(u => u.c), ...s.x], say: T.share(s.m, T.many[s.a], T.many[s.b]) };
+    else { const y = S.at.findIndex((x, y) => S.m[y * n + x] !== 2), q = y * n + S.at[y]; tip = { put: q, what: [q], see: U[2 * n + S.g[q]].c, say: T.only.reg }; }
+  }
+  say(tip.say); draw();
+};
+// each size keeps its own board
+$('size').onclick = () => { if (busy) return; clearTimeout(endT); $('end').classList.remove('on'); document.querySelectorAll('.lv').forEach((b, i) => { const s = S.l === i ? S : read(KEY + '-' + i); b.innerHTML = `${T.lv[i]}, ${T.by(SZ[i])}<small>${under(s) ? T.under : '\u00a0'}</small>`; b.classList.toggle('cur', S.l === i); }); $('lev').classList.add('on'); };
+document.querySelectorAll('.lv').forEach((b, l) => { b.onclick = () => { $('lev').classList.remove('on'); if (S.l === l) { if (done(S)) begin(l); return; } store(KEY + '-' + S.l, JSON.stringify(S)); const s = read(KEY + '-' + l); if (!s || done(s)) return begin(l); open(s); save(); }; });
+$('lx').onclick = () => $('lev').classList.remove('on');
+
+// ---------- the hand: a press counts where it began, even if the stick slides a little. Without easy touch, sliding over empty places puts crosses ----------
+let d = null, last = 0, lastQ = -1;
+const at = e => { const r = $('b').getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / C), y = Math.floor((e.clientY - r.top) / C); return x >= 0 && y >= 0 && x < S.n && y < S.n ? y * S.n + x : -1; };
+$('b').addEventListener('pointerdown', e => { if (d || busy || !S || !e.isPrimary || e.button > 0 || document.querySelector('.dlg.on,.k-ask')) return; const q = at(e); if (q >= 0) d = { id: e.pointerId, q, x: e.clientX, y: e.clientY }; });
+addEventListener('pointermove', e => {
+  if (!d || e.pointerId !== d.id || EASY || done(S)) return; const q = at(e); if (!d.go) { if (q === d.q || Math.hypot(e.clientX - d.x, e.clientY - d.y) < C * .5) return; d.go = true; d.off = ruled(); tip = null; if (S.m[d.q] === 0 && !d.off.has(d.q)) { keep(); d.kept = true; S.m[d.q] = 1; } }
+  if (q >= 0 && S.m[q] === 0 && !d.off.has(q)) { if (!d.kept) { keep(); d.kept = true; } S.m[q] = 1; } tell();
+});
+addEventListener('pointerup', e => { if (!d || e.pointerId !== d.id) return; const p = d; d = null; if (p.go) return save(); if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 110) return;
+  // with easy touch, a second knock on the same place within a third of a second is the stick bouncing, not a second press
+  const t = Date.now(), bounce = t - last < (EASY ? 350 : 40) && p.q === lastQ; if (bounce) return; last = t; lastQ = p.q; tap(p.q); });
+addEventListener('pointercancel', e => { if (d && e.pointerId === d.id) d = null; });
+document.addEventListener('touchmove', e => { if (e.target.closest('#g')) e.preventDefault(); }, { passive: false });
+
+function fit() {
+  if (!S) return; const w = $('g').clientWidth, h = $('g').clientHeight, small = Math.min(w, h) < 540, n = S.n, mh = small ? (h < 420 ? 34 : 54) : 66, M = $('m').style;
+  C = Math.floor(Math.min(w - (small ? 12 : 28), h - mh - (small ? 22 : 34)) / n); const full = C * n; M.width = Math.max(full, Math.min(w - 12, small ? 340 : 560)) + 'px'; M.height = mh + 'px'; M.fontSize = (small ? (h < 420 ? 14 : 16.500) : 22) + 'px';
+  const b = $('b').style; b.width = b.height = full + 'px'; b.fontSize = C + 'px';
+  X().forEach((e, q) => { e.style.cssText = `left:${q % n * C}px;top:${(q / n | 0) * C}px;width:${C}px;height:${C}px;--q:${Q[S.q[S.g[q]]]}`; });
+  // thin lines between places, thick ones between corners: the corners can be told apart without the colours
+  let thin = '', thick = ''; const L = (a, x, y, u, v) => { const s = `M${x * C} ${y * C}L${u * C} ${v * C}`; if (a) thick += s; else thin += s; };
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = y * n + x; if (x < n - 1) L(S.g[q] !== S.g[q + 1], x + 1, y, x + 1, y + 1); if (y < n - 1) L(S.g[q] !== S.g[q + n], x, y + 1, x + 1, y + 1); }
+  const k = Math.max(3, Math.round(C * .06)); $('l').setAttribute('viewBox', `0 0 ${full} ${full}`); $('l').innerHTML = `<path d="${thin}" stroke="var(--edge)" stroke-opacity=".28" stroke-width="1.500"/><path d="${thick}" stroke="var(--edge)" stroke-width="${k}" stroke-linecap="round"/><rect x="${k / 2}" y="${k / 2}" width="${full - k}" height="${full - k}" rx="${10 - k / 2}" fill="none" stroke="var(--edge)" stroke-width="${k}"/>`; draw();
+}
+addEventListener('resize', fit); addEventListener('kit-hand', () => setTimeout(fit)); document.fonts?.ready.then(fit);
+{ const s = read(KEY); if (s) open(s); else begin(0); }
+}
+</script>
+</body>
+</html>
