@@ -837,7 +837,7 @@ window.claude={hot:{snapshot:f=>{take=f},ready:start=>{let d={};try{d=JSON.parse
   function order(){
     if (!(window.KIT && KIT.railed)) return;
     var column = parent.matchMedia('(orientation:landscape) and (min-width:900px),(orientation:portrait) and (min-width:700px)').matches;
-    document.documentElement.classList.toggle('beside', column);
+    document.documentElement.classList.toggle('beside', column); document.documentElement.classList.toggle('upright', column && parent.innerHeight > parent.innerWidth);
     var ids = column ? ['b-rot','b-left','b-right','b-drop'] : KIT.hand === 'left' ? ['b-rot','b-right','b-left','b-drop'] : ['b-rot','b-left','b-right','b-drop'];
     var now = [].map.call($('pad').children, function(b){ return b.id; }).filter(function(id){ return id !== 'b-down'; });
     if (now.join() !== ids.join()) ids.forEach(function(id){ $('pad').appendChild($(id)); });
@@ -917,6 +917,14 @@ html.railed .over .ghost{color:#fff!important;border-color:#fff!important}
   html.railed .stats > div{padding:1px 4px}html.railed .k{font-size:14px!important}html.railed .v{font-size:22px}html.railed .stats > .next{padding:4px;margin-bottom:6px}
   html.railed .over{position:fixed;z-index:5;gap:8px;padding:6px}html.railed .over h2{font-size:26px}html.railed .over p{display:none}html.railed .over button{min-height:48px}
 }
+/* an iPad upright: the numbers in a row, then the board under them, down to the foot of the big button */
+html.railed.g-blockfall.beside.upright{--strip:104px;--wid:min(100vw - 20px,(100vh - var(--strip) - 42px)/2)}
+html.railed.beside.upright .app{padding:12px 8px 18px;gap:12px 10px;justify-content:center;align-content:end;grid-template-columns:repeat(4,calc((var(--wid) - 30px)/4))!important;grid-template-rows:var(--strip) auto!important;grid-template-areas:"next score lines level" "well well well well"!important}
+html.railed.beside.upright.turned .app{grid-template-columns:repeat(3,calc((var(--wid) - 20px)/3))!important;grid-template-areas:"score lines level" "well well well"!important}
+html.railed.beside.upright .stats > div{margin:0!important;border-radius:14px!important;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;overflow:hidden}
+html.railed.beside.upright .stats > .next{align-self:stretch}html.railed.beside.upright.turned .stats > .next{display:none}html.railed.beside.upright .k{font-size:18px!important}html.railed.beside.upright .v{font-size:clamp(30px,7vw,46px)}
+html.railed.beside.upright #lvb{display:grid;grid-template:"k v" auto "c c" auto / auto auto;gap:0 8px;align-content:center;justify-content:center;align-items:center}
+html.railed.beside.upright #lvb .k{grid-area:k}html.railed.beside.upright #lvb .v{grid-area:v}html.railed.beside.upright #lvb .ch{grid-area:c;font-size:clamp(13px,2.7vw,17px);text-align:center;white-space:nowrap}
 /* the level: a card that is also a button */
 #lvb{cursor:pointer}
 html.railed #lvb{background:var(--k-acc)!important;color:var(--k-onacc);border-radius:14px!important;margin-top:12px;box-shadow:0 4px 0 rgba(0,0,0,.28);touch-action:manipulation}

@@ -147,6 +147,7 @@ body{font-size:19px;line-height:1.4;overflow:hidden}
 @media(orientation:landscape) and (min-width:900px){#r-often.many{gap:12px}#r-often.many button{min-height:64px}#rail:has(#r-often.many) .pat{font-size:17px;line-height:1.25;padding:8px}}
 @media not all and (orientation:landscape) and (min-width:900px){#r-often.many{gap:10px}#r-often.many button{font-size:19px;padding:0 2px}#r-often.many button.main{flex:1.5 1 0}}
 #rail #r-often button.sym{font-size:44px;line-height:1;font-weight:700}
+.arw{width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.22em;pointer-events:none}.sym .arw{display:block;margin:auto}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* a phone on its side: the same rail, smaller, so the game keeps the full height */
 @media(orientation:landscape) and (max-width:899px) and (max-height:520px){
 #room{--rail:176px;grid-template-columns:var(--rail) minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"rail game"}
@@ -225,7 +226,7 @@ button{touch-action:none}
   </div>
 </section>
 <div class="dlg" id="rules" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="rh"><div id="rt"><h2 id="rh"></h2><p class="goal" id="rg"></p><div id="rd"></div><ol id="rl"></ol></div><div class="two"><button id="ok"></button><button id="okx" class="plain"></button></div></div></div>
-<div class="dlg" id="sets" hidden><div class="box" role="dialog" aria-modal="true"><div><h2 id="sh"></h2><button class="hand" id="hand"></button><button id="colr"></button><button id="skin"></button><button id="easy"></button><button id="who0"></button><button id="lang"></button><button id="tuto"></button><button id="inst" hidden></button><p class="ver" id="ver" data-v="2026-12-28.5041"></p></div><button id="sx"></button></div></div>
+<div class="dlg" id="sets" hidden><div class="box" role="dialog" aria-modal="true"><div><h2 id="sh"></h2><button class="hand" id="hand"></button><button id="colr"></button><button id="skin"></button><button id="easy"></button><button id="who0"></button><button id="lang"></button><button id="tuto"></button><button id="inst" hidden></button><p class="ver" id="ver" data-v="2026-12-28.5042"></p></div><button id="sx"></button></div></div>
 <div class="dlg say" id="say" hidden><div class="box" role="dialog" aria-modal="true"><div><p class="who" id="sayw"></p><p id="sayp"></p><div id="sayx"></div></div><div class="two"><button id="sayb"></button><button id="sayc" class="plain"></button></div></div></div>
 <div id="up" hidden aria-hidden="true"><svg viewBox="0 0 60 90" width="60" height="90"><path d="M30 4 56 34H40V86H20V34H4Z" fill="#ffcc00" stroke="#1a1400" stroke-width="4" stroke-linejoin="round"/></svg></div>
 
@@ -239,7 +240,7 @@ const side = () => fr ? (hand === 'left' ? 'gauche' : 'droite') : hand;
 const W = fr
   ? { out: 'Menu', how: 'Règles', ok: 'Ferme', set: 'Réglages', close: 'Ferme', hand: () => `Main : ${side()}`, look: 'Apparence', skins: { auto: 'auto', day: 'jour', night: 'nuit' }, easy: v => `Toucher facile : ${v ? 'oui' : 'non'}`, other: 'Langue / Language : français', tuto: KIT.who.by === '' ? 'Revois l’accueil' : 'Revois le mot de Pat', name: 'Ton nom', cancel: 'Annule', inst: 'Installe l’arcade' }
   : { out: 'Menu', how: 'Rules', ok: 'Close', set: 'Settings', close: 'Close', hand: () => `Hand: ${side()}`, look: 'Look', skins: { auto: 'auto', day: 'day', night: 'night' }, easy: v => `Easy touch: ${v ? 'on' : 'off'}`, other: 'Language / Langue: English', tuto: KIT.who.by === '' ? 'See the welcome again' : 'See Pat’s note again', name: 'Your name', cancel: 'Cancel', inst: 'Install the arcade' };
-const ED = {"n": 18, "fr": "Les blocs : Drop demande avant, pis ça tombe rien qu’à partir du niveau 3.", "en": "Blockfall: the pieces only fall from level 3, and slowly."};
+const ED = {"n": 19, "fr": "Les blocs : le jeu est plus gros quand tu tiens l’iPad debout.", "en": "Blockfall: a bigger board when the iPad is upright."};
 const { RULES, EASY } = ARCADE_RULES(fr), FRR = fr ? null : ARCADE_RULES(true).RULES; if (FRR) for (const id of KIT.who.frGames || []) RULES[id] = FRR[id];
 
 // ---------- the front page ----------
@@ -468,6 +469,13 @@ function press(el) {
   if (el.matches('[data-act]')) { const o = { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch', isPrimary: true }, w = frame.contentWindow; el.dispatchEvent(new w.PointerEvent('pointerdown', o)); el.dispatchEvent(new w.PointerEvent('pointerup', o)); }
   else frame.contentWindow.KIT.press(el);
 }
+// the arrows are drawn: Safari and Chromium do not have the same ones in their letters
+const ARROWS = { '←': '<path d="M52 32H13M29 15 12 32l17 17"/>', '→': '<path d="M12 32h39M35 15l17 17-17 17"/>', '↻': '<path d="M50 34a18 18 0 1 1-6-15"/><path d="M46 7v14H32"/>' };
+function draw(b, t) {
+  const p = ARROWS[t[0]]; if (!p) { b.textContent = t; return; }
+  const s = document.createElement('span'); s.className = t.length > 2 ? '' : 'vh'; s.textContent = t.length > 2 ? t.slice(1) : t;
+  b.innerHTML = `<svg class="arw" viewBox="0 0 64 64" aria-hidden="true">${p}</svg>`; b.append(s);
+}
 function scan() {
   raf = 0; if (!frame) return; let d; try { d = frame.contentDocument; } catch (e) { return; } if (!d || !d.body) return;
   const els = [...d.querySelectorAll('[data-rail]')];
@@ -477,7 +485,7 @@ function scan() {
   }
   let n = 0;
   for (const { el, kind, b } of mirrors) {
-    const t = el.dataset.railLabel || el.textContent.trim(); if (b.textContent !== t) b.textContent = t;
+    const t = el.dataset.railLabel || el.textContent.trim(); if (b.dataset.t !== t) { b.dataset.t = t; b.innerHTML = ''; draw(b, t); }
     b.hidden = off(el); if (kind === 'info') continue; b.classList.toggle('sym', t.length <= 2); if (kind === 'often' && !b.hidden) n++;
     b.disabled = el.disabled; b.classList.toggle('on', el.getAttribute('aria-pressed') === 'true' || (el.hasAttribute('data-rail-on') && el.classList.contains('on'))); b.classList.toggle('main', el.hasAttribute('data-rail-main')); b.classList.toggle('word', !!el.dataset.railLabel); b.classList.toggle('act', el.matches('[data-act]'));
   }
