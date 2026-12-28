@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr" class="g-dix-par-dix" data-words="own">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dix par dix</title>
+<link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="kit.css">
+<script src="who.js"></script><script src="kit.js"></script>
+</head>
+<body>
+<style>
+html.g-dix-par-dix{--bw:#0c2f2d;--hole:#174642}
+html.g-dix-par-dix[data-skin=night]{--bw:#0b1620;--hole:#182836}
+@media (prefers-color-scheme:dark){html.g-dix-par-dix[data-skin=auto]{--bw:#0b1620;--hole:#182836}}
+html.nord.g-dix-par-dix[data-skin]{--bw:#2b303b;--hole:#3f4757}html.nord.g-dix-par-dix[data-skin=night]{--bw:#1d2129;--hole:#303745}
+@media (prefers-color-scheme:dark){html.nord.g-dix-par-dix[data-skin=auto]{--bw:#1d2129;--hole:#303745}}
+body{overflow:hidden;display:flex;flex-direction:column}
+header{width:100%;flex:none}.railed header{display:none}
+/* every size here is worked out in fit(), in pixels: no width depends on a height in the style sheet */
+#g{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:16px;touch-action:none;overflow:hidden}
+html[data-hand=right] #g{flex-direction:row-reverse}
+#b{flex:none;position:relative;display:grid;background:var(--bw);border-radius:14px;box-shadow:0 0 0 2px var(--k-line),0 8px 24px var(--k-shade);touch-action:none}
+.x{border-radius:14%;background:var(--hole);position:relative}
+.x.q,.u{background:var(--q);box-shadow:inset 0 .09em 0 rgba(255,255,255,.4),inset 0 -.1em 0 rgba(0,0,0,.24)}
+.q0{--q:var(--b4,#8fce5a)}.q1{--q:var(--b2,#ffcc00)}.q2{--q:var(--b1,#7fd3c6)}.q3{--q:var(--b6,#f59a3e)}.q4{--q:var(--b5,#5fa8ee)}.q5{--q:var(--b7,#b79cf0)}.q6{--q:var(--b3,#fffdf6)}
+/* the piece shown before it lands: its own colour, paler, with a white edge */
+.x.gh{background:linear-gradient(rgba(12,20,25,.4),rgba(12,20,25,.4)),var(--q);box-shadow:inset 0 0 0 .1em #fff}
+.x.will::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 .1em #fff;background:rgba(255,255,255,.28)}
+.x.bad{box-shadow:inset 0 0 0 .1em var(--badc,#ff8d85)!important}
+.x.gone{animation:gone .5s ease-in forwards}
+@keyframes gone{30%{transform:scale(1.08);filter:brightness(1.35)}100%{transform:scale(0);opacity:0}}
+.x.new{animation:land .2s ease-out}
+@keyframes land{from{transform:scale(.8)}}
+#side{flex:none;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+#sc{display:flex;gap:10px}
+#sc div{flex:1;background:var(--k-well);border-radius:12px;padding:4px 6px;text-align:center}
+#sc span{display:block;font-size:17px;line-height:1.2;color:var(--k-dim)}#sc b{display:block;font:700 34px/1.05 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+#m{margin:0;font-size:20px;line-height:1.2;font-weight:600;min-height:2.4em;display:grid;place-items:center;text-align:center}
+#tray{display:flex;flex-direction:column;gap:10px}
+.p{position:relative;flex:none;border-radius:14px;background:var(--bw);border:4px solid transparent;cursor:pointer;touch-action:none}
+.p.sel{border-color:var(--k-acc);background:var(--hole)}.p.none{opacity:.45;cursor:default}.p.no .u{opacity:.35}
+.u{position:absolute;border-radius:14%}
+.p.held .u{opacity:.25}
+#fly{position:fixed;left:0;top:0;pointer-events:none;z-index:40;opacity:.8}
+.box .lv{display:block;width:100%;min-height:68px;margin-bottom:12px;font-size:24px;touch-action:none}.box .lv small{display:block;font-weight:500;font-size:17px;color:var(--dim)}
+.box .lv.cur,.box .lv.cur small{color:var(--k-onacc)}.dlg .box .lv.cur{background:var(--k-acc);border-color:var(--k-acc)}.box .row button{min-height:64px;touch-action:none}
+/* upright: the pieces under the board */
+.up #g,html[data-hand=right].up #g{flex-direction:column-reverse;gap:10px}
+.up #side{flex-direction:column-reverse}.up #tray{flex-direction:row}
+.up #top{display:flex;align-items:center;gap:10px}.up #sc{flex:0 0 46%}.up #m{flex:1;min-height:2.4em}
+.small #sc span{font-size:14px}.small #sc b{font-size:24px}.small #m{font-size:16px}
+</style>
+<header><span id="info" data-rail="info"></span><div class="btns"><button id="size" data-rail="rare"></button><button id="newg" data-rail="rare"></button><button id="undo" class="main" data-rail="often" data-rail-main></button></div></header>
+<main id="g"><div id="side"><div id="top"><div id="sc"><div><span id="ls"></span><b id="s">0</b></div><div><span id="lr"></span><b id="r">0</b></div></div><p id="m" aria-live="polite"></p></div><div id="tray"></div></div><div id="b"></div></main>
+<div class="dlg" id="lev"><div class="box"><h2 id="lh"></h2><button class="lv"></button><button class="lv"></button><div class="row"><button id="lx"></button></div></div></div>
+<div class="dlg" id="end"><div class="box"><h2 id="eh"></h2><p id="ep"></p><div class="row"><button class="go" id="e1"></button><button id="e2"></button></div></div></div>
+<script>
+// ---------- the rules (no page code here) ----------
+const DIX = (() => {
+  // the pieces as they are dealt, never turned: [rows, colour, how often in Easy, how often in Normal]
+  const P = [
+    [['1'], 0, 5, 2],
+    [['11'], 1, 4, 3], [['1', '1'], 1, 4, 3],
+    [['111'], 2, 4, 3], [['1', '1', '1'], 2, 4, 3],
+    [['1111'], 3, 1, 2], [['1', '1', '1', '1'], 3, 1, 2],
+    [['11111'], 4, .3, 2], [['1', '1', '1', '1', '1'], 4, .3, 2],
+    [['11', '11'], 1, 6, 6], [['111', '111', '111'], 6, .4, 2],
+    [['10', '11'], 5, 2, 2], [['01', '11'], 5, 2, 2], [['11', '10'], 5, 2, 2], [['11', '01'], 5, 2, 2],
+    [['100', '100', '111'], 3, .3, 1], [['001', '001', '111'], 3, .3, 1], [['111', '100', '100'], 3, .3, 1], [['111', '001', '001'], 3, .3, 1]
+  ].map(([m, q, e, n]) => { const c = []; m.forEach((r, y) => [...r].forEach((v, x) => { if (v === '1') c.push([y, x]); })); return { h: m.length, w: m[0].length, c, q, f: [e, n] }; });
+  const sum = [0, 1].map(l => P.reduce((s, p) => s + p.f[l], 0));
+  // the next pieces follow from the seed, so taking a move back never changes what comes
+  const rnd = g => { g.r = (g.r + 0x6D2B79F5) | 0; let t = Math.imul(g.r ^ (g.r >>> 15), 1 | g.r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const draw = g => { let k = rnd(g) * sum[g.l]; for (let i = 0; i < P.length; i++) if ((k -= P[i].f[g.l]) < 0) return i; return 0; };
+  const deal = g => { g.t = [draw(g), draw(g), draw(g)]; };
+  // b: 100 places, 0 empty or the colour + 1
+  const fits = (b, i, r, c) => { const p = P[i]; return r >= 0 && c >= 0 && r + p.h <= 10 && c + p.w <= 10 && p.c.every(([y, x]) => !b[(r + y) * 10 + c + x]); };
+  const any = (b, i) => { for (let r = 0; r <= 10 - P[i].h; r++) for (let c = 0; c <= 10 - P[i].w; c++) if (fits(b, i, r, c)) return true; return false; };
+  // the complete rows and columns: how many, and which places they empty
+  const full = b => { const out = new Set(); let n = 0; for (let k = 0; k < 10; k++) { const R = [], C = []; for (let j = 0; j < 10; j++) { R.push(k * 10 + j); C.push(j * 10 + k); } for (const L of [R, C]) if (L.every(q => b[q])) { n++; L.forEach(q => out.add(q)); } } return [n, out]; };
+  const put = (b, i, r, c) => { const o = b.slice(); P[i].c.forEach(([y, x]) => { o[(r + y) * 10 + c + x] = P[i].q + 1; }); return o; };
+  const stuck = g => !g.t.some(i => i >= 0 && any(g.b, i));
+  function fresh(l, r) { const g = { l, b: Array(100).fill(0), t: [], s: 0, r: r === undefined ? Math.random() * 4294967296 | 0 : r, over: false }; deal(g); return g; }
+  // one point a square, then 10, 30, 60, 100... for the lines cleared together
+  function play(g, k, r, c) { const i = g.t[k], b = put(g.b, i, r, c), [n, out] = full(b); g.b = b.map((v, q) => out.has(q) ? 0 : v); g.s += P[i].c.length + 5 * n * (n + 1); g.t[k] = -1; if (g.t.every(x => x < 0)) deal(g); g.over = stuck(g); return { b, n, out }; }
+  return { P, fits, any, full, put, stuck, fresh, play };
+})();
+// ---------- the game ----------
+if (typeof document !== 'undefined') {
+const $ = id => document.getElementById(id), fr = KIT.lang === 'fr', EASY = KIT.easy, KEY = 'dix-game', { P } = DIX, H = document.documentElement;
+const T = fr ? { size: 'Change le niveau', newg: 'Recommence', undo: 'Annule', s: 'Points', r: 'Record', pick: 'Choisis une pièce.', where: 'Pèse sur sa place.', sure: 'Pèse encore pour la mettre là.', bad: 'A rentre pas là.', nofit: 'Celle-là rentre nulle part.', lines: ['Une ligne !', 'Deux lignes !', 'Trois lignes !', 'Quatre lignes !'], many: 'Wow !', lev: 'Choisis ton niveau', lv: [['Facile', 'Moins de grosses pièces'], ['Normal', 'Toutes les pièces']], under: s => `Partie commencée, ${s} point${s > 1 ? 's' : ''}`, no: 'Laisse faire', over: 'Pus de place !', overP: (s, r) => `${s} points. Ton record : ${r}.`, best: s => `${s} points. C’est ton record !`, again: 'Rejoue' }
+  : { size: 'Change level', newg: 'New game', undo: 'Undo', s: 'Score', r: 'Best', pick: 'Choose a piece.', where: 'Tap its place.', sure: 'Tap again to put it there.', bad: 'It does not fit there.', nofit: 'That one fits nowhere.', lines: ['One line!', 'Two lines!', 'Three lines!', 'Four lines!'], many: 'Wow!', lev: 'Which level?', lv: [['Easy', 'Fewer big pieces'], ['Normal', 'All the pieces']], under: s => `Game under way, ${s} point${s > 1 ? 's' : ''}`, no: 'Cancel', over: 'No room left!', overP: (s, r) => `${s} points. Your best: ${r}.`, best: s => `${s} points. Your best yet!`, again: 'Play again' };
+H.classList.toggle('nord', KIT.nord);
+for (const k of ['size', 'newg', 'undo']) $(k).textContent = T[k];
+$('ls').textContent = T.s; $('lr').textContent = T.r; $('lh').textContent = T.lev; $('lx').textContent = T.no; $('eh').textContent = T.over; $('e1').textContent = T.again; $('e2').textContent = T.undo;
+
+// S: the game (see DIX) with h, the moves to take back, and top, the best score before this game
+let S = null, sel = -1, gh = null, gone = null, fresh = null, C = 40, U = 20, endT = 0;
+const store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, save = () => { store(KEY, JSON.stringify(S)); };
+const best = l => +KIT.get('dix-best-' + l, 0) || 0, say = t => { $('m').textContent = t; };
+const good = g => !!g && (g.l === 0 || g.l === 1) && Array.isArray(g.b) && g.b.length === 100 && Array.isArray(g.t) && g.t.length === 3 && g.t.every(i => i === -1 || P[i]) && g.t.some(i => i >= 0) && Number.isFinite(g.s) && Array.isArray(g.h);
+const read = k => { try { const g = JSON.parse(localStorage.getItem(k)); return good(g) ? g : null; } catch (e) { return null; } };
+const under = g => !!g && !g.over && g.s > 0;
+function begin(l) { clearTimeout(endT); S = Object.assign(DIX.fresh(l), { h: [], top: best(l) }); clear(); say(T.pick); draw(); save(); }
+function clear() { sel = -1; gh = null; gone = null; fresh = null; }
+
+$('b').innerHTML = '<div class="x"></div>'.repeat(100); $('tray').innerHTML = '<div class="p"></div>'.repeat(3);
+const X = [...$('b').children], TR = [...$('tray').children];
+const shape = (i, u) => P[i].c.map(([y, x]) => `<div class="u q${P[i].q}" style="left:${x * u}px;top:${y * u}px;width:${u - 2}px;height:${u - 2}px;font-size:${u}px"></div>`).join('');
+function draw() {
+  const cls = S.b.map((v, q) => gone && gone.has(q) && !v ? `x q q${gone.get(q)} gone` : v ? `x q q${v - 1}${fresh && fresh.has(q) ? ' new' : ''}` : 'x');
+  if (gh) { const p = P[S.t[sel]], at = p.c.map(([y, x]) => (gh.r + y) * 10 + gh.c + x);
+    if (gh.ok) { DIX.full(DIX.put(S.b, S.t[sel], gh.r, gh.c))[1].forEach(q => { cls[q] += ' will'; }); at.forEach(q => { cls[q] = `x gh q${p.q}`; }); } else at.forEach(q => { cls[q] += ' bad'; }); }
+  X.forEach((e, q) => { if (e.className !== cls[q]) e.className = cls[q]; });
+  TR.forEach((e, k) => { const i = S.t[k], key = i + '/' + U + '/' + e.clientWidth; if (e.dataset.k !== key) { e.dataset.k = key; const p = P[i]; e.innerHTML = p ? `<div style="position:absolute;left:${(e.clientWidth - p.w * U) / 2}px;top:${(e.clientHeight - p.h * U) / 2}px">${shape(i, U)}</div>` : ''; }
+    e.className = 'p' + (i < 0 ? ' none' : (k === sel ? ' sel' : '') + (DIX.any(S.b, i) ? '' : ' no')); });
+  $('s').textContent = S.s; $('r').textContent = Math.max(best(S.l), S.s); $('info').textContent = T.lv[S.l][0]; $('undo').disabled = !S.h.length; $('newg').toggleAttribute('data-ask', under(S));
+}
+// where the piece lands when its middle is at this point of the board: that very place, or the nearest one within a square or so
+function spot(i, y, x) {
+  const p = P[i], lim = (v, m) => Math.max(0, Math.min(m, v)), fy = lim(y - p.h / 2, 10 - p.h), fx = lim(x - p.w / 2, 10 - p.w), r0 = Math.round(fy), c0 = Math.round(fx);
+  if (DIX.fits(S.b, i, r0, c0)) return { r: r0, c: c0, ok: true }; let o = null, d = 1.3;
+  for (let r = r0 - 2; r <= r0 + 2; r++) for (let c = c0 - 2; c <= c0 + 2; c++) { const e = Math.hypot(r - fy, c - fx); if (e < d && DIX.fits(S.b, i, r, c)) { d = e; o = { r, c, ok: true }; } }
+  return o || { r: r0, c: c0, ok: false };
+}
+function choose(k) { gone = fresh = null; if (S.t[k] < 0 || S.over) return; sel = sel === k ? -1 : k; gh = null; say(sel < 0 ? T.pick : DIX.any(S.b, S.t[k]) ? T.where : T.nofit); draw(); }
+function aim(y, x) { gone = fresh = null; gh = Object.assign(spot(S.t[sel], y, x), { y, x }); say(gh.ok ? T.sure : T.bad); draw(); }
+function place() {
+  const i = S.t[sel], { r, c } = gh; S.h.push([S.b.join(''), S.t.slice(), S.s, S.r]); if (S.h.length > 40) S.h.shift();
+  const o = DIX.play(S, sel, r, c); clear(); fresh = new Set(P[i].c.map(([y, x]) => (r + y) * 10 + c + x)); if (o.n) gone = new Map([...o.out].map(q => [q, o.b[q] - 1]));
+  if (S.s > best(S.l)) store('dix-best-' + S.l, S.s);
+  say(o.n ? T.lines[o.n - 1] || T.many : T.pick); draw(); save();
+  if (S.over) { say(T.over); KIT.fin(S.s > S.top); endT = setTimeout(end, 1100); }
+}
+function end() { if (!S.over) return; $('ep').textContent = S.s > S.top ? T.best(S.s) : T.overP(S.s, Math.max(S.top, S.s)); $('e2').hidden = !S.h.length; $('end').classList.add('on'); }
+$('undo').onclick = () => { if (!S.h.length) return; clearTimeout(endT); $('end').classList.remove('on'); const [b, t, s, r] = S.h.pop(); Object.assign(S, { b: [...b].map(Number), t, s, r, over: false }); clear(); say(T.pick); draw(); save(); };
+$('e2').onclick = () => $('undo').onclick();
+$('newg').onclick = $('e1').onclick = () => { $('end').classList.remove('on'); begin(S.l); };
+// each level keeps its own game
+$('size').onclick = () => { clearTimeout(endT); $('end').classList.remove('on'); document.querySelectorAll('.lv').forEach((b, i) => { const g = S.l === i ? S : read(KEY + '-' + i); b.innerHTML = `${T.lv[i][0]}<small>${under(g) ? T.under(g.s) : T.lv[i][1]}</small>`; b.classList.toggle('cur', S.l === i); }); $('lev').classList.add('on'); };
+document.querySelectorAll('.lv').forEach((b, l) => { b.onclick = () => { $('lev').classList.remove('on'); if (S.l === l) { if (S.over) begin(l); return; } store(KEY + '-' + S.l, JSON.stringify(S)); const g = read(KEY + '-' + l); if (!g || g.over) return begin(l); S = g; clear(); say(T.pick); draw(); save(); }; });
+$('lx').onclick = () => { $('lev').classList.remove('on'); if (S.over) end(); };
+
+// ---------- the hand: tap a piece, tap its place, tap again. Or drag the piece. A press counts where it began, even if the stick slides a little ----------
+let d = null, last = 0, lastW = '';
+const SLOP = EASY ? 45 : 14, at = e => { const r = $('b').getBoundingClientRect(), o = C * .1; return [(e.clientY - r.top - o) / C, (e.clientX - r.left - o) / C]; }, on = ([y, x], m = 0) => y > -m && x > -m && y < 10 + m && x < 10 + m;
+document.addEventListener('pointerdown', e => {
+  if (d || !e.isPrimary || e.button > 0 || document.querySelector('.dlg.on,.k-ask')) return; const t = e.target.closest('.p'), k = TR.indexOf(t), y = at(e);
+  if (k >= 0 && S.t[k] >= 0 && !S.over) d = { id: e.pointerId, x: e.clientX, y: e.clientY, k }; else if (k < 0 && on(y, .3)) d = { id: e.pointerId, x: e.clientX, y: e.clientY, k: -1, p: y };
+});
+document.addEventListener('pointermove', e => {
+  if (!d || e.pointerId !== d.id) return; if (!d.go) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < SLOP || (d.k < 0 && (sel < 0 || S.over))) return; d.go = true;
+    if (d.k >= 0) { sel = d.k; gh = null; gone = fresh = null; draw(); TR[d.k].classList.add('held'); const f = d.f = document.createElement('div'); f.id = 'fly'; f.innerHTML = shape(S.t[sel], C); document.body.append(f); } }
+  const p = at(e), q = P[S.t[sel]]; if (d.f) d.f.style.transform = `translate(${e.clientX - q.w * C / 2}px,${e.clientY - q.h * C / 2}px)`;
+  if (on(p, .5)) aim(...p); else if (d.f) { gh = null; say(T.where); draw(); } if (d.f) TR[d.k].classList.add('held');
+});
+document.addEventListener('pointerup', e => {
+  if (!d || e.pointerId !== d.id) return; const p = d; d = null;
+  if (p.go) { if (!p.f) return; p.f.remove(); if (gh && gh.ok) return place(); gh = null; say(T.where); return draw(); }
+  if (S.over) return;
+  // with easy touch, a second knock on the same spot within a third of a second is the stick bouncing, not a second press
+  const t = Date.now(), w = p.k >= 0 ? 'p' + p.k : 'b', bounce = t - last < (EASY ? 350 : 60) && w === lastW; last = t; lastW = w; if (bounce) return;
+  if (p.k >= 0) return choose(p.k);
+  if (sel < 0) { gone = fresh = null; draw(); return say(T.pick); }
+  const [y, x] = p.p, same = gh && gh.ok && (Math.hypot(y - gh.y, x - gh.x) < .8 || P[S.t[sel]].c.some(([a, b]) => gh.r + a === Math.floor(y) && gh.c + b === Math.floor(x)));
+  if (same) place(); else aim(y, x);
+});
+document.addEventListener('pointercancel', e => { if (!d || e.pointerId !== d.id) return; d.f?.remove(); if (d.go) gh = null; d = null; draw(); });
+document.addEventListener('touchmove', e => { if (e.target.closest('#g')) e.preventDefault(); }, { passive: false });
+
+function fit() {
+  const w = $('g').clientWidth, h = $('g').clientHeight, up = w < h * .98, small = Math.min(w, h) < 540, st = $('b').style, sd = $('side').style; H.classList.toggle('up', up); H.classList.toggle('small', small);
+  const size = B => { C = Math.floor(B / 10.2); return C * 10 + Math.round(C * .1) * 2; }, top = () => $('top').offsetHeight; let full, tw, th;
+  sd.height = '';
+  if (up) { const wide = Math.min(w - 16, 860); sd.width = wide + 'px'; th = Math.floor(Math.min((wide - 20) / 3, small ? 100 : 200)); full = size(Math.min(w - 12, h - top() - th - 34)); sd.width = Math.max(full, Math.min(wide, small ? 999 : 560)) + 'px'; tw = Math.floor((parseInt(sd.width) - 20) / 3); }
+  else { tw = Math.round(Math.max(small ? 140 : 190, Math.min(250, w * .22))); full = size(Math.min(h - 16, w - tw - 16 - 16)); sd.width = tw + 'px'; sd.height = full + 'px'; th = Math.floor(Math.min(tw, (full - top() - 30) / 3)); }
+  const pad = Math.round(C * .1); st.width = st.height = full + 'px'; st.padding = pad + 'px'; st.gridTemplateColumns = st.gridTemplateRows = `repeat(10,${C - 2}px)`; st.gap = '2px'; st.fontSize = C + 'px';
+  TR.forEach(e => { e.style.width = tw + 'px'; e.style.height = th + 'px'; }); U = Math.floor((Math.min(tw, th) - 20) / 5); if (S) draw();
+}
+addEventListener('resize', fit); addEventListener('kit-hand', () => setTimeout(fit)); document.fonts?.ready.then(fit);
+S = read(KEY); fit(); if (S) { say(T.pick); draw(); if (S.over) end(); } else begin(1);
+}
+</script>
+</body>
+</html>

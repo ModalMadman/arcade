@@ -51,16 +51,17 @@ let S = null; const save = () => { try { localStorage.setItem(KEY, JSON.stringif
 // green 2, yellow 1, grey 0; a letter lights up only as many times as the word holds it
 const marks = (g, w) => { const m = [0, 0, 0, 0, 0], left = {}; for (let i = 0; i < 5; i++) if (g[i] === w[i]) m[i] = 2; else left[w[i]] = (left[w[i]] || 0) + 1; for (let i = 0; i < 5; i++) if (!m[i] && left[g[i]]) { m[i] = 1; left[g[i]]--; } return m; };
 function begin(l) { let seen = []; try { seen = JSON.parse(localStorage.getItem('cinq-seen') || '[]'); } catch (e) {} const pool = WORDS.filter(w => !seen.includes(w)), w = pool[Math.floor(Math.random() * pool.length)]; try { localStorage.setItem('cinq-seen', JSON.stringify([...seen, w].slice(-250))); } catch (e) {} S = { l, w, t: [], c: ['', '', '', '', ''], sure: ['', '', '', '', ''], over: false }; if (l === 0) S.c[0] = S.sure[0] = w[0]; say(T.start); draw(); save(); }
-const say = t => { $('m').textContent = t; }, spot = () => S.c.findIndex(c => !c);
-function type(c) { if (S.over) return; const k = spot(); if (k < 0) return say(T.full); S.c[k] = c; if (spot() < 0) say(T.full); draw(); save(); }
-$('era').onclick = () => { if (S.over) return; for (let k = 4; k >= 0; k--) if (S.c[k] && S.c[k] !== S.sure[k]) { S.c[k] = ''; break; } draw(); save(); };
+const say = t => { $('m').textContent = t; }, spot = () => S.at != null ? S.at : S.c.findIndex(c => !c);   // the square to write in: the one she pressed (S.at), otherwise the first empty one
+function type(c) { if (S.over) return; const k = spot(); if (k < 0) return say(T.full); S.c[k] = c; S.last = k; S.at = [1, 2, 3, 4].map(n => (k + n) % 5).find(n => !S.c[n]) ?? null; if (S.c.every(Boolean)) say(T.full); draw(); save(); }
+function pick(i) { if (S.over || S.sure[i]) return; S.at = S.at === i && S.c[i] ? null : i; draw(); save(); }
+$('era').onclick = () => { if (S.over) return; const can = k => k != null && S.c[k] && !S.sure[k], k = [S.at, S.last, 4, 3, 2, 1, 0].find(can); if (k != null) { S.c[k] = ''; S.at = k; S.last = null; } draw(); save(); };
 $('go').onclick = () => {
   if (S.over) return; const g = S.c.join(''); if (g.length < 5) return say(T.short); if (S.t.includes(g)) return say(T.twice); if (!known(g)) return say(T.unk(g));
   S.t.push(g); const m = marks(g, S.w), hot = m.filter(x => x).length; if (S.l === 0) m.forEach((x, i) => { if (x === 2) S.sure[i] = g[i]; });
-  S.c = S.sure.slice(); if (g === S.w || S.t.length === TRY) { S.over = true; S.c = ['', '', '', '', '']; } else say(T.next[hot > 3 ? 2 : hot > 1 ? 1 : 0]); draw(); save(); if (S.over) { setTimeout(end, 800); KIT.fin(g === S.w); }
+  S.c = S.sure.slice(); S.at = S.last = null; if (g === S.w || S.t.length === TRY) { S.over = true; S.c = ['', '', '', '', '']; } else say(T.next[hot > 3 ? 2 : hot > 1 ? 1 : 0]); draw(); save(); if (S.over) { setTimeout(end, 800); KIT.fin(g === S.w); }
 };
 function end() { if (!S.over) return; const ok = S.t[S.t.length - 1] === S.w; $('eh').textContent = ok ? T.won : T.lost; $('ep').textContent = ok ? T.wonP(S.w, S.t.length) : T.lostP(S.w); say(ok ? T.won : T.lostP(S.w)); $('end').classList.add('on'); }
-$('hint').onclick = () => { if (S.over) return; const got = new Set(); S.t.forEach(g => marks(g, S.w).forEach((x, i) => { if (x === 2) got.add(i); })); const k = [0, 1, 2, 3, 4].find(i => !S.sure[i] && !got.has(i)) ?? [0, 1, 2, 3, 4].find(i => !S.sure[i]); if (k == null) return; S.sure[k] = S.c[k] = S.w[k]; say(T.help(S.w[k], k + 1)); draw(); save(); };
+$('hint').onclick = () => { if (S.over) return; const got = new Set(); S.t.forEach(g => marks(g, S.w).forEach((x, i) => { if (x === 2) got.add(i); })); const k = [0, 1, 2, 3, 4].find(i => !S.sure[i] && !got.has(i)) ?? [0, 1, 2, 3, 4].find(i => !S.sure[i]); if (k == null) return; S.sure[k] = S.c[k] = S.w[k]; if (S.at === k) S.at = null; say(T.help(S.w[k], k + 1)); draw(); save(); };
 $('newg').onclick = () => { $('end').classList.remove('on'); begin(S.l); };
 // each level keeps its own word
 const under = g => !!g && !g.over && g.t.length > 0, kept = l => { try { const g = JSON.parse(localStorage.getItem(KEY + '-' + l)); return under(g) && g.l === l ? g : null; } catch (e) { return null; } };
@@ -71,9 +72,9 @@ $('lx').onclick = () => $('lev').classList.remove('on'); $('e1').onclick = () =>
 $('b').innerHTML = '<div class="x"></div>'.repeat(5 * TRY); $('keys').innerHTML = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => `<div class="key" data-c="${c}">${c}</div>`).join('');
 function draw() {
   const best = {}, now = spot(); S.t.forEach(g => marks(g, S.w).forEach((x, i) => { best[g[i]] = Math.max(best[g[i]] ?? 0, x); }));
-  [...$('b').children].forEach((e, q) => { const r = q / 5 | 0, i = q % 5, g = S.t[r], live = r === S.t.length && !S.over; e.textContent = g ? g[i] : live ? S.c[i] : ''; e.className = 'x' + (g ? ' g' + marks(g, S.w)[i] : live && S.c[i] ? ' in' : live && i === now ? ' at' : ''); });
+  [...$('b').children].forEach((e, q) => { const r = q / 5 | 0, i = q % 5, g = S.t[r], live = r === S.t.length && !S.over; e.textContent = g ? g[i] : live ? S.c[i] : ''; e.className = 'x' + (g ? ' g' + marks(g, S.w)[i] : live ? (S.c[i] ? ' in' : '') + (i === now ? ' at' : '') : ''); });
   [...$('keys').children].forEach(e => { const c = e.dataset.c; e.className = 'key' + (best[c] != null ? ' g' + best[c] : ''); });
-  $('info').textContent = T.n(Math.min(TRY, S.t.length + (S.over ? 0 : 1))); $('era').disabled = S.over || !S.c.some((c, i) => c && c !== S.sure[i]); $('go').disabled = S.over || now >= 0; $('hint').disabled = S.over || S.sure.every(Boolean); $('newg').toggleAttribute('data-ask', under(S));
+  $('info').textContent = T.n(Math.min(TRY, S.t.length + (S.over ? 0 : 1))); $('era').disabled = S.over || !S.c.some((c, i) => c && !S.sure[i]); $('go').disabled = S.over || !S.c.every(Boolean); $('hint').disabled = S.over || S.sure.every(Boolean); $('newg').toggleAttribute('data-ask', under(S));
 }
 function fit() {
   const w = $('g').clientWidth, h = $('g').clientHeight, st = $('g').style; let c, k, side, cols;
@@ -84,8 +85,8 @@ function fit() {
 addEventListener('resize', fit); addEventListener('kit-hand', () => setTimeout(fit));
 // a press counts where it began, even if the stick slides
 let d = null, last = 0, lastC = '';
-document.addEventListener('pointerdown', e => { const k = e.target.closest('.key'); if (k && !d && !document.querySelector('.dlg.on')) d = { id: e.pointerId, x: e.clientX, y: e.clientY, c: k.dataset.c }; });
-document.addEventListener('pointerup', e => { if (!d || e.pointerId !== d.id) return; const p = d; d = null; if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > (KIT.easy ? 110 : 30)) return; const t = Date.now(); if (KIT.easy && t - last < 300 && p.c === lastC) return; last = t; lastC = p.c; type(p.c); });
+document.addEventListener('pointerdown', e => { const k = e.target.closest('.key'), q = [...$('b').children].indexOf(e.target), sq = q >= 0 && !S.over && (q / 5 | 0) === S.t.length; if ((k || sq) && !d && !document.querySelector('.dlg.on')) d = { id: e.pointerId, x: e.clientX, y: e.clientY, c: k ? k.dataset.c : q % 5 }; });
+document.addEventListener('pointerup', e => { if (!d || e.pointerId !== d.id) return; const p = d; d = null; if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > (KIT.easy ? 110 : 30)) return; const t = Date.now(); if (KIT.easy && t - last < 300 && p.c === lastC) return; last = t; lastC = p.c; typeof p.c === 'number' ? pick(p.c) : type(p.c); });
 document.addEventListener('pointercancel', () => { d = null; });
 
 fetch('mots.bin').then(r => r.arrayBuffer()).then(b => { W = new Uint32Array(b); });
